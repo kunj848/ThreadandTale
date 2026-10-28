@@ -1,0 +1,196 @@
+<?php
+// ==============================================================================
+// Thread & Tale - Cloud & Optimized Image Storage Service
+// Supports Supabase Storage Cloud API with GD WebP optimization & safe local fallback
+// ==============================================================================
+
+require_once dirname(__DIR__) . '/config/app.php';
+
+class ImageStorageService {
+    private const MAX_FILE_SIZE = 5242880; // 5 MB
+    private const ALLOWED_MIME_TYPES = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp'
+    ];
+    private const MAX_WIDTH = 1200;
+    private const WEBP_QUALITY = 82;
+
+    public static function uploadProductImage(array $file): array {
+        // 1. Check basic PHP upload error
+        if (!isset($file['error']) || is_array($file['error'])) {
+            return ['success' => false, 'message' => 'Invalid file upload parameter.'];
+        }
+
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => self::getUploadErrorMessage($file['error'])];
+        }
+
+        // 2. Validate File Size
+        if ($file['size'] > self::MAX_FILE_SIZE) {
+            return ['success' => false, 'message' => 'Image size exceeds the maximum limit of 5 MB.'];
+        }
+
+        // 3. Validate MIME Type and Content
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+
+        if (!array_key_exists($mime, self::ALLOWED_MIME_TYPES)) {
+            return ['success' => false, 'message' => 'Invalid image format. Allowed formats: JPEG, PNG, and WebP.'];
+        }
+
+        // Reject SVG or executable formats
+        if (str_contains($mime, 'svg') || str_contains($mime, 'xml') || str_contains($mime, 'html')) {
+            return ['success' => false, 'message' => 'SVG and non-raster image formats are not permitted for security reasons.'];
+        }
+
+        // 4. Verify Image Content with GD
+        $imgInfo = @getimagesize($file['tmp_name']);
+        if ($imgInfo === false) {
+            return ['success' => false, 'message' => 'File is corrupted or not a valid image.'];
+        }
+
+        // 5. Optimize & Convert to WebP using GD
+        $optimizedPath = self::optimizeAndConvertToWebP($file['tmp_name'], $mime, $imgInfo[0], $imgInfo[1]);
+        if (!$optimizedPath || !file_exists($optimizedPath)) {
+            return ['success' => false, 'message' => 'Failed to process and optimize image.'];
+        }
+
+        $uniqueFilename = 'prod_' . bin2hex(random_bytes(8)) . '_' . time() . '.webp';
+
+        // 6. Check if Supabase Storage is configured
+        $supabaseUrl = env('SUPABASE_URL', '');
+        $supabaseKey = env('SUPABASE_SERVICE_ROLE_KEY', env('SUPABASE_ANON_KEY', ''));
+        $bucket = env('SUPABASE_STORAGE_BUCKET', 'products');
+
+        if (!empty($supabaseUrl) && !empty($supabaseKey)) {
+            $cloudResult = self::uploadToSupabaseStorage($optimizedPath, $uniqueFilename, $supabaseUrl, $supabaseKey, $bucket);
+            @unlink($optimizedPath); // Clean up temp file
+            if ($cloudResult['success']) {
+                return [
+                    'success' => true,
+                    'image_url' => $cloudResult['public_url'],
+                    'storage_provider' => 'Supabase Cloud Storage',
+                    'filename' => $uniqueFilename
+                ];
+            }
+            // If cloud upload failed due to invalid token/bucket, fallback to local and notify
+            error_log("Supabase Storage upload error: " . $cloudResult['message']);
+        }
+
+        // 7. Local Storage Destination
+        $destinationDir = ROOT_PATH . '/assets/uploads/products';
+        if (!is_dir($destinationDir)) {
+            mkdir($destinationDir, 0755, true);
+        }
+
+        $destinationPath = $destinationDir . '/' . $uniqueFilename;
+        if (!copy($optimizedPath, $destinationPath)) {
+            @unlink($optimizedPath);
+            return ['success' => false, 'message' => 'Could not save optimized image to storage.'];
+        }
+
+        @unlink($optimizedPath);
+        $publicUrl = 'assets/uploads/products/' . $uniqueFilename;
+
+        return [
+            'success' => true,
+            'image_url' => $publicUrl,
+            'storage_provider' => 'Local Optimized WebP Storage',
+            'filename' => $uniqueFilename
+        ];
+    }
+
+    private static function optimizeAndConvertToWebP(string $sourcePath, string $mime, int $origWidth, int $origHeight): ?string {
+        $srcImage = match($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
+            'image/png'  => @imagecreatefrompng($sourcePath),
+            'image/webp' => @imagecreatefromwebp($sourcePath),
+            default      => null
+        };
+
+        if (!$srcImage) return null;
+
+        // Calculate aspect ratio and new dimensions
+        $newWidth = $origWidth;
+        $newHeight = $origHeight;
+        if ($origWidth > self::MAX_WIDTH) {
+            $newWidth = self::MAX_WIDTH;
+            $newHeight = (int)floor($origHeight * (self::MAX_WIDTH / $origWidth));
+        }
+
+        // Create canvas with alpha preservation
+        $destImage = imagecreatetruecolor($newWidth, $newHeight);
+        imagealphablending($destImage, false);
+        imagesavealpha($destImage, true);
+        $transparent = imagecolorallocatealpha($destImage, 255, 255, 255, 127);
+        imagefilledrectangle($destImage, 0, 0, $newWidth, $newHeight, $transparent);
+
+        imagecopyresampled($destImage, $srcImage, 0, 0, 0, 0, $newWidth, $newHeight, $origWidth, $origHeight);
+
+        $tmpWebp = sys_get_temp_dir() . '/' . uniqid('opt_', true) . '.webp';
+        imagewebp($destImage, $tmpWebp, self::WEBP_QUALITY);
+
+        imagedestroy($srcImage);
+        imagedestroy($destImage);
+
+        return $tmpWebp;
+    }
+
+    private static function uploadToSupabaseStorage(string $filePath, string $filename, string $url, string $key, string $bucket): array {
+        $endpoint = rtrim($url, '/') . "/storage/v1/object/{$bucket}/{$filename}";
+        $fileData = file_get_contents($filePath);
+
+        $ch = curl_init($endpoint);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $fileData);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            "apikey: {$key}",
+            "Authorization: Bearer {$key}",
+            "Content-Type: image/webp"
+        ]);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            $publicUrl = rtrim($url, '/') . "/storage/v1/object/public/{$bucket}/{$filename}";
+            return ['success' => true, 'public_url' => $publicUrl];
+        }
+
+        return ['success' => false, 'message' => "HTTP {$httpCode}: " . ($response ?: $err)];
+    }
+
+    public static function deleteImage(?string $imageUrl): bool {
+        if (empty($imageUrl)) return true;
+
+        // Path traversal protection: verify path is strictly within assets/uploads/products/
+        $normalized = str_replace('\\', '/', $imageUrl);
+        if (str_starts_with($normalized, 'assets/uploads/products/')) {
+            $filename = basename($normalized);
+            if (preg_match('/^[a-zA-Z0-9_\-\.]+$/', $filename)) {
+                $targetFile = ROOT_PATH . '/assets/uploads/products/' . $filename;
+                if (file_exists($targetFile) && is_file($targetFile)) {
+                    return @unlink($targetFile);
+                }
+            }
+        }
+        return true;
+    }
+
+    private static function getUploadErrorMessage(int $code): string {
+        return match ($code) {
+            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'File exceeds maximum upload size.',
+            UPLOAD_ERR_PARTIAL => 'File was only partially uploaded.',
+            UPLOAD_ERR_NO_FILE => 'No file was uploaded.',
+            UPLOAD_ERR_NO_TMP_DIR => 'Missing temporary folder.',
+            UPLOAD_ERR_CANT_WRITE => 'Failed to write file to disk.',
+            UPLOAD_ERR_EXTENSION => 'File upload stopped by PHP extension.',
+            default => 'Unknown upload error.'
+        };
+    }
+}

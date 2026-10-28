@@ -1,0 +1,9 @@
+# Thread & Tale - Git Ignore Rules
+.env
+.env.local
+logs/
+*.log
+assets/uploads/tmp/
+.system_generated/
+.DS_Store
+Thumbs.db

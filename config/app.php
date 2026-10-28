@@ -1,0 +1,186 @@
+<?php
+// ==============================================================================
+// Thread & Tale - Application Core Configuration & Security Helpers
+// ==============================================================================
+
+// Ensure standard error reporting
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+// Simple .env Loader
+function load_env($filePath) {
+    if (!file_exists($filePath)) {
+        return;
+    }
+    $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#')) {
+            continue;
+        }
+        $parts = explode('=', $line, 2);
+        if (count($parts) === 2) {
+            $name = trim($parts[0]);
+            $value = trim($parts[1]);
+            // Remove quotes if present
+            if ((str_starts_with($value, '"') && str_ends_with($value, '"')) ||
+                (str_starts_with($value, "'") && str_ends_with($value, "'"))) {
+                $value = substr($value, 1, -1);
+            }
+            if (!array_key_exists($name, $_SERVER) && !array_key_exists($name, $_ENV)) {
+                putenv("{$name}={$value}");
+                $_ENV[$name] = $value;
+                $_SERVER[$name] = $value;
+            }
+        }
+    }
+}
+
+// Load .env from project root
+load_env(dirname(__DIR__) . '/.env');
+
+// Helper to read env variables
+function env($key, $default = null) {
+    $val = getenv($key);
+    if ($val === false) {
+        $val = $_ENV[$key] ?? $_SERVER[$key] ?? $default;
+    }
+    if ($val === 'true' || $val === '(true)') return true;
+    if ($val === 'false' || $val === '(false)') return false;
+    if ($val === 'null' || $val === '(null)') return null;
+    return $val;
+}
+
+// Global Application Constants
+define('APP_NAME', env('APP_NAME', 'Thread & Tale'));
+define('APP_TAGLINE', 'Fashion Stories for Every You');
+define('APP_ENV', env('APP_ENV', 'development'));
+define('APP_DEBUG', env('APP_DEBUG', true));
+define('ROOT_PATH', dirname(__DIR__));
+
+// Detect Base URL
+function base_url($path = '') {
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
+    
+    // Determine script directory relative to htdocs
+    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? 'C:/xampp/htdocs'));
+    $projectDir = str_replace('\\', '/', ROOT_PATH);
+    $rel = str_replace($docRoot, '', $projectDir);
+    $rel = '/' . trim($rel, '/');
+    
+    $base = $protocol . $host . ($rel === '/' ? '' : $rel);
+    return rtrim($base, '/') . '/' . ltrim($path, '/');
+}
+
+// Initialize secure session
+function init_session() {
+    if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        $lifetime = (int)env('SESSION_LIFETIME', 7200);
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        
+        @ini_set('session.use_only_cookies', '1');
+        @ini_set('session.use_strict_mode', '1');
+        
+        @session_set_cookie_params([
+            'lifetime' => $lifetime,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $isSecure,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+        
+        @session_start();
+        
+        // Idle session expiration check
+        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > $lifetime)) {
+            session_unset();
+            session_destroy();
+            @session_start();
+        }
+        $_SESSION['LAST_ACTIVITY'] = time();
+    }
+}
+
+// Send standard security headers
+function send_security_headers() {
+    if (!headers_sent()) {
+        header("X-Content-Type-Options: nosniff");
+        header("X-Frame-Options: SAMEORIGIN");
+        header("X-XSS-Protection: 1; mode=block");
+        header("Referrer-Policy: strict-origin-when-cross-origin");
+    }
+}
+
+// Initialize session & security headers immediately
+init_session();
+send_security_headers();
+
+// CSRF Token Generation & Verification
+function csrf_token() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field() {
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+}
+
+function csrf_verify() {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        if (empty($token) || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+            http_response_code(403);
+            die('<!DOCTYPE html><html><head><title>Security Error</title><link rel="stylesheet" href="' . base_url('assets/css/style.css') . '"></head><body style="background:#16110D;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;text-align:center;"><div><h1 style="color:#C5A059;">Invalid or Expired CSRF Token</h1><p>Please refresh the page and try submitting your request again.</p><a href="' . base_url('client/index.php') . '" style="color:#C5A059;text-decoration:underline;">Return to Home</a></div></body></html>');
+        }
+    }
+}
+
+// XSS Protection Helper
+function e($value) {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+// Currency Formatter
+function format_price($amount) {
+    return '₹ ' . number_format((float)$amount, 0, '.', ',');
+}
+
+// Asset URL Helper with cache-busting timestamp
+function asset($path) {
+    $fullPath = ROOT_PATH . '/' . ltrim($path, '/');
+    $version = file_exists($fullPath) ? filemtime($fullPath) : '1.0';
+    return base_url($path) . '?v=' . $version;
+}
+
+// Flash Messages
+function set_flash($type, $message) {
+    $_SESSION['flash_messages'][] = ['type' => $type, 'message' => $message];
+}
+
+function get_flashes() {
+    $messages = $_SESSION['flash_messages'] ?? [];
+    unset($_SESSION['flash_messages']);
+    return $messages;
+}
+
+// Slugifier
+function slugify($text) {
+    $text = preg_replace('~[^\pL\d]+~u', '-', $text);
+    $text = iconv('utf-8', 'us-ascii//TRANSLIT', $text);
+    $text = preg_replace('~[^-\w]+~', '', $text);
+    $text = trim($text, '-');
+    $text = preg_replace('~-+~', '-', $text);
+    $text = strtolower($text);
+    return empty($text) ? 'n-a' : $text;
+}
+
+// Safe Redirect
+function redirect($url) {
+    header("Location: " . $url);
+    exit;
+}
