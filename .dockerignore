@@ -1,0 +1,13 @@
+# Thread & Tale - Docker Ignore Rules
+.git
+.gitignore
+.env
+.env.local
+node_modules/
+tests/
+storage/reports/*.pdf
+*.log
+logs/
+*.sqlite*
+.DS_Store
+Thumbs.db
