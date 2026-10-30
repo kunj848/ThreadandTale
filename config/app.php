@@ -64,13 +64,16 @@ function base_url($path = '') {
     $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
     
-    // Determine script directory relative to htdocs
-    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? 'C:/xampp/htdocs'));
-    $projectDir = str_replace('\\', '/', ROOT_PATH);
-    $rel = str_replace($docRoot, '', $projectDir);
-    $rel = '/' . trim($rel, '/');
+    // Auto-detect if root or subfolder based on current script URL
+    $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+    $projectDirName = basename(ROOT_PATH);
     
-    $base = $protocol . $host . ($rel === '/' ? '' : $rel);
+    if (strpos($scriptDir, '/' . $projectDirName) !== false) {
+        $base = $protocol . $host . '/' . $projectDirName;
+    } else {
+        $base = $protocol . $host;
+    }
+    
     return rtrim($base, '/') . '/' . ltrim($path, '/');
 }
 
@@ -152,6 +155,10 @@ function format_price($amount) {
 
 // Asset URL Helper with cache-busting timestamp
 function asset($path) {
+    if (empty($path)) return '';
+    if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '//')) {
+        return $path;
+    }
     $fullPath = ROOT_PATH . '/' . ltrim($path, '/');
     $version = file_exists($fullPath) ? filemtime($fullPath) : '1.0';
     return base_url($path) . '?v=' . $version;
@@ -165,6 +172,11 @@ function set_flash($type, $message) {
 function get_flashes() {
     $messages = $_SESSION['flash_messages'] ?? [];
     unset($_SESSION['flash_messages']);
+    if (!empty($_SESSION['admin_logged_in'])) {
+        $messages = array_values(array_filter($messages, function($f) {
+            return stripos($f['message'] ?? '', 'Please sign in') === false;
+        }));
+    }
     return $messages;
 }
 

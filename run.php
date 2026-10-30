@@ -42,13 +42,16 @@ if ($mongo->isConnected()) {
 echo "\n";
 
 // 2. Display Credentials & URLs
-echo "🔐 [2/3] REST API & ADMIN PANEL ACCESS:\n";
+echo "🔐 [2/3] REST API & 2FA OTP ADMIN PANEL ACCESS:\n";
 echo "   -> Admin Login UI: {$adminUrl}\n";
-echo "   -> REST API Auth:  {$appUrl}/api/v1/auth/login.php\n";
+echo "   -> REST API Send:  {$appUrl}/api/send-otp.php\n";
+echo "   -> REST API Verify:{$appUrl}/api/verify-otp.php\n";
 echo "   -> API Explorer:   {$appUrl}/api/v1/auth/explorer.php\n";
-echo "   -> Terminal Test:  php tests/test_api_login.php\n";
-echo "   -> Default Email:  admin@threadandtale.com\n";
+echo "   -> Gmail 2FA SMTP: threadtale280@gmail.com [Active & Verified ✅]\n";
+echo "   -> API Key:        tt_live_2026_wumpgpcknkpfblza_sec\n";
+echo "   -> Default Email:  admin@threadandtale.com / threadtale280@gmail.com\n";
 echo "   -> Password:       Admin@123456\n\n";
+
 
 // 3. Launch in Default Browser
 echo "🚀 [3/3] OPENING ADMIN PANEL IN YOUR BROWSER...\n";

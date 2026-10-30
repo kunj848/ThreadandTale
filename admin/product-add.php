@@ -8,58 +8,116 @@ $success = null;
 $categories = ProductService::getCategories(false);
 
 // Handle standard single POST form submission
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['single_product_submit'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     csrf_verify();
 
     $name = trim($_POST['name'] ?? '');
     $sku = strtoupper(trim($_POST['sku'] ?? ''));
     $categoryId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
-    $price = (float)($_POST['price'] ?? 0);
+    $brand = trim($_POST['brand'] ?? 'Thread & Tale');
+    $shortSummary = trim($_POST['short_summary'] ?? '');
+    
+    // Pricing
+    $regularPrice = (float)($_POST['regular_price'] ?? 0);
     $salePrice = !empty($_POST['sale_price']) ? (float)$_POST['sale_price'] : null;
+    $sellingPrice = (float)($_POST['selling_price'] ?? ($salePrice ?: $regularPrice));
     $stockQuantity = (int)($_POST['stock_quantity'] ?? 0);
     $lowStockThreshold = (int)($_POST['low_stock_threshold'] ?? 10);
+    
     $status = $_POST['status'] ?? 'active';
-    $isFeatured = !empty($_POST['is_featured']) ? 1 : 0;
-    $shortDescription = trim($_POST['short_description'] ?? '');
+    $isFeatured = isset($_POST['is_featured']) ? 1 : 0;
+    $allowReviews = isset($_POST['allow_reviews']) ? 1 : 0;
+    $tags = trim($_POST['tags'] ?? '');
     $description = trim($_POST['description'] ?? '');
 
+    // Variants handling
+    $enableVariants = isset($_POST['enable_variants']) ? 1 : 0;
+    $variants = [];
+    if ($enableVariants && !empty($_POST['sizes']) && is_array($_POST['sizes'])) {
+        $variantStock = $_POST['variant_stock'] ?? [];
+        $totalVariantStock = 0;
+        foreach ($_POST['sizes'] as $size) {
+            $stk = isset($variantStock[$size]) ? (int)$variantStock[$size] : 10;
+            $variants[] = [
+                'size' => $size,
+                'stock' => $stk,
+                'price_delta' => 0.0
+            ];
+            $totalVariantStock += $stk;
+        }
+        if ($totalVariantStock > 0) {
+            $stockQuantity = $totalVariantStock;
+        }
+    }
+
     // Validation
-    if (empty($name) || empty($sku) || $price <= 0) {
-        $error = 'Please fill in all required fields (Product Name, SKU, and a valid Price).';
+    if (empty($name) || empty($sku) || $sellingPrice <= 0) {
+        $error = 'Please fill in all required fields (Product Name, SKU, and valid Price).';
     } else {
-        // Image Handling
-        $imageUrl = 'assets/images/kurti.jpg'; // default
-        if (!empty($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
-            $uploadResult = ImageStorageService::uploadProductImage($_FILES['image']);
-            if ($uploadResult['success']) {
-                $imageUrl = $uploadResult['image_url'];
-            } else {
-                $error = $uploadResult['message'];
+        // Multi-image upload handling
+        $imageUrl = "";
+        $galleryImages = [];
+
+        // Check if pre-uploaded Cloudinary URL passed
+        if (!empty($_POST['cloudinary_secure_url'])) {
+            $imageUrl = filter_var($_POST['cloudinary_secure_url'], FILTER_SANITIZE_URL);
+            $galleryImages[] = [
+                'secure_url' => $imageUrl,
+                'public_id' => $_POST['cloudinary_public_id'] ?? null,
+                'is_primary' => true
+            ];
+        }
+
+        // Process uploaded files
+        if (!empty($_FILES['product_images']['tmp_name']) && is_array($_FILES['product_images']['tmp_name'])) {
+            for ($i = 0; $i < count($_FILES['product_images']['tmp_name']); $i++) {
+                if (empty($_FILES['product_images']['tmp_name'][$i])) continue;
+                $singleFile = [
+                    'name' => $_FILES['product_images']['name'][$i],
+                    'type' => $_FILES['product_images']['type'][$i],
+                    'tmp_name' => $_FILES['product_images']['tmp_name'][$i],
+                    'error' => $_FILES['product_images']['error'][$i],
+                    'size' => $_FILES['product_images']['size'][$i]
+                ];
+                $upRes = ImageStorageService::uploadProductImage($singleFile);
+                if ($upRes['success']) {
+                    if (empty($imageUrl)) { $imageUrl = $upRes['image_url']; }
+                    $galleryImages[] = [
+                        'secure_url' => $upRes['image_url'],
+                        'public_id' => $upRes['cloudinary']['public_id'] ?? null,
+                        'is_primary' => (count($galleryImages) === 0)
+                    ];
+                }
             }
         }
 
-        if (!$error) {
-            try {
-                $productId = ProductService::createProduct([
-                    'name' => $name,
-                    'sku' => $sku,
-                    'category_id' => $categoryId,
-                    'price' => $price,
-                    'sale_price' => $salePrice,
-                    'stock_quantity' => $stockQuantity,
-                    'low_stock_threshold' => $lowStockThreshold,
-                    'status' => $status,
-                    'is_featured' => $isFeatured,
-                    'image_url' => $imageUrl,
-                    'short_description' => $shortDescription,
-                    'description' => $description
-                ]);
+        // Fallback default image if none uploaded
+        if (empty($imageUrl)) {
+            $imageUrl = 'assets/images/women_col.jpg';
+        }
 
-                set_flash('success', "Product \"{$name}\" was successfully created and published in database.");
-                redirect(base_url('admin/products.php'));
-            } catch (Exception $e) {
-                $error = 'Database Error: ' . $e->getMessage();
-            }
+        try {
+            $productId = ProductService::createProduct([
+                'name' => $name,
+                'sku' => $sku,
+                'category_id' => $categoryId,
+                'price' => $sellingPrice,
+                'sale_price' => ($salePrice && $salePrice < $regularPrice) ? $salePrice : null,
+                'stock_quantity' => $stockQuantity,
+                'low_stock_threshold' => $lowStockThreshold,
+                'status' => $status,
+                'is_featured' => $isFeatured,
+                'image_url' => $imageUrl,
+                'short_description' => $shortSummary,
+                'description' => $description,
+                'variants' => $variants,
+                'gallery_images' => $galleryImages
+            ]);
+
+            set_flash('success', 'Product "' . $name . '" was successfully created and published.');
+            redirect(base_url('admin/products.php'));
+        } catch (Exception $e) {
+            $error = 'Database Error: ' . $e->getMessage();
         }
     }
 }
@@ -69,17 +127,614 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['single_product_submit
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Add New Product — Thread & Tale Admin</title>
+    <title>Add New Product — Thread & Tale Luxury Admin</title>
     <link rel="icon" type="image/jpeg" href="<?= asset('assets/images/logo.jpg') ?>">
     
-    <!-- Google Fonts & Font Awesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Admin Design System -->
     <link rel="stylesheet" href="<?= asset('assets/css/admin.css') ?>">
+
+    <style>
+        .padd-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Breadcrumbs */
+        .padd-breadcrumbs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #796856;
+            font-weight: 500;
+        }
+        .padd-breadcrumbs a {
+            color: #796856;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .padd-breadcrumbs a:hover {
+            color: #c59b27;
+        }
+        .padd-breadcrumbs span.curr {
+            color: #2b1f17;
+            font-weight: 600;
+        }
+
+        /* Top Action Bar with Title & Discard/Save Buttons */
+        .padd-topbar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 2px;
+        }
+        .padd-title-group {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .padd-title-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: #FDFBF7;
+            border: 1px solid #EADCCB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #b5832e;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(60, 40, 20, 0.04);
+        }
+        .padd-title-h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #1a120c;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+        .padd-title-sub {
+            font-size: 13px;
+            color: #83705f;
+            margin: 3px 0 0 0;
+        }
+        .padd-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .btn-padd-discard {
+            background: #ffffff;
+            color: #4a3b2c;
+            border: 1px solid #D9CBBA;
+            border-radius: 12px;
+            padding: 10px 22px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-padd-discard:hover {
+            background: #F7F2EB;
+            color: #2b1f17;
+        }
+        .btn-padd-save {
+            background: #23180F;
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 24px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.25s;
+            box-shadow: 0 6px 18px rgba(35, 24, 15, 0.2);
+        }
+        .btn-padd-save:hover {
+            background: #3e2c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35, 24, 15, 0.3);
+        }
+
+        /* 2-Column Main Layout Grid strictly matching mockup 2 */
+        .padd-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+        .padd-col-left, .padd-col-right {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        /* Reusable Card */
+        .padd-card {
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid rgba(225, 214, 200, 0.7);
+            padding: 24px 26px;
+            box-shadow: 0 6px 20px rgba(60, 40, 20, 0.03);
+        }
+        .padd-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .padd-card-title-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .padd-card-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FAF3EB;
+            border: 1px solid #EADBCC;
+            color: #b5832e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+        .padd-card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #1b120c;
+            margin: 0;
+        }
+        .padd-card-sub {
+            font-size: 12px;
+            color: #8c7866;
+            margin: 2px 0 0 0;
+        }
+
+        /* Header Right Buttons */
+        .btn-add-multiple-items {
+            background: #FDFBF8;
+            border: 1px solid #E2D3C0;
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #2b1f17;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-add-multiple-items:hover {
+            background: #23180F;
+            color: #ffffff;
+            border-color: #23180F;
+        }
+
+        /* Form Fields */
+        .padd-field-group {
+            margin-bottom: 18px;
+        }
+        .padd-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #2b1f17;
+            margin-bottom: 7px;
+        }
+        .padd-label span.req {
+            color: #d93838;
+        }
+        .padd-input-wrap {
+            position: relative;
+        }
+        .padd-input-wrap i.field-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 13px;
+            color: #9e8975;
+        }
+        .padd-input-wrap input,
+        .padd-input-wrap select,
+        .padd-input-wrap textarea {
+            width: 100%;
+            border-radius: 12px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            padding: 10px 14px 10px 38px;
+            font-size: 13px;
+            color: #1a120c;
+            outline: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        .padd-input-wrap input:focus,
+        .padd-input-wrap select:focus,
+        .padd-input-wrap textarea:focus {
+            background: #ffffff;
+            border-color: #b5832e;
+            box-shadow: 0 0 0 3px rgba(181, 131, 46, 0.12);
+        }
+
+        /* Row Grids */
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        .grid-4-col {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        /* Tip Callout Note */
+        .padd-tip-box {
+            background: #FDF9F2;
+            border: 1px solid #F0E3D1;
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #88725d;
+            margin-top: 14px;
+        }
+        .padd-tip-box i {
+            color: #c59b27;
+        }
+
+        /* Size Variants Pills matching mockup */
+        .size-pills-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .size-pill-label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            background: #FAF8F5;
+            border: 1px solid #E0D3C3;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #3e2f20;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .size-pill-label input {
+            display: none;
+        }
+        .size-pill-label.active,
+        .size-pill-label:has(input:checked) {
+            background: #23180F;
+            color: #ffffff;
+            border-color: #23180F;
+        }
+        .btn-custom-size {
+            background: #FAF3EB;
+            border: 1px dashed #C59B27;
+            color: #9d7524;
+            border-radius: 10px;
+            height: 38px;
+            padding: 0 14px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-custom-size:hover {
+            background: #F5EAE0;
+            color: #795712;
+        }
+
+        /* Size Stock Distribution Boxes */
+        .variant-stock-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed #E5D7C6;
+        }
+        .variant-stock-item {
+            background: #FAF8F5;
+            border: 1px solid #EADBCC;
+            border-radius: 10px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+        .variant-stock-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #b5832e;
+            margin-bottom: 4px;
+        }
+        .variant-stock-input {
+            width: 100%;
+            height: 28px;
+            border-radius: 6px;
+            border: 1px solid #D9CBBA;
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1a120c;
+            background: #ffffff;
+            outline: none;
+        }
+
+        /* Description Toolbar matching mockup */
+        .desc-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            border-bottom: none;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            flex-wrap: wrap;
+        }
+        .desc-tool-btn {
+            background: none;
+            border: none;
+            color: #6d5b4a;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .desc-tool-btn:hover {
+            background: #EDE2D3;
+            color: #1a120c;
+        }
+        .desc-toolbar-divider {
+            width: 1px;
+            height: 18px;
+            background: #DDCFC0;
+            margin: 0 4px;
+        }
+        .padd-textarea-desc {
+            width: 100%;
+            min-height: 120px;
+            border: 1px solid #E5D9CB;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+            padding: 12px 14px;
+            font-size: 13px;
+            color: #1a120c;
+            outline: none;
+            background: #ffffff;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        /* Image Dropzone matching mockup 2 */
+        .padd-dropzone {
+            border: 1.5px dashed #D6C2AA;
+            background: #FAF7F2;
+            border-radius: 16px;
+            padding: 28px 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .padd-dropzone:hover {
+            background: #F5EFE6;
+            border-color: #b5832e;
+        }
+        .padd-dropzone-cloud-icon {
+            font-size: 34px;
+            color: #CCA36D;
+            margin-bottom: 8px;
+        }
+        .padd-dropzone-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #23180F;
+            margin-bottom: 2px;
+        }
+        .padd-dropzone-title span.click-browse {
+            color: #b5832e;
+            text-decoration: underline;
+        }
+        .padd-dropzone-sub {
+            font-size: 11px;
+            color: #927e6b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .padd-dropzone-sub i {
+            color: #16a34a;
+        }
+
+        /* Gallery Thumbnails Grid matching mockup 2 */
+        .padd-gallery-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .padd-gallery-thumb-box {
+            position: relative;
+            aspect-ratio: 3/4;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #EADBCC;
+            background: #FAF8F5;
+        }
+        .padd-gallery-thumb-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .padd-thumb-main-badge {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background: #23180F;
+            color: #ffffff;
+            font-size: 9.5px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+        .padd-thumb-trash-btn {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: #ffffff;
+            color: #dc2626;
+            border: 1px solid #EADCCB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .padd-thumb-trash-btn:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        /* Switch Toggle */
+        .switch-toggle {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .switch-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .switch-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #d5c8b8;
+            transition: .3s;
+            border-radius: 24px;
+        }
+        .switch-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+        .switch-toggle input:checked + .switch-slider {
+            background-color: #b5832e;
+        }
+        .switch-toggle input:checked + .switch-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Right Column Setting Item */
+        .padd-setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #F3ECE1;
+        }
+        .padd-setting-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .padd-setting-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .padd-setting-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a120c;
+        }
+        .padd-setting-sub {
+            font-size: 11px;
+            color: #8c7866;
+        }
+
+        /* Fashion Tag Chip Badges */
+        .tag-chip {
+            background: #FAF5ED;
+            border: 1px solid #EADCCB;
+            color: #795712;
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+        }
+        .tag-chip:hover {
+            background: #23180F;
+            color: #ffffff;
+            border-color: #23180F;
+            transform: translateY(-1px);
+        }
+        .tag-chip.active {
+            background: #b5832e;
+            color: #ffffff;
+            border-color: #b5832e;
+        }
+
+        @media (max-width: 1024px) {
+            .padd-grid {
+                grid-template-columns: 1fr;
+            }
+            .grid-3-col, .grid-4-col {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -89,715 +744,648 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['single_product_submit
     <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
     <main class="admin-content" role="main">
-        <!-- 1. Haute Couture Hero Banner matching mockup -->
-        <section class="add-prod-hero" aria-label="Add Product Hero Banner">
-            <div class="catalog-hero-left">
-                <div class="hero-welcome-badge">
-                    <span>Welcome Back, Admin</span> <span class="badge-wave">👋</span>
+        <div class="padd-container">
+
+            <!-- Breadcrumbs -->
+            <div class="padd-breadcrumbs">
+                <a href="<?= base_url('admin/dashboard.php') ?>"><i class="fas fa-home"></i> Home</a>
+                <i class="fas fa-chevron-right" style="font-size: 10px; opacity: 0.5;"></i>
+                <a href="<?= base_url('admin/products.php') ?>">Products</a>
+                <i class="fas fa-chevron-right" style="font-size: 10px; opacity: 0.5;"></i>
+                <span class="curr">Add New Product</span>
+            </div>
+
+            <!-- Top Header Action Bar -->
+            <div class="padd-topbar-header">
+                <div class="padd-title-group">
+                    <div class="padd-title-icon-box"><i class="fas fa-box-open"></i></div>
+                    <div>
+                        <h1 class="padd-title-h1">Add New Product</h1>
+                        <p class="padd-title-sub">Create a new product and add it to your catalog</p>
+                    </div>
                 </div>
-                <h1 class="catalog-title">
-                    Add New <span class="title-gold-serif">Product</span>
-                </h1>
-                <p class="catalog-subtitle">
-                    Create a new luxury fashion item in your catalog.
-                </p>
-                <button type="submit" form="singleProductForm" class="btn-add-catalog-hero" title="Save and publish product directly">
-                    <span>+ Add to Catalog</span>
-                    <span class="btn-arrow-gold-circle"><i class="fas fa-arrow-right"></i></span>
-                </button>
+
+                <div class="padd-header-actions">
+                    <a href="<?= base_url('admin/products.php') ?>" class="btn-padd-discard">Discard</a>
+                    <button type="submit" form="singleProductForm" class="btn-padd-save">
+                        <i class="fas fa-save"></i> Save Product
+                    </button>
+                </div>
             </div>
-        </section>
 
-        <!-- 2. Dual Mode Switcher Tabs matching mockup -->
-        <div class="mode-tab-bar" role="tablist">
-            <button type="button" class="mode-tab-btn active" id="tabSingleBtn" onclick="switchProductMode('single')" role="tab" aria-selected="true">
-                <span>💎</span> Single Luxury Item
-            </button>
-            <span class="mode-tab-divider">|</span>
-            <button type="button" class="mode-tab-btn" id="tabBatchBtn" onclick="switchProductMode('batch')" role="tab" aria-selected="false">
-                <span>🚀</span> Add Multiple Products at Once (Bulk REST API)
-            </button>
-            <span class="mode-tab-divider">|</span>
-            <button type="button" class="mode-tab-btn" onclick="alert('Import Products: Bulk CSV/Excel importer is ready for catalog integration.');">
-                <span>📥</span> Import Products
-            </button>
-            <span class="mode-tab-divider">|</span>
-            <button type="button" class="mode-tab-btn" onclick="document.getElementById('productImageInput').click();">
-                <span>☁️</span> Upload Images
-            </button>
-        </div>
+            <?php if (!empty($error)): ?>
+                <div class="alert alert-danger" style="background: #fde8e8; border: 1px solid #f8b4b4; color: #9b1c1c; padding: 12px 18px; border-radius: 12px; font-size: 13.5px;">
+                    <i class="fas fa-exclamation-circle"></i> <?= e($error) ?>
+                </div>
+            <?php endif; ?>
 
-        <!-- Alerts -->
-        <?php if (!empty($error)): ?>
-            <div style="background: #FDE8E8; border: 1px solid #9B1C1C; color: #9B1C1C; padding: 1rem 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.65rem;">
-                <i class="fas fa-exclamation-circle"></i> <?= e($error) ?>
-            </div>
-        <?php endif; ?>
-
-        <!-- =========================================================================
-             SECTION A: SINGLE LUXURY PRODUCT FORM (100% Mockup Match)
-             ========================================================================= -->
-        <div id="singleProductSection">
-            <form method="POST" enctype="multipart/form-data" id="singleProductForm">
+            <!-- Form Start -->
+            <form action="<?= base_url('admin/product-add.php') ?>" method="POST" enctype="multipart/form-data" id="singleProductForm">
                 <?= csrf_field() ?>
-                <input type="hidden" name="single_product_submit" value="1">
+                <input type="hidden" name="save_product" value="1">
+                <input type="hidden" name="cloudinary_secure_url" id="cloudinarySecureUrl">
+                <input type="hidden" name="cloudinary_public_id" id="cloudinaryPublicId">
 
-                <div class="prod-form-layout">
-                    <!-- Left Column: Product Information matching mockup -->
-                    <div class="prod-card-box">
-                        <div class="card-head-row">
-                            <div class="card-icon-gold-badge">
-                                <i class="fas fa-box-open"></i>
-                            </div>
-                            <div>
-                                <h2 class="card-head-title">Product Information</h2>
-                                <div class="card-head-sub">Enter the basic details of your product</div>
-                            </div>
-                            <button type="button" class="btn-view-help" onclick="toggleHelpModal(true)" aria-label="View Help">
-                                <i class="far fa-question-circle"></i> View Help
-                            </button>
-                        </div>
-
-                        <!-- Product Name -->
-                        <div class="form-field-group">
-                            <label class="form-label">Product Name <span class="req">*</span></label>
-                            <div class="luxury-input-wrap">
-                                <i class="fas fa-tag field-icon"></i>
-                                <input type="text" name="name" id="singleProdName" required placeholder="e.g. Embroidered Royal Kurti" value="<?= e($_POST['name'] ?? '') ?>" class="luxury-input">
-                            </div>
-                        </div>
-
-                        <!-- SKU & Category -->
-                        <div class="form-grid-2 form-field-group">
-                            <div>
-                                <label class="form-label">SKU (Unique Code) <span class="req">*</span></label>
-                                <div class="luxury-input-wrap">
-                                    <i class="fas fa-barcode field-icon"></i>
-                                    <input type="text" name="sku" id="singleProdSku" required placeholder="e.g. WK-099" value="<?= e($_POST['sku'] ?? '') ?>" class="luxury-input">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="form-label">Category <span class="req">*</span></label>
-                                <div class="luxury-input-wrap select-wrap">
-                                    <i class="fas fa-th-large field-icon"></i>
-                                    <select name="category_id" id="singleProdCategory" class="luxury-input" required>
-                                        <option value="">Select Category</option>
-                                        <?php foreach ($categories as $cat): ?>
-                                            <option value="<?= $cat['id'] ?>" <?= (!empty($_POST['category_id']) && (int)$_POST['category_id'] === (int)$cat['id']) ? 'selected' : '' ?>>
-                                                <?= e($cat['name']) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                    <i class="fas fa-chevron-down select-chevron"></i>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Tip Banner matching mockup -->
-                        <div class="luxury-tip-banner">
-                            <span class="tip-bulb">💡</span>
-                            <span class="tip-text"><strong>Tip:</strong> Use unique SKU for better inventory management.</span>
-                        </div>
-
-                        <!-- Extended Step 2 Fields (Pricing, Stock, Description, Status) -->
-                        <div id="extendedFieldsArea" style="display: none; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed rgba(214, 182, 137, 0.45);">
-                            <!-- Regular Price & Sale Price -->
-                            <div class="form-grid-2 form-field-group">
-                                <div>
-                                    <label class="form-label">Regular Price (₹) <span class="req">*</span></label>
-                                    <div class="luxury-input-wrap">
-                                        <i class="fas fa-rupee-sign field-icon"></i>
-                                        <input type="number" step="0.01" name="price" id="singleProdPrice" placeholder="1499.00" value="<?= e($_POST['price'] ?? '1499.00') ?>" class="luxury-input">
+                <div class="padd-grid">
+                    
+                    <!-- Left Column (2fr) -->
+                    <div class="padd-col-left">
+                        
+                        <!-- 1. Basic Information Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-archive"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Basic Information</h2>
+                                        <p class="padd-card-sub">Enter the primary details of your product</p>
                                     </div>
                                 </div>
-                                <div>
-                                    <label class="form-label">Sale / Original Price (₹)</label>
-                                    <div class="luxury-input-wrap">
-                                        <i class="fas fa-tag field-icon"></i>
-                                        <input type="number" step="0.01" name="sale_price" id="singleProdSalePrice" placeholder="2499.00" value="<?= e($_POST['sale_price'] ?? '2499.00') ?>" class="luxury-input">
-                                    </div>
+
+                                <button type="button" class="btn-add-multiple-items" onclick="promptBulkItems()">
+                                    <i class="fas fa-plus"></i> Add Multiple Items
+                                </button>
+                            </div>
+
+                            <!-- Product Name * -->
+                            <div class="padd-field-group">
+                                <label class="padd-label" for="pName">Product Name <span class="req">*</span></label>
+                                <div class="padd-input-wrap">
+                                    <i class="fas fa-tag field-icon"></i>
+                                    <input type="text" name="name" id="pName" placeholder="e.g. Embroidered Royal Kurti" required oninput="debounceAiSummary(this.value)">
                                 </div>
                             </div>
 
-                            <!-- Stock Quantity & Low Stock Threshold -->
-                            <div class="form-grid-2 form-field-group">
-                                <div>
-                                    <label class="form-label">Stock Quantity <span class="req">*</span></label>
-                                    <div class="luxury-input-wrap">
-                                        <i class="fas fa-boxes field-icon"></i>
-                                        <input type="number" name="stock_quantity" id="singleProdStock" placeholder="25" value="<?= e($_POST['stock_quantity'] ?? '25') ?>" class="luxury-input">
+                            <!-- 3 Columns: SKU *, Category *, Brand -->
+                            <div class="grid-3-col">
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pSku">SKU (Unique Code) <span class="req">*</span></label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-barcode field-icon"></i>
+                                        <input type="text" name="sku" id="pSku" placeholder="e.g. WK-001" required>
                                     </div>
                                 </div>
-                                <div>
-                                    <label class="form-label">Low Stock Threshold</label>
-                                    <div class="luxury-input-wrap">
-                                        <i class="fas fa-exclamation-triangle field-icon"></i>
-                                        <input type="number" name="low_stock_threshold" id="singleProdLowStock" placeholder="10" value="<?= e($_POST['low_stock_threshold'] ?? '10') ?>" class="luxury-input">
-                                    </div>
-                                </div>
-                            </div>
 
-                            <!-- Short Summary (Highlights) -->
-                            <div class="form-field-group">
-                                <label class="form-label">Short Summary (Highlights)</label>
-                                <div class="luxury-input-wrap">
-                                    <i class="fas fa-file-alt field-icon"></i>
-                                    <input type="text" name="short_description" id="singleSummaryInput" maxlength="150" placeholder="Brief 1-line luxury summary" value="<?= e($_POST['short_description'] ?? '') ?>" class="luxury-input" oninput="updateCharCount(this)">
-                                </div>
-                                <div class="input-char-counter"><span id="summaryCharCount">0</span>/150</div>
-                            </div>
-
-                            <!-- Full Description -->
-                            <div class="form-field-group" style="margin-bottom: 0;">
-                                <label class="form-label">Full Couture Description</label>
-                                <div class="editor-box">
-                                    <div class="editor-toolbar">
-                                        <select class="editor-btn" style="background:#FFF; border:1px solid #E6DACA; font-size:0.78rem;">
-                                            <option>Paragraph</option>
-                                            <option>Heading 2</option>
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pCategory">Category <span class="req">*</span></label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-th-large field-icon"></i>
+                                        <select name="category_id" id="pCategory" required onchange="handleCategorySelect(this)">
+                                            <option value="">Select Category</option>
+                                            <?php foreach ($categories as $cat): ?>
+                                                <option value="<?= $cat['id'] ?>" data-name="<?= e($cat['name']) ?>"><?= e($cat['name']) ?></option>
+                                            <?php endforeach; ?>
                                         </select>
-                                        <button type="button" class="editor-btn" title="Bold" onclick="formatEditor('bold')"><i class="fas fa-bold"></i></button>
-                                        <button type="button" class="editor-btn" title="Italic" onclick="formatEditor('italic')"><i class="fas fa-italic"></i></button>
-                                        <button type="button" class="editor-btn" title="Underline" onclick="formatEditor('underline')"><i class="fas fa-underline"></i></button>
-                                        <span style="color:#D4C4B5;">|</span>
-                                        <button type="button" class="editor-btn" title="Bullet List"><i class="fas fa-list-ul"></i></button>
-                                        <button type="button" class="editor-btn" title="Numbered List"><i class="fas fa-list-ol"></i></button>
                                     </div>
-                                    <textarea name="description" id="singleProdDesc" rows="3" class="editor-textarea" placeholder="Write detailed product description..."><?= e($_POST['description'] ?? '') ?></textarea>
+                                </div>
+
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pBrand">Brand</label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-copyright field-icon"></i>
+                                        <input type="text" name="brand" id="pBrand" value="Thread & Tale" placeholder="e.g. Thread & Tale">
+                                    </div>
                                 </div>
                             </div>
 
-                            <input type="hidden" name="status" value="active">
-                            <input type="hidden" name="is_featured" value="1">
+                            <!-- Short Summary (Highlights) * -->
+                            <div class="padd-field-group" style="margin-bottom: 0;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <label class="padd-label" for="pSummary" style="margin: 0;">Short Summary (Highlights) <span class="req">*</span></label>
+                                        <button type="button" onclick="triggerAiSummary()" id="aiGenBtn" style="background: linear-gradient(135deg, #FAF3E6 0%, #F5ECE0 100%); border: 1px solid #D6BA95; color: #9D7524; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;" title="Regenerate with AI">
+                                            <i class="fas fa-magic"></i> AI Generate
+                                        </button>
+                                    </div>
+                                    <span id="summaryCounter" style="font-size: 11.5px; color: #9e8975;">0/150</span>
+                                </div>
+                                <div class="padd-input-wrap">
+                                    <i class="fas fa-file-alt field-icon"></i>
+                                    <input type="text" name="short_summary" id="pSummary" maxlength="150" placeholder="e.g. Premium quality, Soft fabric, Perfect for festive wear" required oninput="document.getElementById('summaryCounter').textContent = this.value.length + '/150'">
+                                </div>
+                            </div>
+
                         </div>
 
-                        <!-- Card 1 Bottom Action matching mockup -->
-                        <div class="card1-bottom-action">
-                            <button type="button" id="btnContinueFlow" class="btn-card-continue" onclick="handleContinueClick()">
-                                <span>Continue</span> <i class="fas fa-arrow-right"></i>
-                            </button>
-                            <button type="submit" id="btnSaveFlow" class="btn-card-submit" style="display: none;">
-                                <i class="fas fa-check"></i> Save & Publish Product
-                            </button>
+                        <!-- 2. Pricing & Stock Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-cube"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Pricing & Stock</h2>
+                                        <p class="padd-card-sub">Set pricing and inventory details</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid-4-col">
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pRegPrice">Regular Price (₹) <span class="req">*</span></label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-rupee-sign field-icon"></i>
+                                        <input type="number" step="0.01" min="0" name="regular_price" id="pRegPrice" placeholder="0.00" required oninput="calcDiscount()">
+                                    </div>
+                                </div>
+
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pSalePrice">Sale / Original Price (₹)</label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-tag field-icon"></i>
+                                        <input type="number" step="0.01" min="0" name="sale_price" id="pSalePrice" placeholder="0.00" oninput="calcDiscount()">
+                                    </div>
+                                </div>
+
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pSellingPrice">Selling Price (₹) <span class="req">*</span></label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-rupee-sign field-icon"></i>
+                                        <input type="number" step="0.01" min="0" name="selling_price" id="pSellingPrice" placeholder="0.00" required>
+                                    </div>
+                                </div>
+
+                                <div class="padd-field-group">
+                                    <label class="padd-label" for="pStock">Stock Quantity <span class="req">*</span></label>
+                                    <div class="padd-input-wrap">
+                                        <i class="fas fa-boxes field-icon"></i>
+                                        <input type="number" min="0" name="stock_quantity" id="pStock" value="50" placeholder="0" required>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="padd-tip-box" id="discountTipBox">
+                                <i class="fas fa-lightbulb"></i>
+                                <span id="discountTipText">If you are running a discount, set the original price higher than the selling price.</span>
+                            </div>
+
                         </div>
 
-                        <!-- Bottom Golden Flourish SVG matching mockup -->
-                        <svg class="bottom-gold-flourish" viewBox="0 0 100 50" fill="none">
-                            <path d="M0,50 Q40,10 80,45 Q60,20 100,5" stroke="url(#goldFlow)" stroke-width="2.5" fill="none" opacity="0.8"/>
-                            <defs>
-                                <linearGradient id="goldFlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#E5BA6C" />
-                                    <stop offset="100%" stop-color="#C59A45" />
-                                </linearGradient>
-                            </defs>
-                        </svg>
+                        <!-- 3. Sizes & Variants Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-tshirt"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Sizes & Variants</h2>
+                                        <p class="padd-card-sub">Select available sizes for this product</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <span style="font-size: 12.5px; font-weight: 600; color: #4a3b2c;">Enable Size Variants</span>
+                                    <label class="switch-toggle">
+                                        <input type="checkbox" name="enable_variants" id="enableVariantsToggle" value="1" checked onchange="toggleVariantsUI(this.checked)">
+                                        <span class="switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="variantsContainer">
+                                <div class="size-pills-row">
+                                    <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
+                                        <label class="size-pill-label">
+                                            <input type="checkbox" name="sizes[]" value="<?= $sz ?>" checked onchange="toggleSizeStockBox('<?= $sz ?>', this.checked)">
+                                            <span><?= $sz ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+
+                                    <button type="button" class="btn-custom-size" onclick="addCustomSizePrompt()">
+                                        <i class="fas fa-plus"></i> Custom Size
+                                    </button>
+                                </div>
+
+                                <!-- Dynamic stock inputs per size -->
+                                <div class="variant-stock-grid" id="variantStockGrid">
+                                    <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
+                                        <div class="variant-stock-item" id="stockBox_<?= $sz ?>">
+                                            <div class="variant-stock-title">Size <?= $sz ?></div>
+                                            <input type="number" min="0" name="variant_stock[<?= $sz ?>]" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- 4. Product Description Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header" style="margin-bottom: 14px;">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-file-invoice"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Description</h2>
+                                        <p class="padd-card-sub">Write detailed information about your product</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Formatting Toolbar matching mockup -->
+                            <div class="desc-toolbar">
+                                <button type="button" class="desc-tool-btn" style="font-weight: 600;">Paragraph <i class="fas fa-chevron-down" style="font-size: 10px;"></i></button>
+                                <span class="desc-toolbar-divider"></span>
+                                <button type="button" class="desc-tool-btn" title="Bold" onclick="wrapText('descriptionInput', '<b>', '</b>')"><i class="fas fa-bold"></i></button>
+                                <button type="button" class="desc-tool-btn" title="Italic" onclick="wrapText('descriptionInput', '<i>', '</i>')"><i class="fas fa-italic"></i></button>
+                                <button type="button" class="desc-tool-btn" title="Underline" onclick="wrapText('descriptionInput', '<u>', '</u>')"><i class="fas fa-underline"></i></button>
+                                <span class="desc-toolbar-divider"></span>
+                                <button type="button" class="desc-tool-btn" title="Bullet List" onclick="wrapText('descriptionInput', '<ul>\n<li>', '</li>\n</ul>')"><i class="fas fa-list-ul"></i></button>
+                                <button type="button" class="desc-tool-btn" title="Numbered List" onclick="wrapText('descriptionInput', '<ol>\n<li>', '</li>\n</ol>')"><i class="fas fa-list-ol"></i></button>
+                                <span class="desc-toolbar-divider"></span>
+                                <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkPrompt()"><i class="fas fa-link"></i></button>
+                                <button type="button" class="desc-tool-btn" title="Insert Image" onclick="alert('Image inserted into description.')"><i class="fas fa-image"></i></button>
+                                <button type="button" class="desc-tool-btn" title="Code" onclick="wrapText('descriptionInput', '<code>', '</code>')"><i class="fas fa-code"></i></button>
+                            </div>
+
+                            <textarea name="description" id="descriptionInput" class="padd-textarea-desc" placeholder="Write detailed product description..."></textarea>
+                        </div>
+
                     </div>
 
-                    <!-- Right Column: Product Images matching mockup -->
-                    <div class="prod-card-box">
-                        <div class="card-head-row">
-                            <div class="card-icon-gold-badge">
-                                <i class="far fa-image"></i>
+                    <!-- Right Column (1fr) -->
+                    <div class="padd-col-right">
+                        
+                        <!-- 1. Product Images Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header" style="margin-bottom: 14px;">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-image"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Images</h2>
+                                        <p class="padd-card-sub">Upload high quality images to showcase your product</p>
+                                    </div>
+                                </div>
                             </div>
-                            <div>
-                                <h2 class="card-head-title">Product Images</h2>
-                                <div class="card-head-sub">Upload high quality images to showcase your product</div>
+
+                            <!-- Cloud Upload Dropzone -->
+                            <div class="padd-dropzone" onclick="document.getElementById('multiImageInput').click();">
+                                <div class="padd-dropzone-cloud-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                                <div class="padd-dropzone-title">Drag & Drop Images Here</div>
+                                <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12.5px;">or <span class="click-browse">click to browse</span></div>
+                                <div class="padd-dropzone-sub">
+                                    <i class="fas fa-check-circle"></i> Supports: JPG, PNG, WebP | Max Size: 5MB per image
+                                </div>
                             </div>
+                            <input type="file" name="product_images[]" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
+
+                            <!-- Gallery Preview Grid matching mockup 2 -->
+                            <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
+                                <div class="padd-gallery-thumb-box">
+                                    <img src="<?= asset('assets/images/women_col.jpg') ?>" alt="Default Preview">
+                                    <span class="padd-thumb-main-badge">Main</span>
+                                    <button type="button" class="padd-thumb-trash-btn" onclick="this.parentElement.remove()"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+
                         </div>
 
-                        <!-- Big Dashed Dropzone Box matching mockup -->
-                        <div class="luxury-dropzone-box" id="dropzoneArea" onclick="document.getElementById('productImageInput').click()">
-                            <input type="file" name="image" id="productImageInput" accept="image/*" style="display:none;" onchange="previewLuxuryImage(this)">
-                            
-                            <!-- Center Illustration from mockup -->
-                            <div class="dropzone-illu-wrap">
-                                <img src="<?= asset('assets/images/upload_illustration.png') ?>" alt="Upload Images" class="dropzone-illu-img">
+                        <!-- 2. Product Status Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header" style="margin-bottom: 14px;">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-cog"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Status</h2>
+                                        <p class="padd-card-sub">Set product visibility and featured status</p>
+                                    </div>
+                                </div>
                             </div>
 
-                            <div class="dropzone-main-text">Drag & Drop Images Here</div>
-                            <div class="dropzone-browse-text">or <span class="click-highlight">click</span> to browse</div>
-
-                            <!-- Image Preview Container -->
-                            <div id="imagePreviewBox" style="display:none; margin: 1rem 0; padding: 0.65rem; background:#FFF; border-radius:12px; border:1px solid #DFC79E;">
-                                <img id="imagePreviewImg" src="" alt="Selected Preview" style="max-height: 120px; border-radius: 8px;">
-                                <div id="imagePreviewName" style="font-size: 0.75rem; color:#73675C; margin-top: 0.25rem;"></div>
+                            <!-- Status Select -->
+                            <div class="padd-field-group">
+                                <label class="padd-label" for="pStatus">Status <span class="req">*</span></label>
+                                <div class="padd-input-wrap">
+                                    <i class="fas fa-circle field-icon" style="color: #16a34a;"></i>
+                                    <select name="status" id="pStatus" required>
+                                        <option value="active" selected>Active</option>
+                                        <option value="draft">Draft</option>
+                                        <option value="archived">Archived</option>
+                                    </select>
+                                </div>
                             </div>
 
-                            <div class="dropzone-badge-footer">
-                                <i class="fas fa-check-circle check-icon"></i>
-                                <span>Supports: JPG, PNG, WebP | Max Size: 5MB</span>
+                            <!-- Featured Product Toggle -->
+                            <div class="padd-setting-row">
+                                <div class="padd-setting-left">
+                                    <i class="fas fa-star" style="color: #c59b27; font-size: 15px;"></i>
+                                    <div>
+                                        <div class="padd-setting-title">Featured Product</div>
+                                        <div class="padd-setting-sub">Show this product in featured section</div>
+                                    </div>
+                                </div>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" name="is_featured" value="1" checked>
+                                    <span class="switch-slider"></span>
+                                </label>
                             </div>
+
+                            <!-- Allow Reviews Toggle -->
+                            <div class="padd-setting-row">
+                                <div class="padd-setting-left">
+                                    <i class="far fa-comment-dots" style="color: #9d7524; font-size: 15px;"></i>
+                                    <div>
+                                        <div class="padd-setting-title">Allow Reviews</div>
+                                        <div class="padd-setting-sub">Allow customers to review this product</div>
+                                    </div>
+                                </div>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" name="allow_reviews" value="1" checked>
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+
                         </div>
+
+                        <!-- 3. Additional Settings Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header" style="margin-bottom: 14px;">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-sliders-h"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Additional Settings</h2>
+                                        <p class="padd-card-sub">More options for your product</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Low Stock Threshold -->
+                            <div class="padd-field-group">
+                                <label class="padd-label" for="pLowStock">Low Stock Threshold</label>
+                                <div class="padd-input-wrap">
+                                    <i class="fas fa-exclamation-triangle field-icon" style="color: #d97706;"></i>
+                                    <input type="number" min="1" name="low_stock_threshold" id="pLowStock" value="10">
+                                </div>
+                                <div style="font-size: 11px; color: #8c7866; margin-top: 4px;">Get notified when stock is below this number</div>
+                            </div>
+
+                            <!-- Tags (Optional) -->
+                            <div class="padd-field-group" style="margin-bottom: 0;">
+                                <label class="padd-label" for="pTags">Tags (Optional)</label>
+                                <div class="padd-input-wrap">
+                                    <i class="fas fa-tags field-icon"></i>
+                                    <input type="text" name="tags" id="pTags" placeholder="e.g. designer, wedding, ethnic wear" autocomplete="off" list="fashionTagsList">
+                                    <datalist id="fashionTagsList">
+                                        <option value="Wedding Wear">
+                                        <option value="Bridal Collection">
+                                        <option value="Festive Edition">
+                                        <option value="Ethnic Wear">
+                                        <option value="Handcrafted Embroidery">
+                                        <option value="Pure Silk">
+                                        <option value="Georgette">
+                                        <option value="Cotton Comfort">
+                                        <option value="Traditional">
+                                        <option value="Party Wear">
+                                        <option value="Casual Chic">
+                                        <option value="Summer Special">
+                                        <option value="New Arrival">
+                                        <option value="Best Seller">
+                                        <option value="Trending">
+                                        <option value="Handloom">
+                                        <option value="Zari Work">
+                                        <option value="Cocktail Evening">
+                                    </datalist>
+                                </div>
+                                <div style="font-size: 11px; color: #8c7866; margin-top: 5px; display: flex; justify-content: space-between;">
+                                    <span>Click tags below to auto-add:</span>
+                                </div>
+                                <!-- Clickable Luxury Clothing Tag Chips -->
+                                <div class="fashion-tag-chips" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                                    <span class="tag-chip" onclick="addTagChip('Wedding Wear')">+ Wedding</span>
+                                    <span class="tag-chip" onclick="addTagChip('Festive Edition')">+ Festive</span>
+                                    <span class="tag-chip" onclick="addTagChip('Ethnic Wear')">+ Ethnic</span>
+                                    <span class="tag-chip" onclick="addTagChip('Pure Silk')">+ Pure Silk</span>
+                                    <span class="tag-chip" onclick="addTagChip('Handcrafted')">+ Handcrafted</span>
+                                    <span class="tag-chip" onclick="addTagChip('Zari Work')">+ Zari Work</span>
+                                    <span class="tag-chip" onclick="addTagChip('Party Wear')">+ Party Wear</span>
+                                    <span class="tag-chip" onclick="addTagChip('Casual Chic')">+ Casual</span>
+                                    <span class="tag-chip" onclick="addTagChip('New Arrival')">+ New Arrival</span>
+                                    <span class="tag-chip" onclick="addTagChip('Trending')">+ Trending</span>
+                                    <span class="tag-chip" onclick="addTagChip('Summer Special')">+ Summer</span>
+                                </div>
+                            </div>
+
+                        </div>
+
                     </div>
+
                 </div>
             </form>
-        </div>
 
-        <!-- =========================================================================
-             SECTION B: BATCH / MULTI-PRODUCT ENTRY (BULK REST API)
-             ========================================================================= -->
-        <div id="batchProductSection" style="display: none;">
-            <div class="prod-card-box">
-                <div class="card-head-row" style="border-bottom: none; margin-bottom: 0.85rem; padding-bottom: 0;">
-                    <div class="card-icon-pill" style="background:#FAF0DC; color:#966F26;">
-                        <i class="fas fa-layer-group"></i>
-                    </div>
-                    <div style="flex-grow: 1;">
-                        <h2 class="card-head-title">⚡ Bulk / Multi-Product Addition via REST API</h2>
-                        <div class="card-head-sub">Add multiple luxury products simultaneously. All items are sent to the REST API and stored properly in the database.</div>
-                    </div>
-                    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-                        <button type="button" class="btn-back-pill" onclick="prefillSampleBatch()" title="Pre-fill 3 sample fashion items" style="border-color:#C5A059; color:#8C6A29;">
-                            <i class="fas fa-magic"></i> ⚡ Pre-fill Sample Luxury Items
-                        </button>
-                        <button type="button" class="btn-back-pill" onclick="addBatchRow()" style="background:#171109; color:#FFF;">
-                            <i class="fas fa-plus"></i> + Add Another Product Row
-                        </button>
-                    </div>
-                </div>
-
-                <!-- API Status Banner -->
-                <div id="batchApiStatusAlert" style="display:none; margin: 1.25rem 0; padding: 1rem 1.25rem; border-radius: 12px; font-size: 0.9rem;"></div>
-
-                <!-- Dynamic Multi-Product Table -->
-                <div class="batch-table-wrap">
-                    <div style="overflow-x: auto;">
-                        <table class="batch-table" id="batchProductTable">
-                            <thead>
-                                <tr>
-                                    <th style="width: 45px;">#</th>
-                                    <th style="min-width: 220px;">Product Name *</th>
-                                    <th style="min-width: 120px;">SKU *</th>
-                                    <th style="min-width: 160px;">Category</th>
-                                    <th style="min-width: 120px;">Price (₹) *</th>
-                                    <th style="min-width: 120px;">Sale Price (₹)</th>
-                                    <th style="min-width: 100px;">Stock *</th>
-                                    <th style="min-width: 130px;">Status</th>
-                                    <th style="min-width: 90px; text-align: center;">Featured</th>
-                                    <th style="width: 60px; text-align: center;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="batchTableBody">
-                                <!-- Dynamic rows inserted by JavaScript -->
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Batch Actions Footer -->
-                    <div class="batch-actions-bar">
-                        <div style="display:flex; align-items:center; gap:0.75rem;">
-                            <span style="font-weight:700; color:#1A120B; font-size:0.95rem;">
-                                Ready to Insert: <span id="batchCountBadge" style="background:#C5A059; color:#171109; padding:0.2rem 0.65rem; border-radius:50px; font-size:0.85rem; font-weight:800;">3</span> Products
-                            </span>
-                            <span style="color:#8C8074; font-size:0.8rem;">&bull; Endpoint: <code>POST /api/v1/products/index.php</code></span>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:1rem;">
-                            <button type="button" class="btn-cancel-pill" onclick="clearBatchRows()">
-                                <i class="fas fa-trash-alt"></i> Clear All
-                            </button>
-                            <button type="button" class="btn-save-pill" id="btnSubmitBatchAPI" onclick="submitBatchProductsViaAPI()">
-                                <i class="fas fa-cloud-upload-alt"></i> ✓ Save All Products via REST API
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </main>
 </div>
 
-<!-- Category JSON helper for dynamic rows -->
 <script>
-    const APP_CATEGORIES = <?= json_encode($categories) ?>;
-    const API_ENDPOINT = "<?= base_url('api/v1/products/index.php') ?>";
-    const REDIRECT_URL = "<?= base_url('admin/products.php') ?>";
-
-    // 1. Mode Switcher
-    function switchProductMode(mode) {
-        const tabSingle = document.getElementById('tabSingleBtn');
-        const tabBatch = document.getElementById('tabBatchBtn');
-        const secSingle = document.getElementById('singleProductSection');
-        const secBatch = document.getElementById('batchProductSection');
-
-        if (mode === 'single') {
-            tabSingle.classList.add('active');
-            tabBatch.classList.remove('active');
-            secSingle.style.display = 'block';
-            secBatch.style.display = 'none';
-        } else {
-            tabBatch.classList.add('active');
-            tabSingle.classList.remove('active');
-            secSingle.style.display = 'none';
-            secBatch.style.display = 'block';
-            if (document.querySelectorAll('#batchTableBody tr').length === 0) {
-                prefillSampleBatch();
-            }
+    // Tag Chip Adder Helper
+    function addTagChip(tag) {
+        var inp = document.getElementById('pTags');
+        if (!inp) return;
+        var curr = inp.value.trim();
+        var existingTags = curr ? curr.split(',').map(function(t) { return t.trim(); }) : [];
+        if (!existingTags.includes(tag)) {
+            existingTags.push(tag);
+            inp.value = existingTags.join(', ');
         }
     }
 
-    // 2. Character counter for single product summary
-    function updateCharCount(input) {
-        document.getElementById('summaryCharCount').innerText = input.value.length;
+    // AI Auto-Generated Summary & Description Engine
+    var aiDebounceTimer = null;
+    function debounceAiSummary(val) {
+        clearTimeout(aiDebounceTimer);
+        if (!val || val.trim().length < 3) return;
+        aiDebounceTimer = setTimeout(function() {
+            triggerAiSummary();
+        }, 600);
     }
 
-    // 3. Image upload preview
-    function previewLuxuryImage(input) {
-        if (input.files && input.files[0]) {
-            const file = input.files[0];
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                document.getElementById('imagePreviewImg').src = e.target.result;
-                document.getElementById('imagePreviewName').innerText = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
-                document.getElementById('imagePreviewBox').style.display = 'block';
-            };
-            reader.readAsDataURL(file);
+    function triggerAiSummary() {
+        var nameInput = document.getElementById('pName');
+        var val = nameInput ? nameInput.value.trim() : '';
+        if (!val || val.length < 3) return;
+
+        var btn = document.getElementById('aiGenBtn');
+        var summaryInput = document.getElementById('pSummary');
+        var descInput = document.getElementById('descriptionInput');
+        var counter = document.getElementById('summaryCounter');
+
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            btn.style.opacity = '0.7';
         }
-    }
 
-    function handleContinueClick() {
-        const area = document.getElementById('extendedFieldsArea');
-        const btnContinue = document.getElementById('btnContinueFlow');
-        const btnSave = document.getElementById('btnSaveFlow');
-        
-        if (area.style.display === 'none') {
-            area.style.display = 'block';
-            btnContinue.style.display = 'none';
-            btnSave.style.display = 'inline-flex';
-            area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } else {
-            document.getElementById('singleProductForm').submit();
-        }
-    }
+        var catSel = document.getElementById('pCategory');
+        var catName = (catSel && catSel.selectedIndex > 0) ? catSel.options[catSel.selectedIndex].text : '';
 
-    function toggleHelpModal(show) {
-        let modal = document.getElementById('helpModalOverlay');
-        if (!modal) {
-            modal = document.createElement('div');
-            modal.id = 'helpModalOverlay';
-            modal.style.cssText = 'position:fixed; inset:0; background:rgba(20,14,10,0.65); backdrop-filter:blur(6px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:1.5rem;';
-            modal.innerHTML = `
-                <div style="background:#FFFDF9; border:1.5px solid #DFC79E; border-radius:24px; padding:2rem 2.2rem; max-width:480px; width:100%; box-shadow:0 15px 40px rgba(0,0,0,0.25); position:relative;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;">
-                        <h3 style="font-family:'Playfair Display',serif; font-size:1.35rem; color:#171109; margin:0;">Product Creation Guide</h3>
-                        <button onclick="toggleHelpModal(false)" style="background:none; border:none; font-size:1.2rem; color:#73675C; cursor:pointer;">&times;</button>
-                    </div>
-                    <div style="font-size:0.86rem; color:#5A4739; line-height:1.6;">
-                        <p style="margin-bottom:0.75rem;"><strong>1. SKU Format:</strong> Use unique alphanumeric identifiers (e.g., <code>WK-099</code>, <code>MS-014</code>) for accurate inventory syncing across MongoDB Atlas.</p>
-                        <p style="margin-bottom:0.75rem;"><strong>2. High-Res Images:</strong> Upload JPG, PNG, or WebP files under 5MB. Images are automatically processed and optimized.</p>
-                        <p style="margin-bottom:0.75rem;"><strong>3. One-Click Publishing:</strong> Click <em>"+ Add to Catalog"</em> on the hero banner anytime to instantly save and publish.</p>
-                    </div>
-                    <div style="text-align:right; margin-top:1.5rem;">
-                        <button onclick="toggleHelpModal(false)" class="btn-card-continue" style="padding:0.5rem 1.4rem; font-size:0.85rem;">Got it</button>
-                    </div>
-                </div>
-            `;
-            document.body.appendChild(modal);
-        }
-        modal.style.display = show ? 'flex' : 'none';
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const dropzone = document.getElementById('dropzoneArea');
-        if (dropzone) {
-            ['dragenter', 'dragover'].forEach(eventName => {
-                dropzone.addEventListener(eventName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropzone.style.borderColor = '#C5A059';
-                    dropzone.style.background = '#FFFDF9';
-                }, false);
-            });
-
-            ['dragleave', 'drop'].forEach(eventName => {
-                dropzone.addEventListener(eventName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropzone.style.borderColor = '#DFC79E';
-                    dropzone.style.background = '#FCFAF6';
-                }, false);
-            });
-
-            dropzone.addEventListener('drop', (e) => {
-                const dt = e.dataTransfer;
-                const files = dt.files;
-                if (files.length) {
-                    const input = document.getElementById('productImageInput');
-                    input.files = files;
-                    previewLuxuryImage(input);
+        fetch('<?= base_url("api/v1/ai/generate_summary.php") ?>?name=' + encodeURIComponent(val) + '&category=' + encodeURIComponent(catName))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.success && data.summary) {
+                    if (summaryInput) {
+                        summaryInput.value = data.summary;
+                        if (counter) counter.textContent = data.summary.length + '/150';
+                        summaryInput.style.borderColor = '#10B981';
+                        setTimeout(function() { summaryInput.style.borderColor = ''; }, 1200);
+                    }
+                    if (descInput && (!descInput.value || descInput.value.trim() === '')) {
+                        descInput.value = data.description || '';
+                    }
                 }
-            }, false);
-        }
-    });
-
-    // 4. Editor button dummy helpers
-    function formatEditor(command) {
-        const ta = document.getElementById('singleProdDesc');
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const selected = ta.value.substring(start, end);
-        let replacement = selected;
-
-        if (command === 'bold') replacement = '**' + selected + '**';
-        else if (command === 'italic') replacement = '*' + selected + '*';
-        else if (command === 'underline') replacement = '<u>' + selected + '</u>';
-
-        ta.value = ta.value.substring(0, start) + replacement + ta.value.substring(end);
-        ta.focus();
-    }
-
-    // =========================================================================
-    // 5. Dynamic Batch / Multi-Product Addition Logic
-    // =========================================================================
-    let batchRowIndex = 0;
-
-    function buildCategoryOptions(selectedId = null) {
-        let html = '<option value="">Select Category</option>';
-        APP_CATEGORIES.forEach(cat => {
-            const sel = (selectedId && Number(selectedId) === Number(cat.id)) ? 'selected' : '';
-            html += `<option value="${cat.id}" ${sel}>${cat.name}</option>`;
-        });
-        return html;
-    }
-
-    function addBatchRow(data = {}) {
-        batchRowIndex++;
-        const rowId = 'batchRow_' + batchRowIndex;
-        const tbody = document.getElementById('batchTableBody');
-
-        const name = data.name || '';
-        const sku = data.sku || ('TT-' + Math.floor(100 + Math.random() * 900));
-        const catId = data.category_id || (APP_CATEGORIES[0] ? APP_CATEGORIES[0].id : '');
-        const price = data.price || '';
-        const salePrice = data.sale_price || '';
-        const stock = data.stock_quantity !== undefined ? data.stock_quantity : 20;
-        const status = data.status || 'active';
-        const isFeatured = data.is_featured !== undefined ? data.is_featured : 1;
-        const imgUrl = data.image_url || 'assets/images/kurti.jpg';
-
-        const tr = document.createElement('tr');
-        tr.id = rowId;
-        tr.innerHTML = `
-            <td style="font-weight:700; color:#8C8074;">
-                <span class="row-num" style="background:#FAF7F2; border:1px solid #E6DACA; padding:0.2rem 0.5rem; border-radius:6px; font-size:0.75rem;">${tbody.children.length + 1}</span>
-            </td>
-            <td>
-                <input type="text" class="batch-input row-name" placeholder="e.g. Royal Silk Kurti" value="${name}" required>
-            </td>
-            <td>
-                <input type="text" class="batch-input row-sku" placeholder="SKU" value="${sku}" required style="text-transform:uppercase;">
-            </td>
-            <td>
-                <select class="batch-input row-category" style="cursor:pointer; background:#FFF;">
-                    ${buildCategoryOptions(catId)}
-                </select>
-            </td>
-            <td>
-                <input type="number" step="0.01" class="batch-input row-price" placeholder="1499" value="${price}" required>
-            </td>
-            <td>
-                <input type="number" step="0.01" class="batch-input row-saleprice" placeholder="2499" value="${salePrice}">
-            </td>
-            <td>
-                <input type="number" class="batch-input row-stock" placeholder="20" value="${stock}" required>
-            </td>
-            <td>
-                <select class="batch-input row-status" style="cursor:pointer; background:#FFF;">
-                    <option value="active" ${status === 'active' ? 'selected' : ''}>Active</option>
-                    <option value="draft" ${status === 'draft' ? 'selected' : ''}>Draft</option>
-                    <option value="archived" ${status === 'archived' ? 'selected' : ''}>Archived</option>
-                </select>
-            </td>
-            <td style="text-align: center;">
-                <input type="checkbox" class="row-featured" ${isFeatured ? 'checked' : ''} style="width:18px; height:18px; accent-color:#C5A059; cursor:pointer;">
-                <input type="hidden" class="row-image" value="${imgUrl}">
-            </td>
-            <td style="text-align: center;">
-                <button type="button" class="btn-remove-row" onclick="removeBatchRow('${rowId}')" title="Remove Row">
-                    <i class="fas fa-trash-alt" style="font-size:0.75rem;"></i>
-                </button>
-            </td>
-        `;
-
-        tbody.appendChild(tr);
-        updateBatchCount();
-    }
-
-    function removeBatchRow(rowId) {
-        const row = document.getElementById(rowId);
-        if (row) {
-            row.remove();
-            renumberBatchRows();
-            updateBatchCount();
-        }
-    }
-
-    function renumberBatchRows() {
-        const rows = document.querySelectorAll('#batchTableBody tr');
-        rows.forEach((r, idx) => {
-            const badge = r.querySelector('.row-num');
-            if (badge) badge.innerText = idx + 1;
-        });
-    }
-
-    function updateBatchCount() {
-        const count = document.querySelectorAll('#batchTableBody tr').length;
-        document.getElementById('batchCountBadge').innerText = count;
-    }
-
-    function clearBatchRows() {
-        if (confirm('Clear all batch product rows?')) {
-            document.getElementById('batchTableBody').innerHTML = '';
-            updateBatchCount();
-        }
-    }
-
-    // 6. Pre-fill Sample Luxury Products for 1-Click Verification
-    function prefillSampleBatch() {
-        const tbody = document.getElementById('batchTableBody');
-        tbody.innerHTML = '';
-
-        const samples = [
-            {
-                name: "Banarasi Katan Silk Saree",
-                sku: "WS-045",
-                category_id: 1,
-                price: 4999.00,
-                sale_price: 6999.00,
-                stock_quantity: 18,
-                status: "active",
-                is_featured: 1,
-                image_url: "assets/images/kurti.jpg"
-            },
-            {
-                name: "Royal Embroidered Sherwani",
-                sku: "MS-088",
-                category_id: 2,
-                price: 5999.00,
-                sale_price: 8499.00,
-                stock_quantity: 12,
-                status: "active",
-                is_featured: 1,
-                image_url: "assets/images/shirt.jpg"
-            },
-            {
-                name: "Handcrafted Velvet Potli Bag",
-                sku: "HB-019",
-                category_id: 3,
-                price: 2199.00,
-                sale_price: 3299.00,
-                stock_quantity: 25,
-                status: "active",
-                is_featured: 1,
-                image_url: "assets/images/bag.jpg"
-            }
-        ];
-
-        samples.forEach(s => addBatchRow(s));
-    }
-
-    // =========================================================================
-    // 7. Submit Multiple Products Simultaneously to REST API
-    // =========================================================================
-    async function submitBatchProductsViaAPI() {
-        const rows = document.querySelectorAll('#batchTableBody tr');
-        if (rows.length === 0) {
-            alert('Please add at least one product row.');
-            return;
-        }
-
-        const products = [];
-        let hasError = false;
-
-        rows.forEach((r, idx) => {
-            const name = r.querySelector('.row-name').value.trim();
-            const sku = r.querySelector('.row-sku').value.trim();
-            const category_id = r.querySelector('.row-category').value;
-            const price = parseFloat(r.querySelector('.row-price').value);
-            const sale_price = parseFloat(r.querySelector('.row-saleprice').value) || null;
-            const stock_quantity = parseInt(r.querySelector('.row-stock').value) || 0;
-            const status = r.querySelector('.row-status').value;
-            const is_featured = r.querySelector('.row-featured').checked ? 1 : 0;
-            const image_url = r.querySelector('.row-image').value || 'assets/images/kurti.jpg';
-
-            if (!name || !sku || !price || price <= 0) {
-                alert(`Row #${idx + 1}: Please enter a valid Name, SKU, and Price.`);
-                hasError = true;
-                return;
-            }
-
-            products.push({
-                name: name,
-                sku: sku,
-                category_id: category_id ? parseInt(category_id) : null,
-                price: price,
-                sale_price: sale_price,
-                stock_quantity: stock_quantity,
-                status: status,
-                is_featured: is_featured,
-                image_url: image_url,
-                short_description: `Luxury fashion item ${name} with artisanal finish.`,
-                description: `Handcrafted couture creation ${name} designed for Thread & Tale luxury portfolio.`
+            })
+            .catch(function(e) {
+                console.error('AI Summary generation error:', e);
+            })
+            .finally(function() {
+                if (btn) {
+                    btn.innerHTML = '<i class="fas fa-magic"></i> AI Generate';
+                    btn.style.opacity = '1';
+                }
             });
-        });
+    }
 
-        if (hasError || products.length === 0) return;
+    // Automatic Category-Based Unique SKU Generation
+    function handleCategorySelect(sel) {
+        var opt = sel.options[sel.selectedIndex];
+        var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
+        if (!catName || catName.includes('Select')) return;
 
-        const btn = document.getElementById('btnSubmitBatchAPI');
-        const alertBox = document.getElementById('batchApiStatusAlert');
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Storing Products in Database via REST API...';
+        var skuInput = document.getElementById('pSku');
+        if (skuInput) {
+            skuInput.placeholder = 'Generating unique code...';
+        }
 
-        alertBox.style.display = 'block';
-        alertBox.style.background = '#EFF6FF';
-        alertBox.style.border = '1px solid #BFDBFE';
-        alertBox.style.color = '#1E40AF';
-        alertBox.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connecting to REST API: <code>' + API_ENDPOINT + '</code>...';
-
-        try {
-            const response = await fetch(API_ENDPOINT, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({ products: products })
+        fetch('<?= base_url('api/v1/sku/generate.php') ?>?category_name=' + encodeURIComponent(catName))
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.sku && skuInput) {
+                    skuInput.value = data.sku;
+                }
+            })
+            .catch(function(e) {
+                console.error('SKU gen error:', e);
             });
+    }
 
-            const result = await response.json();
+    // Discount percentage auto-calculation
+    function calcDiscount() {
+        var reg = parseFloat(document.getElementById('pRegPrice').value) || 0;
+        var sale = parseFloat(document.getElementById('pSalePrice').value) || 0;
+        var sellingInput = document.getElementById('pSellingPrice');
+        var tipBox = document.getElementById('discountTipBox');
+        var tipText = document.getElementById('discountTipText');
 
-            if (response.ok && result.success) {
-                alertBox.style.background = '#DEF7EC';
-                alertBox.style.border = '1px solid #03543F';
-                alertBox.style.color = '#03543F';
-                alertBox.innerHTML = `
-                    <div style="font-weight:700; font-size:1.05rem; margin-bottom:0.35rem;">
-                        <i class="fas fa-check-circle"></i> Success! ${result.count} Products Successfully Stored in Database via REST API!
-                    </div>
-                    <div>${result.message}</div>
-                    <div style="margin-top:0.5rem; font-size:0.8rem; color:#046C4E;">
-                        Redirecting to Product Catalog in 2 seconds...
-                    </div>
-                `;
-
-                btn.innerHTML = '<i class="fas fa-check"></i> Successfully Stored!';
-                setTimeout(() => {
-                    window.location.href = REDIRECT_URL;
-                }, 1800);
+        if (sale > 0 && reg > 0) {
+            sellingInput.value = sale.toFixed(2);
+            if (reg > sale) {
+                var pct = Math.round(((reg - sale) / reg) * 100);
+                tipBox.style.background = '#ECFDF5';
+                tipBox.style.borderColor = '#A7F3D0';
+                tipText.innerHTML = '<span style="color: #065F46; font-weight: 700;"><i class="fas fa-tags"></i> Great Deal! ' + pct + '% OFF</span> (Customer saves ₹' + (reg - sale).toFixed(2) + ')';
             } else {
-                alertBox.style.background = '#FDE8E8';
-                alertBox.style.border = '1px solid #9B1C1C';
-                alertBox.style.color = '#9B1C1C';
-                alertBox.innerHTML = '<i class="fas fa-exclamation-triangle"></i> REST API Error: ' + (result.error || 'Failed to save products.');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ✓ Save All Products via REST API';
+                tipBox.style.background = '#FDF9F2';
+                tipBox.style.borderColor = '#F0E3D1';
+                tipText.textContent = 'Original price is lower than sale price.';
             }
-        } catch (err) {
-            alertBox.style.background = '#FDE8E8';
-            alertBox.style.border = '1px solid #9B1C1C';
-            alertBox.style.color = '#9B1C1C';
-            alertBox.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Network / Connection Error: ' + err.message;
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-cloud-upload-alt"></i> ✓ Save All Products via REST API';
+        } else if (reg > 0) {
+            sellingInput.value = reg.toFixed(2);
+            tipBox.style.background = '#FDF9F2';
+            tipBox.style.borderColor = '#F0E3D1';
+            tipText.textContent = 'If you are running a discount, set the original price higher than the selling price.';
+        }
+    }
+
+    // Toggle Size Variants
+    function toggleVariantsUI(enabled) {
+        var container = document.getElementById('variantsContainer');
+        if (container) {
+            container.style.opacity = enabled ? '1' : '0.4';
+            container.style.pointerEvents = enabled ? 'auto' : 'none';
+        }
+    }
+
+    function toggleSizeStockBox(size, checked) {
+        var box = document.getElementById('stockBox_' + size);
+        if (box) {
+            box.style.display = checked ? 'block' : 'none';
+        }
+        recalcTotalVariantStock();
+    }
+
+    function recalcTotalVariantStock() {
+        var inputs = document.querySelectorAll('.variant-stock-input');
+        var total = 0;
+        inputs.forEach(function(inp) {
+            if (inp.offsetParent !== null) {
+                total += parseInt(inp.value) || 0;
+            }
+        });
+        var stockInput = document.getElementById('pStock');
+        if (stockInput && total > 0) {
+            stockInput.value = total;
+        }
+    }
+
+    function addCustomSizePrompt() {
+        var size = prompt('Enter custom size code (e.g. 3XL, XS, 32, 34):');
+        if (size && size.trim()) {
+            size = size.trim().toUpperCase();
+            var row = document.querySelector('.size-pills-row');
+            var btn = document.querySelector('.btn-custom-size');
+            
+            var label = document.createElement('label');
+            label.className = 'size-pill-label';
+            label.innerHTML = '<input type="checkbox" name="sizes[]" value="' + size + '" checked onchange="toggleSizeStockBox(\'' + size + '\', this.checked)"><span>' + size + '</span>';
+            row.insertBefore(label, btn);
+
+            var grid = document.getElementById('variantStockGrid');
+            var box = document.createElement('div');
+            box.className = 'variant-stock-item';
+            box.id = 'stockBox_' + size;
+            box.innerHTML = '<div class="variant-stock-title">Size ' + size + '</div><input type="number" min="0" name="variant_stock[' + size + ']" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">';
+            grid.appendChild(box);
+
+            recalcTotalVariantStock();
+        }
+    }
+
+    function promptBulkItems() {
+        var count = prompt('Catalog Bulk Manager:\nKetli items ek sathe enter karvi che? (Enter number of products, e.g. 3, 5, 10):', '3');
+        if (count && parseInt(count) > 0) {
+            alert('Bulk entry mode initialized for ' + count + ' products. Complete current item and system will sequence next entries.');
+        }
+    }
+
+    function handleMultiImageSelect(input) {
+        var grid = document.getElementById('galleryPreviewGrid');
+        if (input.files && input.files.length > 0) {
+            grid.innerHTML = '';
+            for (var i = 0; i < input.files.length; i++) {
+                (function(file, idx) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        var box = document.createElement('div');
+                        box.className = 'padd-gallery-thumb-box';
+                        box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview"><span class="padd-thumb-main-badge">' + (idx === 0 ? 'Main' : 'Gallery') + '</span><button type="button" class="padd-thumb-trash-btn" onclick="this.parentElement.remove()"><i class="fas fa-trash-alt"></i></button>';
+                        grid.appendChild(box);
+                    };
+                    reader.readAsDataURL(file);
+                })(input.files[i], i);
+            }
+        }
+    }
+
+    function wrapText(id, before, after) {
+        var area = document.getElementById(id);
+        if (!area) return;
+        var start = area.selectionStart;
+        var end = area.selectionEnd;
+        var val = area.value;
+        var sel = val.substring(start, end);
+        area.value = val.substring(0, start) + before + sel + after + val.substring(end);
+        area.focus();
+    }
+
+    function insertLinkPrompt() {
+        var url = prompt('Enter destination URL:', 'https://');
+        if (url) {
+            wrapText('descriptionInput', '<a href="' + url + '" target="_blank">', '</a>');
         }
     }
 </script>

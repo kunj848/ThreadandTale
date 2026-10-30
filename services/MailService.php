@@ -1,0 +1,390 @@
+<?php
+// ==============================================================================
+// Thread & Tale - Enterprise SMTP Mail Service
+// Native RFC 5321 / RFC 5322 pure-PHP SMTP client with SSL/TLS support
+// Zero external dependencies, supports Gmail App Passwords & HTML templates
+// ==============================================================================
+
+require_once dirname(__DIR__) . '/config/app.php';
+
+class MailService {
+    private static ?array $config = null;
+
+    private static function getConfig(): array {
+        if (self::$config === null) {
+            self::$config = require dirname(__DIR__) . '/config/mail.php';
+        }
+        return self::$config;
+    }
+
+    /**
+     * Send an OTP Verification Code email to an administrator or customer
+     */
+    public static function sendOtpEmail(
+        string $recipientEmail, 
+        string $recipientName, 
+        string $otpCode, 
+        ?string $ip = null, 
+        ?string $userAgent = null
+    ): array {
+        $ip = $ip ?? ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+        $userAgent = $userAgent ?? ($_SERVER['HTTP_USER_AGENT'] ?? 'Web Browser');
+        $config = self::getConfig();
+        $expiryMinutes = ceil(($config['otp']['expiry_seconds'] ?? 600) / 60);
+
+        $subject = "Thread & Tale — {$otpCode} is your Administrator Sign-In Code";
+        $htmlBody = self::buildOtpEmailHtml($recipientName, $otpCode, $expiryMinutes, $ip, $userAgent);
+        $plainText = "Your Thread & Tale Administrator Verification Code is: {$otpCode}\n\nThis code will expire in {$expiryMinutes} minutes.\nIP Address: {$ip}\n\nIf you did not request this code, please immediately check your account security.";
+
+        return self::sendMail($recipientEmail, $recipientName, $subject, $htmlBody, $plainText);
+    }
+
+    /**
+     * Core SMTP Sender with socket communication
+     */
+    public static function sendMail(
+        string $toEmail, 
+        string $toName, 
+        string $subject, 
+        string $htmlBody, 
+        string $textBody = '',
+        array $attachments = []
+    ): array {
+        $cfg = self::getConfig();
+        $host = $cfg['host'];
+        $port = (int)$cfg['port'];
+        $secure = strtolower($cfg['secure']);
+        $user = $cfg['username'];
+        $pass = $cfg['password'];
+        $fromEmail = $cfg['from']['address'];
+        $fromName = $cfg['from']['name'];
+
+        $socketHost = ($secure === 'ssl') ? "ssl://{$host}" : $host;
+        $context = stream_context_create([
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+                'allow_self_signed' => true
+            ]
+        ]);
+
+        $timeout = 15;
+        $errno = 0;
+        $errstr = '';
+        $logs = [];
+
+        $socket = @stream_socket_client($socketHost . ':' . $port, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
+        if (!$socket) {
+            $errorMsg = "SMTP Connection Failed to {$host}:{$port} ({$errstr} - {$errno})";
+            self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
+            return [
+                'success' => false,
+                'message' => $errorMsg,
+                'debug' => $logs
+            ];
+        }
+
+        stream_set_timeout($socket, $timeout);
+
+        // Helper closures
+        $readResponse = function() use ($socket, &$logs) {
+            $data = '';
+            while ($line = fgets($socket, 512)) {
+                $data .= $line;
+                $logs[] = '< ' . trim($line);
+                if (substr($line, 3, 1) === ' ') {
+                    break;
+                }
+            }
+            return $data;
+        };
+
+        $sendCommand = function(string $cmd, array $expectedCodes) use ($socket, $readResponse, &$logs) {
+            $logs[] = '> ' . (str_starts_with($cmd, 'AUTH') ? 'AUTH ...' : trim($cmd));
+            fputs($socket, $cmd . "\r\n");
+            $response = $readResponse();
+            $code = (int)substr($response, 0, 3);
+            if (!in_array($code, $expectedCodes, true)) {
+                throw new \Exception("SMTP command failed ({$cmd}). Server responded: " . trim($response));
+            }
+            return $response;
+        };
+
+        try {
+            // Initial server greeting
+            $greeting = $readResponse();
+            if ((int)substr($greeting, 0, 3) !== 220) {
+                throw new \Exception("Unexpected server greeting: " . trim($greeting));
+            }
+
+            // EHLO
+            $sendCommand("EHLO localhost", [250]);
+
+            // Handle STARTTLS if configured
+            if ($secure === 'tls') {
+                $sendCommand("STARTTLS", [220]);
+                if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+                    throw new \Exception("Failed to establish TLS encryption handshake");
+                }
+                $sendCommand("EHLO localhost", [250]);
+            }
+
+            // Authentication
+            $sendCommand("AUTH LOGIN", [334]);
+            $sendCommand(base64_encode($user), [334]);
+            $sendCommand(base64_encode($pass), [235]);
+
+            // Sender & Recipient
+            $sendCommand("MAIL FROM:<{$fromEmail}>", [250]);
+            $sendCommand("RCPT TO:<{$toEmail}>", [250, 251]);
+
+            // Data Payload
+            $sendCommand("DATA", [354]);
+
+            // Check for logo file to attach as inline CID
+            $logoPath = dirname(__DIR__) . '/assets/images/logo_email.jpg';
+            if (!file_exists($logoPath)) {
+                $logoPath = dirname(__DIR__) . '/assets/images/logo.jpg';
+            }
+            $hasLogo = file_exists($logoPath);
+            $logoData = $hasLogo ? chunk_split(base64_encode(file_get_contents($logoPath))) : null;
+
+            // Compose RFC 2387 multipart/related MIME message
+            $relBoundary = '=_tt_rel_' . md5(uniqid((string)mt_rand(), true));
+            $altBoundary = '=_tt_alt_' . md5(uniqid((string)mt_rand(), true));
+            $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+            $encodedFromName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+            $encodedToName = '=?UTF-8?B?' . base64_encode($toName) . '?=';
+
+            $headers = [
+                'Date: ' . date('r'),
+                "From: {$encodedFromName} <{$fromEmail}>",
+                "To: {$encodedToName} <{$toEmail}>",
+                "Subject: {$encodedSubject}",
+                'MIME-Version: 1.0',
+                "Content-Type: multipart/related; boundary=\"{$relBoundary}\"",
+                'X-Mailer: ThreadAndTale-PHP-SMTP/2.0',
+                'X-Priority: 1 (Highest)'
+            ];
+
+            $message = implode("\r\n", $headers) . "\r\n\r\n";
+
+            // Part 1: multipart/alternative (Plain Text + HTML)
+            $message .= "--{$relBoundary}\r\n";
+            $message .= "Content-Type: multipart/alternative; boundary=\"{$altBoundary}\"\r\n\r\n";
+
+            if (!empty($textBody)) {
+                $message .= "--{$altBoundary}\r\n";
+                $message .= "Content-Type: text/plain; charset=UTF-8\r\n";
+                $message .= "Content-Transfer-Encoding: base64\r\n\r\n";
+                $message .= chunk_split(base64_encode($textBody)) . "\r\n";
+            }
+
+            $message .= "--{$altBoundary}\r\n";
+            $message .= "Content-Type: text/html; charset=UTF-8\r\n";
+            $message .= "Content-Transfer-Encoding: base64\r\n\r\n";
+            $message .= chunk_split(base64_encode($htmlBody)) . "\r\n";
+            $message .= "--{$altBoundary}--\r\n\r\n";
+
+            // Part 2: Embedded Logo Image (CID: threadtale_logo)
+            if ($hasLogo && $logoData) {
+                $message .= "--{$relBoundary}\r\n";
+                $message .= "Content-Type: image/jpeg; name=\"logo.jpg\"\r\n";
+                $message .= "Content-Transfer-Encoding: base64\r\n";
+                $message .= "Content-ID: <threadtale_logo>\r\n";
+                $message .= "Content-Disposition: inline; filename=\"logo.jpg\"\r\n\r\n";
+                $message .= $logoData . "\r\n";
+            }
+
+            // Part 3: Optional File Attachments (e.g. Stock Summary PDF)
+            if (!empty($attachments)) {
+                foreach ($attachments as $att) {
+                    $attData = isset($att['content']) ? $att['content'] : (isset($att['path']) && file_exists($att['path']) ? file_get_contents($att['path']) : '');
+                    if (empty($attData)) continue;
+                    $attName = $att['name'] ?? 'Stock_Summary.pdf';
+                    $attType = $att['type'] ?? 'application/pdf';
+                    $encodedAtt = chunk_split(base64_encode($attData));
+
+                    $message .= "--{$relBoundary}\r\n";
+                    $message .= "Content-Type: {$attType}; name=\"{$attName}\"\r\n";
+                    $message .= "Content-Transfer-Encoding: base64\r\n";
+                    $message .= "Content-Disposition: attachment; filename=\"{$attName}\"\r\n\r\n";
+                    $message .= $encodedAtt . "\r\n";
+                }
+            }
+
+            $message .= "--{$relBoundary}--\r\n";
+            $message .= ".\r\n";
+
+            fputs($socket, $message);
+            $sendResp = $readResponse();
+            if ((int)substr($sendResp, 0, 3) !== 250) {
+                throw new \Exception("Message dispatch rejected by server: " . trim($sendResp));
+            }
+
+            // QUIT
+            try {
+                $sendCommand("QUIT", [221, 250]);
+            } catch (\Throwable $e) {}
+
+            fclose($socket);
+
+            self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Gmail SMTP (port ' . $port . ')');
+
+            return [
+                'success' => true,
+                'message' => 'Email sent successfully via Gmail SMTP server.',
+                'recipient' => $toEmail,
+                'timestamp' => date('Y-m-d H:i:s'),
+                'debug' => $logs
+            ];
+
+        } catch (\Throwable $e) {
+            if (is_resource($socket)) {
+                @fclose($socket);
+            }
+            $errorMsg = $e->getMessage();
+            self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
+            return [
+                'success' => false,
+                'message' => $errorMsg,
+                'debug' => $logs
+            ];
+        }
+    }
+
+    /**
+     * Build luxury-styled HTML email for Thread & Tale OTP
+     * Guaranteed single horizontal row for 6 digits on all mobile screens
+     * Uses real embedded Thread & Tale logo
+     * Attempt details block completely removed per user request
+     */
+    private static function buildOtpEmailHtml(
+        string $name, 
+        string $otp, 
+        int $expiryMinutes, 
+        string $ip, 
+        string $userAgent
+    ): string {
+        $digits = str_split($otp);
+        $digitCols = '';
+        foreach ($digits as $d) {
+            $digitCols .= '
+            <td align="center" style="padding:0 3px; width:16.66%;">
+                <div style="height:48px; line-height:48px; font-size:25px; font-weight:700; color:#F3E5AB; background:#0B1220; border:1.5px solid #D4AF37; border-radius:8px; text-align:center; font-family:\'Courier New\', Courier, monospace; box-shadow:0 4px 10px rgba(0,0,0,0.5); -webkit-text-size-adjust:none;">' . htmlspecialchars($d) . '</div>
+            </td>';
+        }
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thread &amp; Tale Security Passcode</title>
+</head>
+<body style="margin:0; padding:0; background-color:#05080F; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#E2E8F0;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#05080F; min-height:100vh; padding:25px 12px;">
+        <tr>
+            <td align="center">
+                <!-- Outer Luxury Card Container -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:540px; background:linear-gradient(165deg, #0C1322 0%, #070B14 100%); border:1px solid rgba(212, 175, 55, 0.4); border-radius:18px; box-shadow:0 20px 50px rgba(0,0,0,0.65), 0 0 35px rgba(212,175,55,0.18); overflow:hidden;">
+                    
+                    <!-- Header with Real Brand Logo -->
+                    <tr>
+                        <td align="center" style="padding:34px 25px 18px; background:radial-gradient(circle at 50% 0%, rgba(212,175,55,0.22) 0%, transparent 70%); border-bottom:1px solid rgba(212,175,55,0.2);">
+                            <!-- Real Logo Image embedded via CID -->
+                            <div style="margin:0 auto 12px; width:76px; height:76px; border-radius:50%; border:2px solid #D4AF37; box-shadow:0 0 22px rgba(212,175,55,0.45); overflow:hidden; background:#070B14;">
+                                <img src="cid:threadtale_logo" alt="Thread &amp; Tale" width="76" height="76" style="display:block; width:76px; height:76px; border-radius:50%; object-fit:cover;">
+                            </div>
+                            <h1 style="margin:0 0 4px; font-size:22px; font-weight:700; color:#F3E5AB; letter-spacing:3px; text-transform:uppercase;">Thread &amp; Tale</h1>
+                            <p style="margin:0; font-size:11px; letter-spacing:3px; color:#D4AF37; text-transform:uppercase; font-weight:500;">Fashion Stories for Every You</p>
+                        </td>
+                    </tr>
+
+                    <!-- Body Content -->
+                    <tr>
+                        <td style="padding:30px 25px 22px; text-align:center;">
+                            <div style="display:inline-block; padding:4px 14px; background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.4); border-radius:20px; font-size:11px; font-weight:600; color:#F3E5AB; letter-spacing:1px; text-transform:uppercase; margin-bottom:14px;">
+                                🛡️ Two-Factor Authentication
+                            </div>
+                            
+                            <h2 style="margin:0 0 10px; font-size:19px; font-weight:600; color:#FFFFFF;">Administrator Sign-In Verification</h2>
+                            <p style="margin:0 0 20px; font-size:13.5px; line-height:1.6; color:#94A3B8;">
+                                Hello <strong style="color:#F3E5AB;">{$name}</strong>, a login request to the <strong style="color:#FFFFFF;">Thread &amp; Tale Management Suite</strong> requires your single-use verification passcode.
+                            </p>
+
+                            <!-- Single-Row Guaranteed OTP Box -->
+                            <div style="background:#080C16; border:1px solid rgba(212,175,55,0.38); border-radius:14px; padding:22px 16px; text-align:center; margin:16px 0 20px; box-shadow:inset 0 2px 8px rgba(0,0,0,0.5);">
+                                <div style="font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#D4AF37; margin-bottom:12px; font-weight:600;">
+                                    Single-Use Security Passcode
+                                </div>
+
+                                <!-- Fixed-width 6-cell Table (Never wraps on any mobile device) -->
+                                <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:100%; max-width:270px; margin:0 auto; table-layout:fixed;">
+                                    <tr>
+                                        {$digitCols}
+                                    </tr>
+                                </table>
+
+                                <div style="font-size:12px; color:#F59E0B; margin-top:12px; font-weight:500;">
+                                    ⏳ Passcode expires in <strong>{$expiryMinutes} minutes</strong>
+                                </div>
+                            </div>
+
+                            <p style="margin:16px 0 0; font-size:11.5px; line-height:1.6; color:#64748B; text-align:center;">
+                                ⚠️ <strong>Security Advisory:</strong> If you did not initiate this login request, your password may be known to someone else. Please change your credentials immediately.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" style="padding:18px 25px; background:#04070D; border-top:1px solid rgba(212,175,55,0.15); font-size:11px; color:#475569;">
+                            <div style="color:#D4AF37; margin-bottom:4px; font-size:11.5px; letter-spacing:1px;">
+                                &copy; 2026 Thread &amp; Tale Luxury Fashion. All rights reserved.
+                            </div>
+                            <div>Confidential Automated Security Notification &bull; Do Not Reply</div>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+HTML;
+    }
+
+    /**
+     * Audit log helper for emails
+     */
+    private static function logMailActivity(string $recipient, string $subject, string $status, string $message): void {
+        $logLine = sprintf(
+            "[%s] [%s] TO: %s | SUBJ: %s | MSG: %s\n",
+            date('Y-m-d H:i:s'),
+            $status,
+            $recipient,
+            $subject,
+            $message
+        );
+        $logFile = dirname(__DIR__) . '/logs/mail.log';
+        @file_put_contents($logFile, $logLine, FILE_APPEND | LOCK_EX);
+
+        // Also log to MongoDB Atlas if available
+        try {
+            require_once dirname(__DIR__) . '/services/MongoDBService.php';
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $mongo->insertOne('mail_logs', [
+                    'recipient' => $recipient,
+                    'subject' => $subject,
+                    'status' => $status,
+                    'message' => $message,
+                    'created_at' => date('Y-m-d H:i:s')
+                ]);
+            }
+        } catch (\Throwable $e) {}
+    }
+}

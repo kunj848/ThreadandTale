@@ -1,180 +1,192 @@
 # 💎 Thread & Tale — Haute Couture & Luxury Fashion E-Commerce Platform
 
 > **"Fashion Stories For Every You"**  
-> Complete Full-Stack Luxury Fashion E-Commerce Suite with Interactive **Three.js 3D Product Showcase**, Dual Client/Admin Portals, MongoDB Atlas Primary Cloud Database with Supabase PostgreSQL fallback, and REST API Suite.
+> Complete Full-Stack Luxury Fashion E-Commerce & Management Suite powered by **MongoDB Atlas Primary Cloud Database**, **Three.js 3D Interactive Silk Canvas**, Automated Stock Audit **PDF Reporting via Gmail SMTP**, Cloudinary CDN Media Storage, and Enterprise REST API Suite.
 
 ---
 
-## 🌟 Key Highlights & Innovations
+## 📸 Platform Visual Showcase & Screenshots
 
-1. **Realistic 3D Haute Couture Product Showcase (`Three.js`)**:
-   - **Real Product Texture Mapping**: Displays actual catalog garments and luxury products (Silk Sarees, Sherwanis, Handbags, Watches, Jackets) mapped onto a sculptured curved haute couture display tapestry canvas.
-   - **Stepped Obsidian & 24k Gold Turntable**: Multi-tier circular luxury pedestal with ground contact shadow and subtle floating elevation.
-   - **Luxury Boutique Elements**: 3D Thread & Tale matte black & gold shopping bag, champagne silk jewelry gift box with metallic ribbon, and architectural halo arch.
-   - **Interactive 360° Inspection**: Smooth drag-to-rotate in 360° with inertia damping, hover parallax, mouse wheel zoom in/out, and auto-spin toggle.
-   - **Dynamic Texture Swapping**: Click any product in the table or grid to instantly spotlight and rotate that product in 3D.
-   - **Multi-Source Studio Lighting**: Warm directional key light, golden rim backlight for edge highlights, and an orbiting fill light for realistic fabric and metallic sheen.
+### 1. Executive Dashboard & Live Sales Analytics
+Interactive 3D golden silk canvas powered by Three.js with real-time KPI metrics (Total Products, Low Stock Alerts, Total Orders, Total Revenue) and dynamic Weekly, Monthly, and Yearly sales charts.
+![Executive Dashboard & Sales Analytics](docs/screenshots/dashboard_analytics.jpg)
 
-2. **Luxury Admin Management Suite (`admin/`)**:
-   - **Dark Espresso & Polished Gold Theme**: Matches high-end bespoke fashion house aesthetics with seamless dark/light theme switching.
-   - **Dual View Modes**: Switch between **Luxury Table View** and **Haute Couture 3D Grid View** with user preference remembered in `localStorage`.
-   - **3D Perspective Product Thumbnails**: Floating 3D perspective tilt with gold bezel rims, ambient elevation shadow, and glass gloss reflection sweep.
-   - **Real-Time Live Search & Filter**: Instantly search by product name, SKU, or category with live count updates without page reloads.
-   - **Dynamic Column Sorting**: Click table headers (`Product`, `SKU`, `Category`, `Stock`, `Price`, `Status`) to sort ascending/descending.
-   - **Product Quick Specs Modal**: Instant modal inspection showing high-res 3D preview, complete specifications, pricing, inventory stock, and direct action links.
-   - **Full Inventory & Category Control**: Categories manager, dedicated stock tracking with low-stock threshold alerts, and orders management.
+---
 
-3. **Client Storefront (`client/`)**:
-   - Editorial luxury hero banner with dynamic call-to-actions.
-   - Curated collection sections (Women Collection, Men Collection, Accessories).
-   - Interactive product cards with wishlist toggling, quick bag additions, and toast notifications.
-   - Comprehensive product detail views with high-res zoom, specifications, and related items.
+### 2. Luxury Product Catalog Management
+Curated haute couture catalog showcasing products with dynamic status badges, category filters, real-time live search, luxury animated welcome banner, and 3D perspective thumbnail cards.
+![Product Catalog Management](docs/screenshots/product_catalog.jpg)
 
-4. **Multi-Database & Security Architecture**:
-   - **MongoDB Atlas Primary Database**: Cloud-hosted primary cluster (`threadandteals`) for instant document persistence and high availability.
-   - **Supabase PostgreSQL / Local Fallback**: Prepared PDO queries with dual database redundancy.
-   - **REST API Suite (`api/v1/`)**: Token-authenticated REST endpoints for products, authentication, categories, and inventory.
-   - **Security Defense**: Brute-force rate limiting with cooldown timer, CSRF token validation, and secure session management.
+---
+
+### 3. Inventory & Real-Time Stock Tracking
+Dedicated stock control with instant Quick Restock, alert threshold monitoring, and automatic generation & email dispatch of official Stock Summary PDF reports to the administrator.
+![Inventory & Real-Time Stock Tracking](docs/screenshots/inventory_tracking.jpg)
+
+---
+
+### 4. Categories Management & Cloudinary Asset Storage
+Dynamic couture category creation with auto-generated category prefixes, hierarchical parenting, and automated image synchronization to Cloudinary Media CDN.
+![Categories Management & Cloudinary CDN](docs/screenshots/categories_management.jpg)
+
+---
+
+### 5. Secure Administrator Authentication Portal
+Glassmorphic luxury login portal with two-factor email OTP authentication, IP tracking, and brute-force defense rate-limiting.
+![Administrator Login Portal](docs/screenshots/admin_login.jpg)
+
+---
+
+## 🌟 Key Highlights & Architectural Features
+
+### 1. ☁️ MongoDB Atlas Cloud Architecture (`threadandteals`)
+- **Primary Database**: Live cluster `threadandteals.j3zoqcj.mongodb.net` managing all products, categories, orders, admin authentication, OTPs, and stock audit logs.
+- **Purely Dynamic Data**: Zero hardcoded or static fallback numbers—every metric on the Dashboard, Product Catalog, and Inventory is calculated directly from live database collections.
+- **Dedicated Stock Schema (`inventory_logs`)**:
+  - `product_id`, `product_name`, `sku`, `change_type` (`restock` / `sale` / `adjustment`)
+  - `quantity_before`, `quantity_change`, `quantity_after`
+  - `threshold_snapshot`, `status_snapshot` (`in_stock`, `low_stock`, `out_of_stock`)
+  - `created_by` (`MS. STUTI PATHAK`), `created_at` timestamp
+
+### 2. 📄 Automated Stock Summary PDF Generation & Email Dispatch
+- **Pure PHP PDF-1.4 Generator Engine**: Zero external composer dependencies; generates high-fidelity, luxury-branded PDF audit documents.
+- **Automatic Dispatch on Restock**: Whenever stock is adjusted or replenished in the Admin Portal, an official PDF audit summary is generated and emailed as an attachment to `threadtale280@gmail.com` via RFC 5321 Gmail SMTP SSL client.
+- **Local Archival**: Automatically stores archival copies in `storage/reports/`.
+
+### 3. 🎨 Haute Couture Three.js 3D & Design System
+- **Interactive 3D Golden Silk Canvas**: Dynamic particle ribbons and wave mechanics simulating real silk fabric in WebGL.
+- **Luxury Theme System**: Handcrafted Dark Espresso (`#171109`), Champagne Gold (`#C5A059`), and Soft Cream (`#FAF8F5`) aesthetics with Google Fonts (*Playfair Display*, *Plus Jakarta Sans*, *Alex Brush*).
+
+### 4. ☁️ Cloudinary Cloud Asset Storage
+- Direct image asset upload and CDN delivery (`dcltmwvfl`) for product photographs and category promotional banners with folder partitioning (`thread_and_tale/categories`, `thread_and_tale/products`).
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Backend**: Native PHP 8.1+ (PDO, OpenSSL, cURL, JSON, GD)
-- **Database**: MongoDB Atlas (`mongodb+srv://...`) + Supabase PostgreSQL fallback
-- **3D Graphics Engine**: Three.js (r128) WebGL with ACES Filmic Tone Mapping and sRGB color encoding
-- **Styling**: Vanilla CSS3 Custom Luxury Design System (Dark Espresso `#171109`, Warm Gold `#D4AF37`, Cream `#FAF7F2`)
-- **Typography**: Google Fonts (*Playfair Display*, *Plus Jakarta Sans*, *Alex Brush*) + Font Awesome 6 Icons
-- **Web Server**: Apache / XAMPP (Port 8080) or built-in PHP development server
+| Layer | Technology | Details |
+|---|---|---|
+| **Backend** | Native PHP 8.1+ | MVC architecture, pure PHP SMTP client, pure PDF-1.4 engine |
+| **Primary Cloud Database** | MongoDB Atlas | Cluster `threadandteals` (`mongodb` native driver) |
+| **Secondary Resilience** | PostgreSQL / PDO | Prepared statements with auto-failover |
+| **3D Graphics Engine** | Three.js (r128) | WebGL golden silk particle canvas |
+| **Data Visualizations** | Chart.js 4.4+ | Interactive revenue & orders performance trends |
+| **Cloud Media Storage** | Cloudinary API | Auto-upload, signed presets & transformation delivery |
+| **Mailing Service** | Gmail SMTP (SSL: 465) | 2FA verification codes, stock update PDF attachments |
+| **Frontend Styling** | Vanilla CSS3 | Luxury glassmorphism design system & responsive layout |
 
 ---
 
 ## 📁 Directory Structure
 
 ```
-c:\xampp\htdocs\s_website\
+thread-tale/
 ├── admin/
 │   ├── includes/
-│   │   ├── auth_check.php          # Session guard & admin verification
+│   │   ├── auth_check.php          # Session security & authentication guard
 │   │   ├── sidebar.php             # Luxury espresso & gold navigation sidebar
-│   │   └── topbar.php              # Global search, theme toggle & admin profile
-│   ├── dashboard.php               # Stat cards, sales analytics & inventory widgets
-│   ├── login.php                   # Secure authentication with rate limiting
+│   │   └── topbar.php              # Administrator profile & navigation
+│   ├── categories.php              # Category management with Cloudinary upload
+│   ├── dashboard.php               # 3D silk canvas, sales analytics & KPI cards
+│   ├── inventory.php               # Real-time stock tracking & quick restock
+│   ├── login.php                   # Luxury glassmorphic login portal with 2FA
 │   ├── logout.php                  # Safe session destruction
-│   ├── products.php                # Catalog with 3D showcase, table/grid views & filters
-│   ├── product-add.php             # Add new product suite
-│   ├── product-edit.php            # Edit product specifications & pricing
-│   ├── product-delete.php          # CSRF-protected product deletion
-│   ├── categories.php              # Category management suite
-│   ├── inventory.php               # Dedicated stock tracking & restock alerts
-│   ├── orders.php                  # Customer order tracking
-│   └── settings.php                # Database, cloud & system configurations
-├── client/
-│   ├── includes/
-│   │   ├── header.php              # Luxury navigation bar & search modal
-│   │   └── footer.php              # Brand heritage, trust badges & links
-│   ├── index.php                   # Storefront homepage with editorial banners
-│   ├── products.php                # Client product catalog with filters & pagination
-│   ├── product-details.php         # Product showcase with specifications & reviews
-│   ├── category.php                # Category landing page
-│   ├── search.php                  # Live product search
-│   ├── cart.php                    # Shopping bag & checkout summary
-│   └── about.php                   # Brand heritage & artisanal story
-├── api/
-│   ├── v1/
-│   │   ├── auth/login.php          # REST API authentication endpoint
-│   │   └── products/               # REST API product endpoints
-│   ├── login.php                   # Direct API login handler
-│   └── products.php                # Direct API products handler
-├── config/
-│   ├── app.php                     # Global helpers, asset resolver & CSRF tokens
-│   └── database.php                # Multi-driver database connection manager
-├── services/
-│   ├── AuthService.php             # Authentication, session & brute-force defense
-│   ├── ProductService.php          # Catalog queries & inventory logic
-│   ├── MongoDBService.php          # MongoDB Atlas integration & document caching
-│   ├── SupabaseService.php         # Supabase REST API client
-│   └── ImageStorageService.php     # WebP conversion & image handling
+│   ├── products.php                # Catalog with animated welcome banner & filters
+│   ├── product-add.php             # Multi-step product creation with SKU generator
+│   └── product-edit.php            # Edit product specifications & pricing
+├── api/v1/
+│   ├── auth/                       # REST login, OTP request & verify endpoints
+│   ├── categories/                 # Category REST API endpoints
+│   ├── products/                   # Products catalog & inventory REST APIs
+│   └── sku/                        # Algorithmic SKU verification & generation
 ├── assets/
-│   ├── css/
-│   │   ├── style.css               # Client Haute Couture stylesheet
-│   │   └── admin.css               # Admin Dark Espresso & Gold luxury design system
-│   ├── js/
-│   │   ├── three-catalog-mannequin.js # Photorealistic Three.js 3D Showcase engine
-│   │   ├── admin.js                # Admin dashboard charts & table controls
-│   │   └── main.js                 # Client store interactions & cart toasts
-│   └── images/                     # High-res photography, banners & logos
+│   ├── css/admin.css               # Luxury management design system
+│   ├── images/                     # Logos, brand badges & placeholders
+│   └── uploads/                    # Local storage fallback directory
+├── config/
+│   ├── app.php                     # Global environment helper & configuration
+│   ├── database.php                # Database connection manager
+│   └── mail.php                    # SMTP configuration (Gmail SSL/TLS)
 ├── database/
-│   ├── schema.sql                  # PostgreSQL table definitions
-│   └── seed.sql                    # Initial categories and products seed
-├── tests/
-│   ├── check_mongodb.php           # MongoDB Atlas connectivity & health test
-│   ├── test_api_login.php          # REST API authentication validation
-│   └── test_endpoints.php          # API endpoint verification
-├── run.php                         # All-in-one platform runner & database verification
-├── start.bat                       # One-click Windows launcher
-├── .env.example                    # Environment template
-├── .gitignore                      # Git exclusion rules
-├── index.php                       # Root router directing to client storefront
-└── README.md                       # Documentation
+│   ├── schema.sql                  # PostgreSQL & MongoDB Atlas schema definitions
+│   └── seed.sql                    # Initial configuration seeds
+├── docs/
+│   └── screenshots/                # Showcase imagery embedded in README
+├── services/
+│   ├── AuthService.php             # Admin authentication & session security
+│   ├── CloudinaryService.php       # Cloudinary cloud media upload & management
+│   ├── ImageStorageService.php     # Resilient dual image storage handler
+│   ├── MailService.php             # Native SMTP socket mailer with attachments
+│   ├── MongoDBService.php          # Native MongoDB Atlas driver integration
+│   ├── OtpService.php              # 2FA OTP generation, hashing & email delivery
+│   ├── ProductService.php          # Dynamic catalog, inventory & sales analytics
+│   ├── SkuService.php              # Category-specific algorithmic SKU engine
+│   └── StockPdfService.php         # Stock summary PDF generator & mailer
+└── storage/
+    └── reports/                    # Archival storage for generated audit PDFs
 ```
 
 ---
 
-## 🚀 Quickstart & Setup Guide
+## 🚀 Quick Setup & Installation
 
-### 1. Prerequisites
-- **PHP 8.1+** installed (with extensions: `pdo`, `openssl`, `curl`, `json`, `gd`)
-- **Apache / XAMPP** (recommended port: `8080`) or PHP built-in server
-- Modern Web Browser (Chrome, Edge, Firefox, Brave) with WebGL support
+### 1. Clone the Repository
+```bash
+git clone https://github.com/TharedandTale/thread-tale.git
+cd thread-tale
+```
 
-### 2. Installation
-1. Clone the repository into your web root (e.g. `C:\xampp\htdocs\s_website`):
-   ```bash
-   git clone https://github.com/TharedandTale/thread-tale.git s_website
-   cd s_website
-   ```
+### 2. Configure Environment Variables
+Copy `.env.example` to `.env` and fill in your MongoDB Atlas and SMTP credentials:
+```env
+APP_NAME="Thread & Tale"
+APP_ENV="development"
+APP_DEBUG=true
+APP_URL="http://localhost:8080/s_website"
 
-2. Copy the environment configuration:
-   ```bash
-   copy .env.example .env
-   ```
+# Primary Database: MongoDB Atlas
+DB_PRIMARY="mongodb"
+MONGODB_URI="mongodb+srv://<username>:<password>@threadandteals.j3zoqcj.mongodb.net/?retryWrites=true&w=majority"
+MONGODB_DATABASE="threadandteals"
 
-3. Launch the platform launcher to check database connectivity:
-   ```bash
-   php run.php
-   ```
+# SMTP Mailer (Gmail App Password)
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT=465
+SMTP_SECURE="ssl"
+SMTP_USER="threadtale280@gmail.com"
+SMTP_PASS="your_gmail_app_password"
+ADMIN_REGISTERED_EMAIL="threadtale280@gmail.com"
 
-4. Or launch with the built-in Windows launcher:
-   ```cmd
-   start.bat
-   ```
+# Cloudinary Storage
+CLOUDINARY_CLOUD_NAME="dcltmwvfl"
+CLOUDINARY_API_KEY="your_api_key"
+CLOUDINARY_API_SECRET="your_api_secret"
+```
+
+### 3. Start Local Web Server
+If using XAMPP:
+- Place the folder inside `c:\xampp\htdocs\s_website`
+- Start Apache in the XAMPP Control Panel
+- Open your browser at:
+  - Administrator Portal: `http://localhost:8080/s_website/admin/login.php`
+  - Dashboard: `http://localhost:8080/s_website/admin/dashboard.php`
+  - Inventory: `http://localhost:8080/s_website/admin/inventory.php`
+
+Or run with PHP's built-in server:
+```bash
+php -S localhost:8080
+```
 
 ---
 
-## 🔐 Administrator Access & Credentials
+## 👥 Administrator Credentials
 
-- **Admin Login URL**: [`http://localhost:8080/s_website/admin/login.php`](http://localhost:8080/s_website/admin/login.php)
-- **Default Email**: `admin@threadandtale.com`
+- **Admin Name**: `MS. STUTI PATHAK`
+- **Email**: `admin@threadandtale.com` / `threadtale280@gmail.com`
 - **Default Password**: `Admin@123456`
-- **REST API Explorer**: `http://localhost:8080/s_website/api/v1/auth/explorer.php`
+- **OTP Verification**: Sent live to registered email on sign-in
 
 ---
 
-## 💎 3D Product Showcase Features
-
-- **Live 3D Preview**: In the Admin Product Catalog (`admin/products.php`), the hero showcase renders the active product in interactive 3D.
-- **Controls**:
-  - `Drag`: Rotate 360° horizontally and vertically with realistic physics inertia.
-  - `Scroll Wheel`: Zoom in/out to inspect garment textures.
-  - `Previous / Next Buttons`: Switch between catalog products with smooth rotation transitions.
-  - `Auto-Spin Toggle`: Pause or play continuous turntable rotation.
-  - `Reset View`: Return camera to default optimal showcase angle.
-- **Table / Grid Interaction**: Click on any product thumbnail, title, or the 3D cube action icon (`fas fa-cube`) to spotlight that product in the 3D stage.
-
----
-
-## 📄 License & Credits
-
-- **Platform**: Thread & Tale Haute Couture Luxury Suite
-- **Copyright**: © 2026 Thread & Tale. All rights reserved.
+## 📜 License
+Proprietary luxury design and software engineering crafted for **Thread & Tale Luxury Fashion House**. All rights reserved © 2026.

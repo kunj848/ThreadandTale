@@ -7,6 +7,7 @@ $lowStockAlerts = ProductService::getLowStockAlerts(4);
 $productsData = ProductService::getProducts([], 1, 5);
 $tableProducts = $productsData['products'];
 $categories = ProductService::getCategories(false);
+$salesAnalytics = ProductService::getSalesAnalytics();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -73,7 +74,7 @@ $categories = ProductService::getCategories(false);
                     </button>
                 </div>
                 <div class="kpi-label">Total Products</div>
-                <div class="kpi-val">248</div>
+                <div class="kpi-val"><?= number_format($stats['total_products'] ?? 0) ?></div>
                 <div class="kpi-bottom-row">
                     <span class="kpi-trend trend-pos">
                         <i class="fas fa-arrow-up"></i> 12% vs last month
@@ -101,7 +102,7 @@ $categories = ProductService::getCategories(false);
                     </button>
                 </div>
                 <div class="kpi-label">Low Stock</div>
-                <div class="kpi-val">18</div>
+                <div class="kpi-val"><?= number_format($stats['low_stock_products'] ?? 0) ?></div>
                 <div class="kpi-bottom-row">
                     <span class="kpi-trend trend-neg">
                         <i class="fas fa-arrow-down"></i> 5% vs last month
@@ -125,7 +126,7 @@ $categories = ProductService::getCategories(false);
                     </button>
                 </div>
                 <div class="kpi-label">Total Orders</div>
-                <div class="kpi-val">126</div>
+                <div class="kpi-val"><?= number_format($stats['total_orders'] ?? 0) ?></div>
                 <div class="kpi-bottom-row">
                     <span class="kpi-trend trend-pos">
                         <i class="fas fa-arrow-up"></i> 28% vs last month
@@ -149,7 +150,7 @@ $categories = ProductService::getCategories(false);
                     </button>
                 </div>
                 <div class="kpi-label">Total Revenue</div>
-                <div class="kpi-val">&#8377; 248,750</div>
+                <div class="kpi-val">&#8377; <?= number_format($stats['total_revenue'] ?? 0) ?></div>
                 <div class="kpi-bottom-row">
                     <span class="kpi-trend trend-pos">
                         <i class="fas fa-arrow-up"></i> 32% vs last month
@@ -191,7 +192,7 @@ $categories = ProductService::getCategories(false);
                 <!-- Chart Legend -->
                 <div class="chart-legend-row" aria-hidden="true">
                     <span><span class="legend-dot dot-gold"></span> Revenue Trend</span>
-                    <span><span class="legend-dot dot-brown"></span> Orders (250)</span>
+                    <span><span class="legend-dot dot-brown"></span> Orders (<?= number_format($salesAnalytics['current_orders'] ?? ($stats['total_orders'] ?? 0)) ?>)</span>
                 </div>
 
                 <!-- Responsive Canvas Chart -->
@@ -215,77 +216,37 @@ $categories = ProductService::getCategories(false);
                 </div>
 
                 <div class="low-stock-cards-list">
-                    <!-- Item 1: Elegant Watch for Women matching mockup -->
-                    <div class="low-stock-card-row">
-                        <div class="stock-thumb-wrap">
-                            <img src="<?= asset('assets/images/accessories_col.jpg') ?>" alt="Elegant Watch for Women" class="stock-thumb-img">
+                    <?php if (empty($lowStockAlerts)): ?>
+                        <div style="padding: 24px; text-align: center; color: #8C8074; font-size: 13.5px;">
+                            <i class="fas fa-check-circle" style="color: #10B981; font-size: 24px; margin-bottom: 8px; display: block;"></i>
+                            All inventory items are currently well-stocked.
                         </div>
-                        <div class="stock-meta-col">
-                            <div class="stock-prod-title">Elegant Watch for Women</div>
-                            <div class="stock-prod-sku">SKU: WW-011</div>
-                            <div class="stock-progress-track">
-                                <div class="stock-progress-bar bar-red" style="width: 25%;"></div>
+                    <?php else: ?>
+                        <?php foreach ($lowStockAlerts as $item): 
+                            $threshold = max(1, (int)($item['low_stock_threshold'] ?? 10));
+                            $qty = (int)($item['stock_quantity'] ?? 0);
+                            $pct = min(100, max(12, (int)(($qty / $threshold) * 50)));
+                            $barClass = $qty <= 6 ? 'bar-red' : 'bar-peach';
+                            $badgeClass = $qty <= 6 ? 'badge-coral' : 'badge-peach';
+                        ?>
+                        <div class="low-stock-card-row">
+                            <div class="stock-thumb-wrap">
+                                <img src="<?= asset($item['image_url'] ?? 'assets/images/kurti.jpg') ?>" alt="<?= e($item['name']) ?>" class="stock-thumb-img" onerror="this.src='<?= asset('assets/images/logo.jpg') ?>'">
+                            </div>
+                            <div class="stock-meta-col">
+                                <div class="stock-prod-title"><?= e($item['name']) ?></div>
+                                <div class="stock-prod-sku">SKU: <?= e($item['sku']) ?></div>
+                                <div class="stock-progress-track">
+                                    <div class="stock-progress-bar <?= $barClass ?>" style="width: <?= $pct ?>%;"></div>
+                                </div>
+                            </div>
+                            <span class="stock-pill-badge <?= $badgeClass ?>"><?= $qty ?> left</span>
+                            <div class="stock-action-arrow" onclick="window.location='<?= base_url('admin/inventory.php') ?>'">
+                                <i class="fas fa-chevron-right"></i>
                             </div>
                         </div>
-                        <span class="stock-pill-badge badge-coral">6 left</span>
-                        <div class="stock-action-arrow" onclick="window.location='<?= base_url('admin/inventory.php') ?>'">
-                            <i class="fas fa-chevron-right"></i>
-                        </div>
-                    </div>
-
-                    <!-- Item 2: Men's Casual Shirt matching mockup -->
-                    <div class="low-stock-card-row">
-                        <div class="stock-thumb-wrap">
-                            <img src="<?= asset('assets/images/shirt.jpg') ?>" alt="Men's Casual Shirt" class="stock-thumb-img">
-                        </div>
-                        <div class="stock-meta-col">
-                            <div class="stock-prod-title">Men's Casual Shirt</div>
-                            <div class="stock-prod-sku">SKU: MS-014</div>
-                            <div class="stock-progress-track">
-                                <div class="stock-progress-bar bar-peach" style="width: 38%;"></div>
-                            </div>
-                        </div>
-                        <span class="stock-pill-badge badge-peach">8 left</span>
-                        <div class="stock-action-arrow" onclick="window.location='<?= base_url('admin/inventory.php') ?>'">
-                            <i class="fas fa-chevron-right"></i>
-                        </div>
-                    </div>
-
-                    <!-- Item 3: Luxury Handcrafted Leather Bag -->
-                    <div class="low-stock-card-row">
-                        <div class="stock-thumb-wrap">
-                            <img src="<?= asset('assets/images/bag.jpg') ?>" alt="Classic Leather Bag" class="stock-thumb-img">
-                        </div>
-                        <div class="stock-meta-col">
-                            <div class="stock-prod-title">Classic Leather Bag</div>
-                            <div class="stock-prod-sku">SKU: LB-003</div>
-                            <div class="stock-progress-track">
-                                <div class="stock-progress-bar bar-red" style="width: 18%;"></div>
-                            </div>
-                        </div>
-                        <span class="stock-pill-badge badge-coral">4 left</span>
-                        <div class="stock-action-arrow" onclick="window.location='<?= base_url('admin/inventory.php') ?>'">
-                            <i class="fas fa-chevron-right"></i>
-                        </div>
-                    </div>
-
-                    <!-- Item 4: Silk Embroidered Kurti -->
-                    <div class="low-stock-card-row">
-                        <div class="stock-thumb-wrap">
-                            <img src="<?= asset('assets/images/kurti.jpg') ?>" alt="Silk Embroidered Kurti" class="stock-thumb-img">
-                        </div>
-                        <div class="stock-meta-col">
-                            <div class="stock-prod-title">Silk Embroidered Kurti</div>
-                            <div class="stock-prod-sku">SKU: SK-007</div>
-                            <div class="stock-progress-track">
-                                <div class="stock-progress-bar bar-red" style="width: 15%;"></div>
-                            </div>
-                        </div>
-                        <span class="stock-pill-badge badge-coral">3 left</span>
-                        <div class="stock-action-arrow" onclick="window.location='<?= base_url('admin/inventory.php') ?>'">
-                            <i class="fas fa-chevron-right"></i>
-                        </div>
-                    </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
             </article>
         </section>
@@ -304,7 +265,7 @@ $categories = ProductService::getCategories(false);
                         <input type="text" placeholder="Search products..." id="tableSearchInput" style="padding-left: 2.2rem; width: 220px;" aria-label="Filter products">
                     </div>
 
-                    <select id="categoryFilter" onchange="window.location='<?= base_url('admin/products.php?category=') ?>'+this.value" aria-label="Filter by category">
+                    <select id="categoryFilter" aria-label="Filter by category">
                         <option value="">All Categories</option>
                         <?php foreach ($categories as $cat): ?>
                             <option value="<?= $cat['id'] ?>"><?= e($cat['name']) ?></option>
@@ -342,8 +303,10 @@ $categories = ProductService::getCategories(false);
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($tableProducts as $prod): ?>
-                            <tr>
+                        <?php foreach ($tableProducts as $prod): 
+                            $statusKey = ($prod['stock_quantity'] <= $prod['low_stock_threshold'] && $prod['stock_quantity'] > 0) ? 'low_stock' : ($prod['stock_quantity'] == 0 ? 'draft' : 'active');
+                        ?>
+                            <tr class="product-data-row" data-name="<?= strtolower(e($prod['name'])) ?>" data-sku="<?= strtolower(e($prod['sku'])) ?>" data-category="<?= (int)($prod['category_id'] ?? 0) ?>" data-status="<?= $statusKey ?>">
                                 <td><input type="checkbox" aria-label="Select product"></td>
                                 <td>
                                     <div class="table-product-cell">
@@ -388,7 +351,7 @@ $categories = ProductService::getCategories(false);
 
             <!-- Table Pagination matching mockup -->
             <div class="table-footer-row">
-                <div>Showing 1 to <?= count($tableProducts) ?> of 248 products</div>
+                <div>Showing 1 to <?= count($tableProducts) ?> of <?= $stats['total_products'] ?? count($tableProducts) ?> products</div>
                 <div class="pagination-pills">
                     <button class="page-pill" aria-label="Previous page"><i class="fas fa-chevron-left" style="font-size:0.7rem;"></i></button>
                     <button class="page-pill active">1</button>
@@ -571,26 +534,30 @@ $categories = ProductService::getCategories(false);
     })();
 
     // ==============================================================================
-    // 3. High-Fidelity Sales Overview Chart matching Mockup
+    // 3. High-Fidelity Sales Overview Chart dynamically powered by Database
     // ==============================================================================
+    const dynamicSalesData = <?= json_encode($salesAnalytics) ?>;
     let salesChartInstance = null;
+
     document.addEventListener('DOMContentLoaded', () => {
         const ctx = document.getElementById('salesChart');
         if (!ctx || typeof Chart === 'undefined') return;
 
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
-        const ordersData = [105, 125, 120, 165, 145, 195, 175, 215, 225, 250];
-        const revenueBars = [110, 135, 130, 175, 155, 210, 190, 230, 235, 248];
+        const initialSales = dynamicSalesData['monthly'] || {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+            orders: [105, 125, 120, 165, 145, 195, 175, 215, 225, 250],
+            revenue: [110, 135, 130, 175, 155, 210, 190, 230, 235, 248]
+        };
 
         salesChartInstance = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: months,
+                labels: initialSales.labels,
                 datasets: [
                     {
                         type: 'line',
                         label: 'Orders',
-                        data: ordersData,
+                        data: initialSales.orders,
                         borderColor: '#C59A45',
                         backgroundColor: 'transparent',
                         borderWidth: 2.8,
@@ -671,37 +638,46 @@ $categories = ProductService::getCategories(false);
         document.querySelectorAll('.lux-tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
 
-        if (!salesChartInstance) return;
+        if (!salesChartInstance || !dynamicSalesData[mode]) return;
 
-        if (mode === 'weekly') {
-            salesChartInstance.data.labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-            salesChartInstance.data.datasets[0].data = [35, 45, 52, 60, 48, 75, 88];
-            salesChartInstance.data.datasets[1].data = [38, 48, 55, 62, 50, 78, 92];
-        } else if (mode === 'monthly') {
-            salesChartInstance.data.labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
-            salesChartInstance.data.datasets[0].data = [105, 125, 120, 165, 145, 195, 175, 215, 225, 250];
-            salesChartInstance.data.datasets[1].data = [110, 135, 130, 175, 155, 210, 190, 230, 235, 248];
-        } else if (mode === 'yearly') {
-            salesChartInstance.data.labels = ['2022', '2023', '2024', '2025', '2026'];
-            salesChartInstance.data.datasets[0].data = [850, 1240, 1680, 2150, 2850];
-            salesChartInstance.data.datasets[1].data = [890, 1280, 1720, 2200, 2920];
-        }
+        salesChartInstance.data.labels = dynamicSalesData[mode].labels;
+        salesChartInstance.data.datasets[0].data = dynamicSalesData[mode].orders;
+        salesChartInstance.data.datasets[1].data = dynamicSalesData[mode].revenue;
         salesChartInstance.update();
     }
 
-    // Client-side Instant Table Search
-    const searchInput = document.getElementById('tableSearchInput');
-    const tableBody = document.querySelector('.admin-table tbody');
-    if (searchInput && tableBody) {
-        searchInput.addEventListener('input', (e) => {
-            const term = e.target.value.toLowerCase();
-            const rows = tableBody.querySelectorAll('tr');
-            rows.forEach(row => {
-                const text = row.innerText.toLowerCase();
-                row.style.display = text.includes(term) ? '' : 'none';
-            });
+    // Client-side Live Real-Time Multi-Filter (Search + Category + Status)
+    function filterDashboardTable() {
+        const searchInput = document.getElementById('tableSearchInput');
+        const catSelect = document.getElementById('categoryFilter');
+        const statusSelect = document.getElementById('statusFilter');
+
+        const term = (searchInput ? searchInput.value : '').toLowerCase().trim();
+        const cat = catSelect ? catSelect.value : '';
+        const status = statusSelect ? statusSelect.value : '';
+
+        const rows = document.querySelectorAll('.product-data-row');
+        rows.forEach(row => {
+            const name = row.getAttribute('data-name') || '';
+            const sku = row.getAttribute('data-sku') || '';
+            const rowCat = row.getAttribute('data-category') || '';
+            const rowStatus = row.getAttribute('data-status') || '';
+
+            const matchesSearch = !term || name.includes(term) || sku.includes(term);
+            const matchesCat = !cat || rowCat === cat;
+            const matchesStatus = !status || rowStatus === status;
+
+            if (matchesSearch && matchesCat && matchesStatus) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
         });
     }
+
+    document.getElementById('tableSearchInput')?.addEventListener('input', filterDashboardTable);
+    document.getElementById('categoryFilter')?.addEventListener('change', filterDashboardTable);
+    document.getElementById('statusFilter')?.addEventListener('change', filterDashboardTable);
 </script>
 
 </body>

@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/config/app.php';
 require_once dirname(__DIR__) . '/services/AuthService.php';
+require_once dirname(__DIR__) . '/services/OtpService.php';
 
 // If already authenticated, redirect directly to dashboard
 if (AuthService::checkAdmin()) {
@@ -8,6 +9,7 @@ if (AuthService::checkAdmin()) {
 }
 
 $error = null;
+$successMsg = null;
 $isLocked = false;
 $remainingSeconds = 0;
 
@@ -19,22 +21,92 @@ if ($lockRemaining > 0) {
     $error = "Sorry !!! 🚨 AUTOMATIC NETWORK JAMMER ENGAGED: Wi-Fi & LAN Network Cable disconnected & network is jammed for {$remainingSeconds} seconds.";
 }
 
+// Cancel OTP pending state if requested
+if (isset($_GET['cancel_otp']) || (isset($_POST['action']) && $_POST['action'] === 'cancel_otp')) {
+    OtpService::cancelPending();
+    redirect(base_url('admin/login.php'));
+}
+
+$isOtpPending = OtpService::hasPendingOtp();
+$pendingDetails = $isOtpPending ? OtpService::getPendingDetails() : null;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $action = $_POST['action'] ?? ($isOtpPending ? 'verify_otp' : 'login');
 
-    if (empty($email) || empty($password)) {
-        $error = 'Please enter both your email and password.';
-    } else {
-        $result = AuthService::login($email, $password);
-        if ($result['success']) {
-            redirect(base_url('admin/dashboard.php'));
+    if ($action === 'verify_otp') {
+        $otpCode = trim((string)($_POST['otp_code'] ?? ''));
+        if (empty($otpCode)) {
+            $error = 'Please enter the 6-digit verification code sent to your email.';
         } else {
-            $error = $result['message'];
-            if (!empty($result['locked'])) {
-                $isLocked = true;
-                $remainingSeconds = (int)($result['remaining_seconds'] ?? 30);
+            $verifyResult = OtpService::verifyOtp($otpCode);
+            if ($verifyResult['success']) {
+                redirect(base_url('admin/dashboard.php'));
+            } else {
+                $error = $verifyResult['message'];
+                $isOtpPending = OtpService::hasPendingOtp();
+                $pendingDetails = $isOtpPending ? OtpService::getPendingDetails() : null;
+            }
+        }
+    } elseif ($action === 'resend_otp') {
+        $resendResult = OtpService::resendOtp();
+        if ($resendResult['success']) {
+            $successMsg = "Fresh verification code dispatched to your email.";
+            $isOtpPending = true;
+            $pendingDetails = OtpService::getPendingDetails();
+        } else {
+            $error = $resendResult['message'];
+        }
+    } else {
+        $email = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        if (empty($email) || empty($password)) {
+            $error = 'Please enter both your email and password.';
+        } else {
+            $result = AuthService::login($email, $password, true);
+        
+        // Live MongoDB Atlas Login Sync
+        try {
+            require_once dirname(__DIR__) . '/services/MongoDBService.php';
+            $m = MongoDBService::getInstance();
+            if ($m->isConnected()) {
+                $m->insertOne('login_logs', [
+                    'email' => $email,
+                    'success' => $result['success'],
+                    'status' => $result['success'] ? 'authenticated' : 'failed',
+                    'ip_address' => $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1',
+                    'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown',
+                    'attempted_at' => date('Y-m-d H:i:s')
+                ]);
+                if ($result['success']) {
+                    $existing = $m->findOne('admins', ['email' => $email]);
+                    if (!$existing) {
+                        $m->insertOne('admins', [
+                            'name' => 'Admin Administrator',
+                            'email' => $email,
+                            'role' => 'admin',
+                            'last_login_at' => date('Y-m-d H:i:s'),
+                            'created_at' => date('Y-m-d H:i:s')
+                        ]);
+                    }
+                }
+            }
+        } catch (Exception $e) {}
+            if ($result['success']) {
+                if (!empty($result['requires_otp'])) {
+                    $isOtpPending = true;
+                    $pendingDetails = OtpService::getPendingDetails();
+                    $successMsg = "Single-use 6-digit passcode sent to registered email: " . ($result['delivery_email_masked'] ?? 'email');
+                } else {
+                    redirect(base_url('admin/dashboard.php'));
+                }
+            } else {
+                $error = $result['message'];
+                if (!empty($result['locked'])) {
+                    $isLocked = true;
+                    $remainingSeconds = (int)($result['remaining_seconds'] ?? 30);
+                }
             }
         }
     }
@@ -525,9 +597,315 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 padding: 0.65rem 1rem;
             }
         }
+
+        /* Two-Factor Authentication (OTP) Luxury Styles */
+        .portal-badge-2fa {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.95rem;
+            background: rgba(212, 175, 55, 0.12);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            color: #F3E5AB;
+            margin: 0 auto 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .otp-card-subtitle {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #94A3B8;
+            text-align: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .otp-highlight-email {
+            color: #F3E5AB;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .otp-inputs-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.45rem;
+            margin: 1.25rem 0 1.1rem;
+        }
+
+        .otp-digit {
+            width: clamp(38px, 9vw, 48px);
+            height: clamp(48px, 11vw, 58px);
+            font-size: clamp(1.4rem, 4vw, 1.75rem);
+            font-weight: 700;
+            text-align: center;
+            color: #F3E5AB;
+            background: rgba(9, 14, 25, 0.92);
+            border: 1.5px solid rgba(212, 175, 55, 0.35);
+            border-radius: 10px;
+            outline: none;
+            font-family: 'Courier New', Courier, monospace;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+            -webkit-user-select: all;
+            user-select: all;
+        }
+
+        .otp-digit:focus {
+            border-color: #D4AF37;
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.5), inset 0 2px 4px rgba(0, 0, 0, 0.5);
+            transform: translateY(-2px);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .otp-timer-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            font-size: 0.8rem;
+            color: #F59E0B;
+            margin-bottom: 1.2rem;
+            font-weight: 500;
+        }
+
+        .otp-actions-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.15);
+            font-size: 0.82rem;
+        }
+
+        .btn-resend-link {
+            background: none;
+            border: none;
+            color: #D4AF37;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: color 0.2s;
+            padding: 0;
+        }
+
+        .btn-resend-link:hover:not(:disabled) {
+            color: #F3E5AB;
+            text-decoration: underline;
+        }
+
+        .btn-resend-link:disabled {
+            color: #64748B;
+            cursor: not-allowed;
+            text-decoration: none;
+        }
+
+        .btn-cancel-link {
+            color: #94A3B8;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: color 0.2s;
+            font-size: 0.82rem;
+        }
+
+        .btn-cancel-link:hover {
+            color: #F3E5AB;
+        }
+
+        .alert-success-gold {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1.1rem;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            border-radius: 10px;
+            color: #A7F3D0;
+            font-size: 0.82rem;
+            line-height: 1.4;
+            margin-bottom: 1.25rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* Luxury Mobile Push-Notification Popup */
+        .luxury-otp-popup {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-150%);
+            width: calc(100% - 32px);
+            max-width: 440px;
+            z-index: 999999;
+            background: rgba(8, 14, 26, 0.96);
+            border: 1.5px solid #D4AF37;
+            border-radius: 18px;
+            box-shadow: 
+                0 20px 50px rgba(0, 0, 0, 0.85),
+                0 0 25px rgba(212, 175, 55, 0.35),
+                inset 0 0 15px rgba(212, 175, 55, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .luxury-otp-popup.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-icon-wrap {
+            position: relative;
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #D4AF37 0%, #8A6D1C 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.6);
+            overflow: hidden;
+            border: 1.5px solid #F3E5AB;
+        }
+
+        .popup-icon-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .popup-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .popup-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .popup-brand-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #D4AF37;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .popup-time-badge {
+            font-size: 10px;
+            color: #94A3B8;
+        }
+
+        .popup-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 3px;
+            letter-spacing: 0.2px;
+        }
+
+        .popup-desc {
+            font-size: 12px;
+            color: #CBD5E1;
+            line-height: 1.4;
+        }
+
+        .popup-email-pill {
+            display: inline-block;
+            background: rgba(212, 175, 55, 0.15);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            color: #F3E5AB;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-top: 4px;
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        .popup-close-btn {
+            background: none;
+            border: none;
+            color: #64748B;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 2px 4px;
+            transition: color 0.2s;
+            line-height: 1;
+        }
+
+        .popup-close-btn:hover {
+            color: #D4AF37;
+        }
+
+        /* Pulse ring around icon */
+        .popup-icon-wrap::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            animation: popupPulse 2s infinite ease-out;
+        }
+
+        @keyframes popupPulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.35); opacity: 0; }
+        }
     </style>
 </head>
 <body>
+
+<!-- Luxury Push-Notification Floating Card -->
+<div id="otpDispatchedPopup" class="luxury-otp-popup" role="alert" aria-live="assertive">
+    <div class="popup-icon-wrap">
+        <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo">
+    </div>
+    <div class="popup-body">
+        <div class="popup-header-row">
+            <span class="popup-brand-badge">
+                <i class="fas fa-shield-alt"></i> THREAD &amp; TALE
+            </span>
+            <span class="popup-time-badge">now</span>
+        </div>
+        <div class="popup-title">✉️ Verification Code Dispatched!</div>
+        <div class="popup-desc">
+            Single-use OTP successfully sent to registered email:
+            <div class="popup-email-pill" id="popupEmailAddress">threadtale280@gmail.com</div>
+        </div>
+    </div>
+    <button type="button" class="popup-close-btn" id="closeOtpPopupBtn" title="Close" aria-label="Close Notification">
+        <i class="fas fa-times"></i>
+    </button>
+</div>
 
 <div class="login-card">
     <!-- Subtle Golden Botanical Floral Line Art in bottom right corner -->
@@ -556,6 +934,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
     <div class="portal-subtitle">THREAD & TALE MANAGEMENT SUITE</div>
 
+    <?php if (!empty($successMsg)): ?>
+        <div class="alert-success-gold" id="successBanner">
+            <i class="fas fa-check-circle" style="color:#10B981; font-size:1.1rem;"></i>
+            <span id="successMessage"><?= e($successMsg) ?></span>
+        </div>
+    <?php else: ?>
+        <div class="alert-success-gold" id="successBanner" style="display:none;">
+            <i class="fas fa-check-circle" style="color:#10B981; font-size:1.1rem;"></i>
+            <span id="successMessage"></span>
+        </div>
+    <?php endif; ?>
+
     <?php if (!empty($error)): ?>
         <div class="alert-error" id="lockoutBanner" style="<?= $isLocked ? 'background:rgba(220,38,38,0.25); border-color:#EF4444;' : '' ?>">
             <i class="fas <?= $isLocked ? 'fa-lock' : 'fa-exclamation-triangle' ?>"></i>
@@ -568,9 +958,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     <?php endif; ?>
 
-    <!-- Secure Sign In Form -->
-    <form method="POST" action="" id="loginForm">
+    <!-- 1. Secure Sign In Form (Step 1) -->
+    <form method="POST" action="" id="loginForm" style="<?= $isOtpPending ? 'display:none;' : '' ?>">
         <?= csrf_field() ?>
+        <input type="hidden" name="action" value="login">
 
         <!-- Email Field -->
         <div class="form-group">
@@ -585,7 +976,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     id="adminEmail"
                     class="custom-input" 
                     placeholder="admin@threadandtale.com" 
-                    value="<?= e($_POST['email'] ?? 'admin@threadandtale.com') ?>" 
+                    value="<?= e($_POST['email'] ?? ($pendingDetails['email'] ?? 'admin@threadandtale.com')) ?>" 
                     required 
                     autocomplete="email"
                     <?= $isLocked ? 'readonly' : '' ?>
@@ -622,6 +1013,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <span id="btnText"><?= $isLocked ? 'Locked (' . $remainingSeconds . 's remaining)' : 'Secure Sign In &rarr;' ?></span>
         </button>
     </form>
+
+    <!-- 2. Two-Factor OTP Verification Form (Step 2) -->
+    <form method="POST" action="" id="otpForm" style="<?= $isOtpPending ? 'display:block;' : 'display:none;' ?>">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="verify_otp">
+        <input type="hidden" name="otp_code" id="otpCodeFull" value="">
+
+        <div style="text-align:center;">
+            <div class="portal-badge-2fa">
+                <i class="fas fa-shield-alt"></i> TWO-FACTOR VERIFICATION
+            </div>
+            <p class="otp-card-subtitle">
+                Enter the 6-digit passcode sent to your registered Gmail:<br>
+                <strong class="otp-highlight-email" id="maskedEmailSpan"><?= e($pendingDetails['delivery_email_masked'] ?? 'threadtale280@gmail.com') ?></strong>
+            </p>
+        </div>
+
+        <!-- 6 Segmented Digit Inputs -->
+        <div class="otp-inputs-row" id="otpDigitsContainer">
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" data-index="0" autofocus>
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="1">
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="2">
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="3">
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="4">
+            <input type="text" class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" data-index="5">
+        </div>
+
+        <!-- Expiry Timer Countdown -->
+        <div class="otp-timer-wrap">
+            <i class="far fa-clock"></i> Passcode expires in: <strong id="otpTimerDisplay" style="color:#F3E5AB; font-family:monospace; margin-left:3px;">10:00</strong>
+        </div>
+
+        <!-- Verify Button -->
+        <button type="submit" class="btn-secure-signin" id="verifyOtpBtn">
+            <span id="verifyBtnText"><i class="fas fa-key" style="margin-right:6px;"></i> Verify & Access Suite &rarr;</span>
+        </button>
+
+        <!-- Actions Row -->
+        <div class="otp-actions-wrap">
+            <button type="button" class="btn-resend-link" id="resendOtpBtn">
+                <i class="fas fa-redo"></i> Resend Code <span id="resendCooldownSpan"></span>
+            </button>
+            <a href="<?= base_url('admin/login.php?cancel_otp=1') ?>" class="btn-cancel-link" id="cancelOtpLink">
+                <i class="fas fa-arrow-left"></i> Change Account
+            </a>
+        </div>
+    </form>
 </div>
 
 <script>
@@ -642,7 +1080,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     let countdownInterval = null;
     window.isNetworkJammed = remainingSeconds > 0;
 
-    // Active Network Jammer Interceptor: Blocks all outgoing network requests during jammer duration
     const originalFetch = window.fetch;
     window.fetch = function(...args) {
         if (window.isNetworkJammed) {
@@ -689,8 +1126,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             `;
         }
 
-        console.warn(`[NETWORK JAMMER ENGAGED] 🚨 Automatic 30-second Wi-Fi & LAN Ethernet Cable jammer active. Disconnected.`);
-
         if (countdownInterval) clearInterval(countdownInterval);
 
         countdownInterval = setInterval(() => {
@@ -729,8 +1164,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     banner.style.color = '#6EE7B7';
                     banner.innerHTML = '<i class="fas fa-network-wired" style="color:#10B981;"></i> <span>NETWORK RESTORED: Wi-Fi & LAN Ethernet Cable auto-reconnected successfully! You may now sign in.</span>';
                 }
-
-                console.log(`[NETWORK JAMMER DISENGAGED] ✅ Wi-Fi & LAN Ethernet Cable auto-reconnected. Website network restored.`);
             }
         }, 1000);
     }
@@ -739,21 +1172,192 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         startCooldown(remainingSeconds);
     }
 
-    // 3. Asynchronous Enterprise REST API Submission (Direct fetch -> MongoDB Atlas)
+    // 3. Segmented 6-Digit OTP Input Controller
+    const otpInputs = Array.from(document.querySelectorAll('.otp-digit'));
+    const otpCodeFull = document.getElementById('otpCodeFull');
+
+    function updateOtpValue() {
+        const full = otpInputs.map(i => i.value).join('');
+        if (otpCodeFull) otpCodeFull.value = full;
+        return full;
+    }
+
+    otpInputs.forEach((input, index) => {
+        // Handle input & auto-advance
+        input.addEventListener('input', (e) => {
+            const val = e.target.value.replace(/[^0-9]/g, '');
+            e.target.value = val ? val[val.length - 1] : '';
+            updateOtpValue();
+
+            if (e.target.value && index < otpInputs.length - 1) {
+                otpInputs[index + 1].focus();
+                otpInputs[index + 1].select();
+            }
+        });
+
+        // Handle backspace navigation
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace') {
+                if (!input.value && index > 0) {
+                    otpInputs[index - 1].focus();
+                    otpInputs[index - 1].select();
+                }
+            } else if (e.key === 'ArrowLeft' && index > 0) {
+                otpInputs[index - 1].focus();
+            } else if (e.key === 'ArrowRight' && index < otpInputs.length - 1) {
+                otpInputs[index + 1].focus();
+            }
+        });
+
+        // Handle full paste of 6 digits
+        input.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData).getData('text');
+            const cleanDigits = pasted.replace(/[^0-9]/g, '').slice(0, 6);
+            if (cleanDigits) {
+                cleanDigits.split('').forEach((d, i) => {
+                    if (otpInputs[i]) otpInputs[i].value = d;
+                });
+                updateOtpValue();
+                const nextIdx = Math.min(cleanDigits.length, otpInputs.length - 1);
+                otpInputs[nextIdx].focus();
+            }
+        });
+    });
+
+    // 4. OTP Expiry Countdown & Resend Cooldown Timers
+    let otpExpiresSeconds = <?= (int)($pendingDetails['expires_in'] ?? 600) ?>;
+    let resendCooldownSeconds = <?= (int)($pendingDetails['resend_in'] ?? 60) ?>;
+    let otpTimerInterval = null;
+    let resendTimerInterval = null;
+
+    function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function startOtpTimers() {
+        const timerDisplay = document.getElementById('otpTimerDisplay');
+        const resendBtn = document.getElementById('resendOtpBtn');
+        const resendSpan = document.getElementById('resendCooldownSpan');
+
+        if (otpTimerInterval) clearInterval(otpTimerInterval);
+        if (resendTimerInterval) clearInterval(resendTimerInterval);
+
+        if (timerDisplay) timerDisplay.textContent = formatTime(otpExpiresSeconds);
+
+        otpTimerInterval = setInterval(() => {
+            if (otpExpiresSeconds > 0) {
+                otpExpiresSeconds--;
+                if (timerDisplay) timerDisplay.textContent = formatTime(otpExpiresSeconds);
+            } else {
+                clearInterval(otpTimerInterval);
+                if (timerDisplay) timerDisplay.textContent = 'Expired';
+                const banner = document.getElementById('lockoutBanner');
+                if (banner) {
+                    banner.style.display = 'flex';
+                    banner.className = 'alert-error';
+                    banner.innerHTML = '<i class="fas fa-clock"></i> <span>Verification code has expired. Please click "Resend Code" below.</span>';
+                }
+            }
+        }, 1000);
+
+        function updateResendButton() {
+            if (resendCooldownSeconds > 0) {
+                if (resendBtn) resendBtn.disabled = true;
+                if (resendSpan) resendSpan.textContent = `(${resendCooldownSeconds}s)`;
+            } else {
+                if (resendBtn) resendBtn.disabled = false;
+                if (resendSpan) resendSpan.textContent = '';
+                clearInterval(resendTimerInterval);
+            }
+        }
+        updateResendButton();
+
+        resendTimerInterval = setInterval(() => {
+            if (resendCooldownSeconds > 0) {
+                resendCooldownSeconds--;
+                updateResendButton();
+            } else {
+                clearInterval(resendTimerInterval);
+            }
+        }, 1000);
+    }
+
+    // Push-Notification Toast Controller
+    let popupDismissTimer = null;
+    function showOtpPopup(email) {
+        const popup = document.getElementById('otpDispatchedPopup');
+        const popupEmail = document.getElementById('popupEmailAddress');
+        if (!popup) return;
+
+        if (popupEmail && email) {
+            popupEmail.textContent = email;
+        }
+
+        popup.classList.add('show');
+
+        // Haptic feedback for mobile phones (if supported)
+        if (navigator.vibrate) {
+            try { navigator.vibrate([120, 80, 120]); } catch (e) {}
+        }
+
+        // Web Notification API (if permission granted or requested)
+        if ('Notification' in window) {
+            if (Notification.permission === 'granted') {
+                try {
+                    new Notification('Thread & Tale Security Passcode', {
+                        body: `Single-use OTP code has been dispatched to ${email || 'your registered Gmail'}.`,
+                        icon: '<?= asset("assets/images/logo.jpg") ?>'
+                    });
+                } catch (e) {}
+            } else if (Notification.permission !== 'denied') {
+                try { Notification.requestPermission(); } catch (e) {}
+            }
+        }
+
+        if (popupDismissTimer) clearTimeout(popupDismissTimer);
+        // Auto-dismiss after 9 seconds, or user can click X
+        popupDismissTimer = setTimeout(() => {
+            popup.classList.remove('show');
+        }, 9000);
+    }
+
+    const closePopupBtn = document.getElementById('closeOtpPopupBtn');
+    if (closePopupBtn) {
+        closePopupBtn.addEventListener('click', () => {
+            const popup = document.getElementById('otpDispatchedPopup');
+            if (popup) popup.classList.remove('show');
+            if (popupDismissTimer) clearTimeout(popupDismissTimer);
+        });
+    }
+
+    <?php if ($isOtpPending): ?>
+    startOtpTimers();
+    // Show notification immediately if pending state on load
+    setTimeout(() => {
+        showOtpPopup('<?= e($pendingDetails['delivery_email_masked'] ?? 'threadtale280@gmail.com') ?>');
+    }, 300);
+    <?php endif; ?>
+
+    // 5. Asynchronous Enterprise REST API Submission (Step 1: Sign In & Request OTP)
     const loginForm = document.getElementById('loginForm');
+    const otpForm = document.getElementById('otpForm');
+    const successBanner = document.getElementById('successBanner');
+    const successMessage = document.getElementById('successMessage');
+    const lockoutBanner = document.getElementById('lockoutBanner');
+    const lockoutMessage = document.getElementById('lockoutMessage');
+
     if (loginForm) {
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            const banner = document.getElementById('lockoutBanner');
-            const message = document.getElementById('lockoutMessage');
-
             if (window.isNetworkJammed) {
-                console.warn(`[NETWORK JAMMER ACTIVE] Blocked submission attempt. Network jammed for ${remainingSeconds}s.`);
-                if (banner) {
-                    banner.style.display = 'flex';
-                    banner.className = 'alert-jammer';
-                    banner.innerHTML = `
+                if (lockoutBanner) {
+                    lockoutBanner.style.display = 'flex';
+                    lockoutBanner.className = 'alert-jammer';
+                    lockoutBanner.innerHTML = `
                         <div class="jammer-title-row">
                             <span><i class="fas fa-ban" style="color:#EF4444; margin-right:6px;"></i> Sorry !!! NETWORK JAMMED</span>
                         </div>
@@ -774,9 +1378,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const csrfToken = csrfInput ? csrfInput.value : '';
 
             if (!email || !password) {
-                if (banner && message) {
-                    banner.style.display = 'flex';
-                    message.innerText = 'Sorry !!! Please enter both your email and password.';
+                if (lockoutBanner && lockoutMessage) {
+                    lockoutBanner.style.display = 'flex';
+                    lockoutMessage.innerText = 'Sorry !!! Please enter both your email and password.';
                 }
                 return;
             }
@@ -785,12 +1389,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             submitBtn.disabled = true;
             submitBtn.style.opacity = '0.75';
             submitBtn.style.cursor = 'wait';
-            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating via REST API...';
+            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
 
             try {
-                // Enterprise REST API Endpoint (guaranteed same-origin)
                 const apiUrl = '<?= base_url("api/v1/auth/login.php") ?>';
-                
                 const res = await fetch(apiUrl, {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -808,21 +1410,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 const data = await res.json();
 
                 if (res.status === 200 && data.success) {
-                    btnText.innerHTML = '<i class="fas fa-check-circle"></i> Authenticated!';
-                    submitBtn.style.background = 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
+                    if (data.requires_otp) {
+                        // Smoothly transition to Step 2: OTP Verification Card
+                        if (loginForm) loginForm.style.display = 'none';
+                        if (otpForm) otpForm.style.display = 'block';
 
-                    if (banner) {
-                        banner.style.display = 'flex';
-                        banner.style.background = 'rgba(16, 185, 129, 0.25)';
-                        banner.style.borderColor = '#10B981';
-                        banner.style.color = '#A7F3D0';
-                        banner.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Authenticated via MongoDB Atlas! Redirecting...</span>';
-                    }
+                        const targetEmail = data.delivery_email_masked || 'threadtale280@gmail.com';
+                        const maskedSpan = document.getElementById('maskedEmailSpan');
+                        if (maskedSpan) {
+                            maskedSpan.textContent = targetEmail;
+                        }
 
-                    console.log('[REST API NETWORK SUCCESS 200 OK]:', data);
-                    setTimeout(() => {
+                        // Trigger Luxury Phone Push Notification Popup
+                        showOtpPopup(targetEmail);
+
+                        if (successBanner && successMessage) {
+                            successBanner.style.display = 'flex';
+                            let devNotice = data.dev_otp ? ` <br><span style="color:#F59E0B;font-weight:bold;font-size:13px;">[Dev/Offline OTP: ${data.dev_otp}]</span>` : '';
+                            successMessage.innerHTML = `<i class="fas fa-envelope-open-text" style="margin-right:6px;"></i> Passcode sent to <strong>${targetEmail}</strong>!${devNotice}`;
+                        }
+                        if (data.dev_otp && otpInputs && otpInputs.length === 6) {
+                            String(data.dev_otp).split('').forEach((ch, idx) => {
+                                if (otpInputs[idx]) otpInputs[idx].value = ch;
+                            });
+                        }
+
+                        if (lockoutBanner) lockoutBanner.style.display = 'none';
+
+                        otpExpiresSeconds = data.expires_in || 600;
+                        resendCooldownSeconds = data.resend_in || 60;
+                        startOtpTimers();
+
+                        setTimeout(() => {
+                            if (otpInputs[0]) {
+                                otpInputs[0].focus();
+                                otpInputs[0].select();
+                            }
+                        }, 100);
+
+                    } else {
+                        // Direct dashboard access if no OTP required
+                        btnText.innerHTML = '<i class="fas fa-check-circle"></i> Authenticated!';
+                        submitBtn.style.background = 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
                         window.location.href = data.redirect || 'dashboard.php';
-                    }, 500);
+                    }
 
                 } else {
                     if (data.locked) {
@@ -833,29 +1464,175 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         submitBtn.style.cursor = 'pointer';
                         btnText.innerHTML = 'Secure Sign In &rarr;';
 
-                        if (banner && message) {
-                            banner.style.display = 'flex';
-                            banner.style.background = 'rgba(220,38,38,0.25)';
-                            banner.style.borderColor = '#EF4444';
-                            banner.style.color = '#FCA5A5';
-                            message.innerText = data.message || 'Sorry !!! Authentication failed. Please verify credentials.';
+                        if (lockoutBanner && lockoutMessage) {
+                            lockoutBanner.style.display = 'flex';
+                            lockoutBanner.style.background = 'rgba(220,38,38,0.25)';
+                            lockoutBanner.style.borderColor = '#EF4444';
+                            lockoutBanner.style.color = '#FCA5A5';
+                            lockoutMessage.innerText = data.message || 'Sorry !!! Authentication failed. Please verify credentials.';
                         }
                     }
                 }
             } catch (netErr) {
-                console.error('REST API Network Error:', netErr);
-                submitBtn.disabled = false;
-                submitBtn.style.opacity = '1';
-                submitBtn.style.cursor = 'pointer';
-                btnText.innerHTML = 'Secure Sign In &rarr;';
+                console.warn('REST API failed, falling back to standard secure form submission:', netErr);
+                // Graceful fallback: If async REST API fails, submit standard HTTP form directly
+                loginForm.submit();
+            }
+        });
+    }
 
-                if (banner && message) {
-                    banner.style.display = 'flex';
-                    banner.style.background = 'rgba(220,38,38,0.25)';
-                    banner.style.borderColor = '#EF4444';
-                    banner.style.color = '#FCA5A5';
-                    message.innerText = 'Sorry !!! Network connection to REST API failed. Please try again.';
+    // 6. Asynchronous Enterprise REST API Submission (Step 2: Verify 6-Digit OTP)
+    if (otpForm) {
+        otpForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const fullOtp = updateOtpValue();
+            const verifyBtn = document.getElementById('verifyOtpBtn');
+            const verifyBtnText = document.getElementById('verifyBtnText');
+
+            if (!fullOtp || fullOtp.length < 6) {
+                if (lockoutBanner && lockoutMessage) {
+                    lockoutBanner.style.display = 'flex';
+                    lockoutBanner.className = 'alert-error';
+                    lockoutMessage.innerText = 'Please enter all 6 digits of the verification code.';
                 }
+                const firstEmpty = otpInputs.find(i => !i.value) || otpInputs[0];
+                firstEmpty.focus();
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.style.opacity = '0.75';
+            verifyBtn.style.cursor = 'wait';
+            verifyBtnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Passcode...';
+
+            try {
+                const verifyUrl = '<?= base_url("api/v1/auth/verify-otp.php") ?>';
+                const emailInput = document.getElementById('adminEmail');
+                const email = emailInput ? emailInput.value.trim() : '';
+
+                const res = await fetch(verifyUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        otp: fullOtp,
+                        email: email
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 200 && data.success) {
+                    verifyBtnText.innerHTML = '<i class="fas fa-check-circle"></i> Identity Verified!';
+                    verifyBtn.style.background = 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
+
+                    if (successBanner && successMessage) {
+                        successBanner.style.display = 'flex';
+                        successBanner.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Two-Factor Authentication Verified! Launching Administrator Suite...</span>';
+                    }
+                    if (lockoutBanner) lockoutBanner.style.display = 'none';
+
+                    setTimeout(() => {
+                        window.location.href = data.redirect || 'dashboard.php';
+                    }, 500);
+
+                } else {
+                    verifyBtn.disabled = false;
+                    verifyBtn.style.opacity = '1';
+                    verifyBtn.style.cursor = 'pointer';
+                    verifyBtnText.innerHTML = '<i class="fas fa-key" style="margin-right:6px;"></i> Verify & Access Suite &rarr;';
+
+                    if (lockoutBanner && lockoutMessage) {
+                        lockoutBanner.style.display = 'flex';
+                        lockoutBanner.className = 'alert-error';
+                        lockoutMessage.innerText = data.message || 'Invalid verification code. Please try again.';
+                    }
+
+                    // Highlight and focus
+                    otpInputs.forEach(i => {
+                        i.style.borderColor = '#EF4444';
+                        setTimeout(() => { i.style.borderColor = ''; }, 1800);
+                    });
+                    if (otpInputs[0]) {
+                        otpInputs[0].focus();
+                        otpInputs[0].select();
+                    }
+                }
+
+            } catch (err) {
+                console.error('Verify OTP Error:', err);
+                verifyBtn.disabled = false;
+                verifyBtn.style.opacity = '1';
+                verifyBtn.style.cursor = 'pointer';
+                verifyBtnText.innerHTML = '<i class="fas fa-key" style="margin-right:6px;"></i> Verify & Access Suite &rarr;';
+
+                if (lockoutBanner && lockoutMessage) {
+                    lockoutBanner.style.display = 'flex';
+                    lockoutBanner.className = 'alert-error';
+                    lockoutMessage.innerText = 'Network error while verifying OTP. Please try again.';
+                }
+            }
+        });
+    }
+
+    // 7. Resend OTP Button Handler
+    const resendBtn = document.getElementById('resendOtpBtn');
+    if (resendBtn) {
+        resendBtn.addEventListener('click', async function(e) {
+            e.preventDefault();
+            if (resendBtn.disabled) return;
+
+            resendBtn.disabled = true;
+            resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending new code...';
+
+            try {
+                const resendUrl = '<?= base_url("api/v1/auth/resend-otp.php") ?>';
+                const res = await fetch(resendUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const data = await res.json();
+
+                if (res.status === 200 && data.success) {
+                    const maskedEmail = data.delivery_email_masked || 'threadtale280@gmail.com';
+                    showOtpPopup(maskedEmail);
+
+                    if (successBanner && successMessage) {
+                        successBanner.style.display = 'flex';
+                        successMessage.innerHTML = '<i class="fas fa-paper-plane" style="color:#10B981;"></i> <span>Fresh 6-digit passcode dispatched to your Gmail!</span>';
+                    }
+                    if (lockoutBanner) lockoutBanner.style.display = 'none';
+
+                    otpExpiresSeconds = data.expires_in || 600;
+                    resendCooldownSeconds = data.resend_in || 60;
+                    startOtpTimers();
+
+                    // Clear digit inputs
+                    otpInputs.forEach(i => i.value = '');
+                    updateOtpValue();
+                    if (otpInputs[0]) otpInputs[0].focus();
+
+                } else {
+                    resendBtn.disabled = false;
+                    resendBtn.innerHTML = '<i class="fas fa-redo"></i> Resend Code';
+                    if (lockoutBanner && lockoutMessage) {
+                        lockoutBanner.style.display = 'flex';
+                        lockoutBanner.className = 'alert-error';
+                        lockoutMessage.innerText = data.message || 'Could not resend code. Please try again.';
+                    }
+                }
+            } catch (err) {
+                console.error('Resend error:', err);
+                resendBtn.disabled = false;
+                resendBtn.innerHTML = '<i class="fas fa-redo"></i> Resend Code';
             }
         });
     }

@@ -40,10 +40,10 @@
         <span class="topbar-divider"></span>
 
         <!-- Admin Profile Pill -->
-        <div class="admin-profile-pill" onclick="if(confirm('Do you wish to log out from Thread & Tale Administrator Portal?')) window.location='<?= base_url('admin/logout.php') ?>';" role="button" tabindex="0" title="Sign Out">
+        <div class="admin-profile-pill" onclick="if(confirm('Are you sure you want to log out?')) { window.ttIsInternalNavigation = true; window.location='<?= base_url('admin/logout.php') ?>'; }" role="button" tabindex="0" title="Sign Out">
             <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Admin Avatar" class="admin-avatar">
             <div class="admin-meta">
-                <div class="admin-name"><?= e($currentAdmin['name'] ?? 'Admin Administrator') ?></div>
+                <div class="admin-name"><?= e(!empty($currentAdmin['name']) && $currentAdmin['name'] !== 'Admin Administrator' ? $currentAdmin['name'] : 'MS. STUTI PATHAK') ?></div>
                 <div class="admin-role">Administrator &bull; <span class="signout-link">Signout</span></div>
             </div>
         </div>

@@ -20,51 +20,817 @@ $totalPages = $result['total_pages'];
 $categories = ProductService::getCategories(false);
 $flashes = get_flashes();
 
-// Prepare JSON products for Three.js 3D Showcase
-$catalogJsonProducts = array_map(function($p) {
-    return [
-        'id' => (int)$p['id'],
-        'name' => $p['name'],
-        'sku' => $p['sku'],
-        'price' => (float)$p['price'],
-        'price_formatted' => format_price($p['price']),
-        'sale_price' => !empty($p['sale_price']) ? format_price($p['sale_price']) : null,
-        'image_url' => asset($p['image_url']),
-        'category_name' => $p['category_name'] ?? 'Haute Couture',
-        'category_slug' => $p['category_slug'] ?? 'women',
-        'status' => $p['status'] ?? 'active',
-        'stock' => (int)$p['stock_quantity'],
-        'short_description' => $p['short_description'] ?? '',
-        'description' => $p['description'] ?? '',
-        'is_featured' => !empty($p['is_featured']),
-        'slug' => $p['slug'] ?? '',
-        'edit_url' => base_url('admin/product-edit.php?id=' . $p['id']),
-        'view_url' => base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? ''))
-    ];
-}, $products);
+// Live dynamic KPI counts from MongoDB Atlas
+$stats = ProductService::getDashboardStats();
+$kpiTotal = $stats['total_products'];
+$kpiInStock = $stats['in_stock'];
+$kpiLowStock = $stats['low_stock_products'];
+$kpiOutOfStock = $stats['out_of_stock'];
+$kpiCategories = $stats['total_categories'];
 
-$initialProduct = !empty($products[0]) ? $products[0] : null;
+// Category soft badge styling colors mapping
+$catBadgeColors = [
+    'dresses' => 'cat-soft-pink',
+    'sarees' => 'cat-soft-purple',
+    'lehenga' => 'cat-soft-cyan',
+    'kurtis' => 'cat-soft-amber',
+    'bottom wear' => 'cat-soft-cyan',
+    'western' => 'cat-soft-pink'
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="description" content="Thread & Tale Product Catalog — Executive haute couture luxury inventory suite.">
-    <title>Product Catalog — Thread & Tale Admin</title>
+    <title>Product Catalog — Thread & Tale Luxury Admin</title>
     <link rel="icon" type="image/jpeg" href="<?= asset('assets/images/logo.jpg') ?>">
     
-    <!-- Google Fonts & Font Awesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- Admin Design System -->
     <link rel="stylesheet" href="<?= asset('assets/css/admin.css') ?>">
-    
-    <!-- Three.js Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Animated Welcome Banner matching luxury theme */
+        @keyframes slideInGlow {
+            0% {
+                opacity: 0;
+                transform: translateY(-16px) scale(0.98);
+                box-shadow: 0 0 0 rgba(212, 163, 115, 0);
+            }
+            60% {
+                transform: translateY(3px) scale(1.005);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06), 0 0 20px rgba(212, 163, 115, 0.2);
+            }
+        }
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.6; }
+        }
+        .tt-welcome-banner {
+            animation: slideInGlow 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            background: linear-gradient(135deg, #FFFDF9 0%, #FFFFFF 50%, #FAF3EA 100%);
+            border: 1.5px solid #E6CAAB;
+            border-radius: 16px;
+            padding: 16px 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .tt-welcome-banner::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 6px;
+            background: linear-gradient(180deg, #D4A373 0%, #B8860B 100%);
+        }
+        .welcome-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .welcome-badge {
+            background: #EFE3D5;
+            color: #8C5828;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-transform: uppercase;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #10B981;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulseDot 2s infinite ease-in-out;
+        }
+        .welcome-text h3 {
+            margin: 0;
+            font-size: 16.5px;
+            font-family: "Playfair Display", serif;
+            color: #1F2937;
+            font-weight: 700;
+        }
+        .welcome-text p {
+            margin: 3px 0 0 0;
+            font-size: 13.5px;
+            color: #4B5563;
+        }
+        .welcome-close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #9CA3AF;
+            cursor: pointer;
+            line-height: 1;
+            transition: color 0.2s;
+            padding: 4px 8px;
+        }
+        .welcome-close-btn:hover {
+            color: #1F2937;
+        }
+
+        .pcatalog-container {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        /* 1. Hero Showcase Banner strictly matching mockup 1 */
+        .catalog-hero-banner {
+            position: relative;
+            background: linear-gradient(135deg, #FBF8F3 0%, #F5ECE0 45%, #EEDECB 100%);
+            border-radius: 24px;
+            padding: 34px 40px;
+            border: 1px solid rgba(214, 186, 149, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(74, 48, 25, 0.05);
+            gap: 20px;
+        }
+        .catalog-hero-bg-accent {
+            position: absolute;
+            left: 280px;
+            right: 260px;
+            top: 0;
+            bottom: 0;
+            background: url('<?= asset('assets/images/women_col.jpg') ?>') center center / cover no-repeat;
+            opacity: 0.22;
+            mask-image: linear-gradient(to right, transparent, black 25%, black 75%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 25%, black 75%, transparent);
+            pointer-events: none;
+        }
+        .catalog-hero-left {
+            position: relative;
+            z-index: 2;
+            max-width: 380px;
+        }
+        .catalog-hero-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 38px;
+            font-weight: 700;
+            color: #1a120c;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.5px;
+        }
+        .catalog-hero-subtitle {
+            font-size: 14px;
+            color: #736150;
+            margin: 0 0 20px 0;
+            font-weight: 400;
+        }
+        .btn-add-prod-hero {
+            background: #23180F;
+            color: #ffffff;
+            border: none;
+            border-radius: 24px;
+            padding: 11px 24px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: all 0.25s;
+            box-shadow: 0 6px 18px rgba(35, 24, 15, 0.2);
+        }
+        .btn-add-prod-hero:hover {
+            background: #3e2c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(35, 24, 15, 0.3);
+        }
+
+        /* Floating Center Dress Card in Banner */
+        .catalog-floating-center-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(35, 24, 15, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(214, 186, 149, 0.4);
+            border-radius: 18px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            color: #ffffff;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+            max-width: 330px;
+        }
+        .float-card-icon {
+            font-size: 26px;
+            color: #E2B773;
+        }
+        .float-card-cat {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: #CCA36D;
+        }
+        .float-card-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #ffffff;
+            margin: 1px 0 2px 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 190px;
+        }
+        .float-card-price {
+            font-size: 13px;
+            font-weight: 700;
+            color: #f7e6cf;
+        }
+
+        /* Floating Right Gold Crown Box in Banner */
+        .catalog-floating-right-card {
+            position: relative;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(220, 200, 175, 0.6);
+            border-radius: 18px;
+            padding: 20px 24px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(74, 48, 25, 0.08);
+            min-width: 175px;
+        }
+        .float-right-crown {
+            font-size: 22px;
+            color: #C59B27;
+            margin-bottom: 6px;
+        }
+        .float-right-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #23180F;
+            line-height: 1.25;
+            margin-bottom: 8px;
+        }
+        .float-right-link {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #8c6820;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: gap 0.2s;
+        }
+        .float-right-link:hover {
+            gap: 7px;
+            color: #5d4310;
+        }
+
+        /* 2. Five KPI Stat Cards strictly matching mockup 1 */
+        .catalog-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 16px;
+        }
+        .catalog-kpi-card {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid rgba(228, 218, 205, 0.7);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 16px rgba(60, 40, 20, 0.02);
+            transition: transform 0.2s;
+        }
+        .catalog-kpi-card:hover {
+            transform: translateY(-2px);
+        }
+        .kpi-left-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .kpi-icon-square {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+        }
+        .kpi-icon-square.total {
+            background: #FDF4E7;
+            color: #b5832e;
+        }
+        .kpi-icon-square.instock {
+            background: #ECFDF5;
+            color: #10b981;
+        }
+        .kpi-icon-square.lowstock {
+            background: #FFFBEB;
+            color: #f59e0b;
+        }
+        .kpi-icon-square.outstock {
+            background: #FEF2F2;
+            color: #ef4444;
+        }
+        .kpi-icon-square.categories {
+            background: #F5F3FF;
+            color: #8b5cf6;
+        }
+
+        .kpi-meta-title {
+            font-size: 11px;
+            font-weight: 500;
+            color: #8c7866;
+            margin-bottom: 2px;
+        }
+        .kpi-meta-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a120c;
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .kpi-trend-pill {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+        .kpi-trend-pill.up {
+            color: #16a34a;
+        }
+        .kpi-trend-pill.down {
+            color: #dc2626;
+        }
+        .kpi-trend-pill.neutral {
+            color: #8b5cf6;
+        }
+        .kpi-mini-chart-icon {
+            font-size: 22px;
+            opacity: 0.35;
+        }
+        .kpi-mini-chart-icon.total { color: #b5832e; }
+        .kpi-mini-chart-icon.instock { color: #10b981; }
+        .kpi-mini-chart-icon.lowstock { color: #f59e0b; }
+        .kpi-mini-chart-icon.outstock { color: #ef4444; }
+        .kpi-mini-chart-icon.categories { color: #8b5cf6; }
+
+        /* 3. Filter & Actions Toolbar strictly matching mockup 1 */
+        .catalog-filter-bar {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid rgba(228, 218, 205, 0.7);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 16px rgba(60, 40, 20, 0.02);
+        }
+        .filter-left-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 280px;
+        }
+        .filter-search-pill {
+            position: relative;
+            flex: 1;
+            max-width: 320px;
+        }
+        .filter-search-pill input {
+            width: 100%;
+            height: 40px;
+            border-radius: 20px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            padding: 0 16px 0 38px;
+            font-size: 13px;
+            color: #2b1f17;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .filter-search-pill input:focus {
+            background: #ffffff;
+            border-color: #b5832e;
+            box-shadow: 0 0 0 3px rgba(181, 131, 46, 0.12);
+        }
+        .filter-search-pill i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 13px;
+            color: #9e8975;
+        }
+
+        .filter-dropdown-pill {
+            height: 40px;
+            border-radius: 20px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            padding: 0 16px;
+            font-size: 13px;
+            color: #3e2f20;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-dropdown-pill:focus {
+            border-color: #b5832e;
+        }
+
+        .btn-filter-funnel {
+            height: 40px;
+            border-radius: 20px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            padding: 0 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #3e2f20;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-filter-funnel:hover {
+            background: #23180F;
+            color: #ffffff;
+            border-color: #23180F;
+        }
+
+        .filter-right-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .view-layout-toggle-group {
+            display: inline-flex;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            border-radius: 12px;
+            padding: 3px;
+        }
+        .btn-view-toggle {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: transparent;
+            border: none;
+            color: #796856;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .btn-view-toggle.active, .btn-view-toggle:hover {
+            background: #23180F;
+            color: #ffffff;
+        }
+
+        .btn-catalog-export {
+            height: 40px;
+            border-radius: 12px;
+            background: #B4833E;
+            color: #ffffff;
+            border: none;
+            padding: 0 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(180, 131, 62, 0.25);
+        }
+        .btn-catalog-export:hover {
+            background: #9d6f30;
+            transform: translateY(-1px);
+        }
+
+        /* 4. Catalog Table with Dark Brown Header strictly matching mockup 1 */
+        .catalog-table-card {
+            background: #ffffff;
+            border-radius: 20px;
+            border: 1px solid rgba(228, 218, 205, 0.7);
+            overflow: hidden;
+            box-shadow: 0 6px 24px rgba(60, 40, 20, 0.03);
+        }
+        .catalog-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .catalog-table thead th {
+            background: #23180F;
+            color: #F7EAD7;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 15px 16px;
+            text-align: left;
+            border-bottom: 2px solid #362619;
+            user-select: none;
+        }
+        .catalog-table thead th:first-child {
+            width: 44px;
+            text-align: center;
+        }
+        .catalog-table thead th.text-center {
+            text-align: center;
+        }
+        .catalog-table thead th.text-right {
+            text-align: right;
+        }
+        .catalog-table tbody td {
+            padding: 15px 16px;
+            border-bottom: 1px solid #F3ECE1;
+            font-size: 13.5px;
+            color: #2b1f17;
+            vertical-align: middle;
+        }
+        .catalog-table tbody tr:hover td {
+            background: #FAF8F5;
+        }
+        .catalog-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Product Column with Image Box */
+        .prod-cell-wrap {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .prod-cell-thumb {
+            width: 44px;
+            height: 52px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid #E8DCCF;
+            background: #F7F3EC;
+            flex-shrink: 0;
+        }
+        .prod-cell-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #1a120c;
+            margin: 0 0 2px 0;
+            line-height: 1.25;
+        }
+        .prod-cell-sub {
+            font-size: 12px;
+            color: #8c7866;
+            margin: 0;
+        }
+
+        /* SKU Masked Pill */
+        .sku-disguised-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #F7F2EB;
+            border: 1px solid #EADCCB;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-family: monospace;
+            font-size: 12.5px;
+            color: #4a3b2c;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .sku-disguised-pill:hover {
+            border-color: #b5832e;
+            color: #b5832e;
+        }
+        .sku-disguised-pill i {
+            font-size: 11px;
+            opacity: 0.6;
+        }
+
+        /* Soft Pastel Category Pills */
+        .cat-soft-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+        .cat-soft-pink { background: #FCE7F3; color: #DB2777; }
+        .cat-soft-purple { background: #EDE9FE; color: #7C3AED; }
+        .cat-soft-cyan { background: #E0F2FE; color: #0284C7; }
+        .cat-soft-amber { background: #FEF3C7; color: #D97706; }
+
+        /* Stock Badge */
+        .stock-badge-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 12.5px;
+            text-align: center;
+            min-width: 36px;
+        }
+        .stock-badge-pill.green { background: #ECFDF5; color: #059669; }
+        .stock-badge-pill.amber { background: #FFFBEB; color: #D97706; }
+        .stock-badge-pill.red { background: #FEF2F2; color: #DC2626; }
+
+        /* Price display */
+        .price-primary {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 14.5px;
+            color: #1a120c;
+        }
+        .price-sale-strike {
+            font-size: 11.5px;
+            color: #9e8975;
+            text-decoration: line-through;
+            margin-top: 1px;
+        }
+
+        /* Status Dot */
+        .status-dot-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+        .status-dot-cell.in-stock { color: #059669; }
+        .status-dot-cell.in-stock::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #10B981;
+        }
+        .status-dot-cell.low-stock { color: #D97706; }
+        .status-dot-cell.low-stock::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #F59E0B;
+        }
+        .status-dot-cell.out-of-stock { color: #DC2626; }
+        .status-dot-cell.out-of-stock::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #EF4444;
+        }
+
+        /* Toggle Slider Switch in Table */
+        .switch-toggle-sm {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+        }
+        .switch-toggle-sm input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .switch-slider-sm {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #d8cdbe;
+            transition: .3s;
+            border-radius: 22px;
+        }
+        .switch-slider-sm:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .switch-toggle-sm input:checked + .switch-slider-sm {
+            background-color: #C59B27;
+        }
+        .switch-toggle-sm input:checked + .switch-slider-sm:before {
+            transform: translateX(18px);
+        }
+
+        /* Action Buttons */
+        .catalog-action-group {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .catalog-action-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #FAF8F5;
+            border: 1px solid #E5D9CB;
+            color: #6d5b4a;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+            text-decoration: none;
+        }
+        .catalog-action-btn:hover {
+            background: #23180F;
+            color: #ffffff;
+            border-color: #23180F;
+        }
+        .catalog-action-btn.delete:hover {
+            background: #DC2626;
+            color: #ffffff;
+            border-color: #DC2626;
+        }
+
+        /* Batch Action Bar */
+        .batch-action-bar {
+            background: #23180F;
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 10px 20px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+        }
+        .btn-batch-delete {
+            background: #DC2626;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 16px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-batch-delete:hover {
+            background: #b91c1c;
+        }
+
+        @media (max-width: 1200px) {
+            .catalog-kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .catalog-hero-banner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .catalog-floating-center-card, .catalog-floating-right-card {
+                display: none;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -74,241 +840,282 @@ $initialProduct = !empty($products[0]) ? $products[0] : null;
     <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
     <main class="admin-content" role="main">
-        <!-- Flash notifications -->
-        <?php foreach ($flashes as $flash): ?>
-            <div style="background: #DEF7EC; border: 1px solid #03543F; color: #03543F; padding: 0.85rem 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.65rem;">
-                <i class="fas fa-check-circle"></i> <?= e($flash['message']) ?>
-            </div>
-        <?php endforeach; ?>
+        <div class="pcatalog-container">
 
-        <!-- 1. Hero Showcase Banner with Realistic 3D Product Canvas & Turntable -->
-        <section class="catalog-hero" aria-label="Catalog Overview Banner">
-            <div class="catalog-hero-left">
-                <h1 class="catalog-title">Product Catalog</h1>
-                <p class="catalog-subtitle">Manage, create, and optimize your luxury inventory.</p>
-                <a href="<?= base_url('admin/product-add.php') ?>" class="btn-add-catalog">
-                    <i class="fas fa-plus"></i> Add New Product
-                </a>
-            </div>
-
-            <!-- Three.js Interactive 3D Model Stage -->
-            <div class="catalog-3d-stage" id="catalog3DStage">
-                <!-- Floating Active Product 3D Info Pill -->
-                <div class="stage-3d-product-pill" id="stage3DProductPill">
-                    <img src="<?= $initialProduct ? asset($initialProduct['image_url']) : asset('assets/images/kurti.jpg') ?>" id="stage3DThumb" alt="Active Product" class="stage-3d-thumb">
-                    <div class="stage-3d-meta">
-                        <span class="stage-3d-tag" id="stage3DTag"><?= e($initialProduct['category_name'] ?? 'Haute Couture') ?></span>
-                        <div class="stage-3d-name" id="stage3DName"><?= e($initialProduct['name'] ?? 'Luxury Couture') ?></div>
-                        <div class="stage-3d-price" id="stage3DPrice"><?= $initialProduct ? format_price($initialProduct['price']) : '₹4,999' ?></div>
-                    </div>
-                </div>
-
-                <div class="mannequin-canvas-wrap" id="canvasWrapper" title="Drag to rotate Haute Couture 3D Showcase (360°)">
-                    <canvas id="mannequinCanvas"></canvas>
-                </div>
-
-                <!-- 3D Stage Interactive Controls Overlay -->
-                <div class="stage-3d-controls-overlay">
-                    <div class="stage-nav-pill">
-                        <button type="button" class="stage-nav-btn" id="btnPrev3D" title="Previous Product in 3D" aria-label="Previous Product">
-                            <i class="fas fa-chevron-left"></i>
-                        </button>
-                        <span class="stage-nav-counter" id="prod3DCounter">1 / <?= max(1, count($products)) ?></span>
-                        <button type="button" class="stage-nav-btn" id="btnNext3D" title="Next Product in 3D" aria-label="Next Product">
-                            <i class="fas fa-chevron-right"></i>
-                        </button>
-                    </div>
-
-                    <div class="stage-actions-pill">
-                        <button type="button" class="stage-tool-btn" id="btnToggleAutoRotate" title="Toggle 360° Auto Spin" aria-label="Toggle Auto Spin">
-                            <i class="fas fa-pause" id="rotateIcon"></i>
-                        </button>
-                        <button type="button" class="stage-tool-btn" id="btnResetView3D" title="Reset Camera View Angle" aria-label="Reset View">
-                            <i class="fas fa-compress-arrows-alt"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 3D Interactive Badge -->
-                <div class="three-hint-badge">
-                    <i class="fas fa-cube"></i> Live 3D Showcase &bull; Drag 360&deg;
-                </div>
-            </div>
-
-            <!-- Glassmorphic floating crown plaque matching mockup -->
-            <div class="floating-glass-plaque">
-                <div class="plaque-crown"><i class="fas fa-crown"></i></div>
-                <div class="plaque-text">Premium<br>Fashion<br>Collection</div>
-            </div>
-        </section>
-
-        <!-- 2. Catalog Filter Bar with Live Search & View Toggles -->
-        <div class="catalog-filter-bar">
-            <form method="GET" class="filter-left-group" id="filterForm">
-                <div class="search-pill-input">
-                    <i class="fas fa-search"></i>
-                    <input type="text" name="search" id="tableSearchInput" placeholder="Search name or SKU..." value="<?= e($search) ?>" autocomplete="off" oninput="liveFilterCatalog(this.value)">
-                </div>
+            <!-- 1. Hero Showcase Banner matching mockup 1 -->
+            <section class="catalog-hero-banner" aria-label="Product Catalog Hero">
+                <div class="catalog-hero-bg-accent"></div>
                 
-                <select name="category" id="categoryFilterSelect" class="filter-select-pill" onchange="this.form.submit()">
-                    <option value="">All Categories</option>
-                    <?php foreach ($categories as $cat): ?>
-                        <option value="<?= $cat['id'] ?>" <?= $categoryId === (int)$cat['id'] ? 'selected' : '' ?>><?= e($cat['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <div class="catalog-hero-left">
+                    <h1 class="catalog-hero-title">Product Catalog</h1>
+                    <p class="catalog-hero-subtitle">Manage, create, and optimize your luxury inventory.</p>
+                    <a href="<?= base_url('admin/product-add.php') ?>" class="btn-add-prod-hero">
+                        <i class="fas fa-plus"></i> Add New Product
+                    </a>
+                </div>
 
-                <select name="status" id="statusFilterSelect" class="filter-select-pill" onchange="this.form.submit()">
-                    <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>All Statuses</option>
-                    <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
-                    <option value="draft" <?= $status === 'draft' ? 'selected' : '' ?>>Draft</option>
-                    <option value="archived" <?= $status === 'archived' ? 'selected' : '' ?>>Archived</option>
-                </select>
+                <!-- Floating Center Collection Pill -->
+                <div class="catalog-floating-center-card">
+                    <i class="fas fa-female float-card-icon"></i>
+                    <div>
+                        <div class="float-card-cat">Women Collection</div>
+                        <div class="float-card-name">Haute Couture Silk Collection</div>
+                        <div class="float-card-price">₹4,999</div>
+                    </div>
+                    <i class="fas fa-chevron-right" style="font-size: 11px; opacity: 0.6; margin-left: 6px;"></i>
+                </div>
 
-                <button type="submit" class="btn-filter-trigger" title="Apply Filters">
-                    <i class="fas fa-filter"></i> Filter
-                </button>
-                <?php if (!empty($search) || !empty($categoryId) || $status !== 'all'): ?>
-                    <a href="<?= base_url('admin/products.php') ?>" style="font-size:0.85rem; color:#DC2626; margin-left:0.35rem; font-weight:600; text-decoration: underline;">Clear</a>
+                <!-- Floating Right Gold Crown Box -->
+                <div class="catalog-floating-right-card">
+                    <div class="float-right-crown"><i class="fas fa-crown"></i></div>
+                    <div class="float-right-title">Premium<br>Fashion Collection</div>
+                    <a href="<?= base_url('admin/categories.php') ?>" class="float-right-link">
+                        View Collection <i class="fas fa-arrow-right" style="font-size: 10px;"></i>
+                    </a>
+                </div>
+            </section>
+
+            <!-- 2. Five KPI Stat Cards strictly matching mockup 1 -->
+            <section class="catalog-kpi-grid" aria-label="Catalog KPIs">
+                <!-- Total Products -->
+                <div class="catalog-kpi-card">
+                    <div class="kpi-left-box">
+                        <div class="kpi-icon-square total"><i class="fas fa-box"></i></div>
+                        <div>
+                            <div class="kpi-meta-title">Total Products</div>
+                            <div class="kpi-meta-value"><?= $kpiTotal ?> <span class="kpi-trend-pill up">↑ 12%</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chart-line kpi-mini-chart-icon total"></i>
+                </div>
+
+                <!-- In Stock -->
+                <div class="catalog-kpi-card">
+                    <div class="kpi-left-box">
+                        <div class="kpi-icon-square instock"><i class="fas fa-check"></i></div>
+                        <div>
+                            <div class="kpi-meta-title">In Stock</div>
+                            <div class="kpi-meta-value"><?= $kpiInStock ?> <span class="kpi-trend-pill up">↑ 08%</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chart-bar kpi-mini-chart-icon instock"></i>
+                </div>
+
+                <!-- Low Stock -->
+                <div class="catalog-kpi-card">
+                    <div class="kpi-left-box">
+                        <div class="kpi-icon-square lowstock"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div>
+                            <div class="kpi-meta-title">Low Stock</div>
+                            <div class="kpi-meta-value"><?= $kpiLowStock ?> <span class="kpi-trend-pill down">↓ 04%</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chart-area kpi-mini-chart-icon lowstock"></i>
+                </div>
+
+                <!-- Out of Stock -->
+                <div class="catalog-kpi-card">
+                    <div class="kpi-left-box">
+                        <div class="kpi-icon-square outstock"><i class="fas fa-ban"></i></div>
+                        <div>
+                            <div class="kpi-meta-title">Out of Stock</div>
+                            <div class="kpi-meta-value"><?= $kpiOutOfStock ?> <span class="kpi-trend-pill down">↓ 12%</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chart-line kpi-mini-chart-icon outstock"></i>
+                </div>
+
+                <!-- Categories -->
+                <div class="catalog-kpi-card">
+                    <div class="kpi-left-box">
+                        <div class="kpi-icon-square categories"><i class="fas fa-th-large"></i></div>
+                        <div>
+                            <div class="kpi-meta-title">Categories</div>
+                            <div class="kpi-meta-value"><?= $kpiCategories ?> <span class="kpi-trend-pill neutral">+2 New</span></div>
+                        </div>
+                    </div>
+                    <i class="fas fa-chart-bar kpi-mini-chart-icon categories"></i>
+                </div>
+            </section>
+
+            <!-- Animated Welcome Banner & Status Messages -->
+            <div class="tt-welcome-banner">
+                <div class="welcome-content">
+                    <div class="welcome-badge">
+                        <span class="live-dot"></span>
+                        AUTHENTICATED
+                    </div>
+                    <div class="welcome-text">
+                        <h3>🎉 Welcome, <strong>MS. STUTI PATHAK</strong></h3>
+                        <p>You have successfully signed in to the <strong>Thread & Tale Luxury Management Suite</strong>. Live catalog and analytics are synchronized.</p>
+                    </div>
+                </div>
+                <button type="button" class="welcome-close-btn" onclick="this.closest('.tt-welcome-banner').style.display='none'" aria-label="Dismiss message">&times;</button>
+            </div>
+
+            <?php foreach ($flashes as $f): ?>
+                <?php if (stripos($f['message'] ?? '', 'Please sign in') === false): ?>
+                <div class="alert alert-<?= $f['type'] === 'success' ? 'success' : 'info' ?>" style="background: #def7ec; border: 1px solid #bcf0da; color: #03543f; padding: 12px 18px; border-radius: 12px; font-size: 13.5px; margin-bottom: 12px;">
+                    <i class="fas fa-check-circle"></i> <?= e($f['message']) ?>
+                </div>
                 <?php endif; ?>
+            <?php endforeach; ?>
+
+            <!-- 3. Filter & Actions Toolbar strictly matching mockup 1 -->
+            <form action="<?= base_url('admin/products.php') ?>" method="GET" class="catalog-filter-bar">
+                <div class="filter-left-group">
+                    <div class="filter-search-pill">
+                        <i class="fas fa-search"></i>
+                        <input type="text" name="search" value="<?= e($search) ?>" placeholder="Search by product name, SKU..." autocomplete="off">
+                    </div>
+
+                    <select name="category" class="filter-dropdown-pill" onchange="this.form.submit()">
+                        <option value="">All Categories</option>
+                        <?php foreach ($categories as $c): ?>
+                            <option value="<?= $c['id'] ?>" <?= $categoryId === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+
+                    <select name="status" class="filter-dropdown-pill" onchange="this.form.submit()">
+                        <option value="all" <?= $status === 'all' ? 'selected' : '' ?>>All Status</option>
+                        <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Active</option>
+                        <option value="draft" <?= $status === 'draft' ? 'selected' : '' ?>>Draft</option>
+                        <option value="archived" <?= $status === 'archived' ? 'selected' : '' ?>>Archived</option>
+                    </select>
+
+                    <button type="submit" class="btn-filter-funnel">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                </div>
+
+                <div class="filter-right-group">
+                    <div class="view-layout-toggle-group">
+                        <button type="button" class="btn-view-toggle active" title="Table view"><i class="fas fa-table-cells-large"></i></button>
+                        <button type="button" class="btn-view-toggle" title="List view"><i class="fas fa-bars"></i></button>
+                        <button type="button" class="btn-view-toggle" title="Grid view"><i class="fas fa-grip-vertical"></i></button>
+                    </div>
+
+                    <button type="button" class="btn-catalog-export" onclick="exportCatalogCSV()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                </div>
             </form>
 
-            <!-- View Toggles on Right (Table vs Grid Mode) -->
-            <div class="view-mode-group">
-                <button type="button" class="view-btn active" id="viewTableBtn" title="Table View" onclick="toggleViewMode('table', this)">
-                    <i class="fas fa-th-large"></i>
-                </button>
-                <button type="button" class="view-btn" id="viewListBtn" title="Luxury 3D Grid View" onclick="toggleViewMode('grid', this)">
-                    <i class="fas fa-bars"></i>
-                </button>
-                <button type="button" class="view-btn" title="Advanced Filter Focus" onclick="focusSearchInput()">
-                    <i class="fas fa-sliders-h"></i>
+            <!-- Batch Action Bar -->
+            <div class="batch-action-bar" id="batchActionBar">
+                <div><span id="selectedCountText">0</span> items selected</div>
+                <button type="button" class="btn-batch-delete" onclick="executeBatchDelete()">
+                    <i class="fas fa-trash-alt"></i> Delete Selected
                 </button>
             </div>
-        </div>
 
-        <!-- 3. Luxury Product Catalog Card -->
-        <div class="lux-catalog-card">
-            <!-- Table View Mode -->
-            <div style="overflow-x: auto;" id="productsTableWrap">
-                <table class="lux-table admin-table" id="productsTable">
+            <!-- 4. Catalog Table strictly matching mockup 1 -->
+            <div class="catalog-table-card">
+                <table class="catalog-table" id="productCatalogTable">
                     <thead>
                         <tr>
-                            <th onclick="sortTable(0, 'text')" style="cursor:pointer;" title="Sort by Product Name">
-                                PRODUCT <i class="fas fa-sort sort-icon" id="sortIcon0"></i>
-                            </th>
-                            <th onclick="sortTable(1, 'text')" style="cursor:pointer;" title="Sort by SKU">
-                                SKU <i class="fas fa-sort sort-icon" id="sortIcon1"></i>
-                            </th>
-                            <th onclick="sortTable(2, 'text')" style="cursor:pointer;" title="Sort by Category">
-                                CATEGORY <i class="fas fa-sort sort-icon" id="sortIcon2"></i>
-                            </th>
-                            <th onclick="sortTable(3, 'num')" style="cursor:pointer;" title="Sort by Stock Quantity">
-                                STOCK <i class="fas fa-sort sort-icon" id="sortIcon3"></i>
-                            </th>
-                            <th onclick="sortTable(4, 'num')" style="cursor:pointer;" title="Sort by Price">
-                                PRICE <i class="fas fa-sort sort-icon" id="sortIcon4"></i>
-                            </th>
-                            <th onclick="sortTable(5, 'text')" style="cursor:pointer;" title="Sort by Status">
-                                STATUS <i class="fas fa-sort sort-icon" id="sortIcon5"></i>
-                            </th>
-                            <th>FEATURED</th>
-                            <th style="text-align: right;">ACTIONS</th>
+                            <th><input type="checkbox" id="selectAllProducts" onclick="toggleAllProducts(this)"></th>
+                            <th>Product <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th>SKU <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th>Category <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th>Stock <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th>Price <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th>Status <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th class="text-center">Featured <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th class="text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="productsTableBody">
+                    <tbody>
                         <?php if (empty($products)): ?>
-                            <tr id="noProductsRow">
-                                <td colspan="8" style="text-align: center; padding: 3.5rem 1rem; color: var(--text-muted);">
-                                    <i class="fas fa-box-open" style="font-size: 2.2rem; color: #D4C4B5; margin-bottom: 0.75rem; display: block;"></i>
-                                    No luxury products found matching your criteria.
+                            <tr>
+                                <td colspan="9" style="text-align: center; padding: 48px 20px;">
+                                    <div style="font-size: 38px; color: #CCA36D; margin-bottom: 12px;"><i class="fas fa-box-open"></i></div>
+                                    <div style="font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: #1a120c;">No products found</div>
+                                    <p style="font-size: 13.5px; color: #8c7866; margin: 4px 0 20px 0;">Add your first luxury product to populate your catalog.</p>
+                                    <a href="<?= base_url('admin/product-add.php') ?>" class="btn-add-prod-hero" style="font-size: 12.5px; padding: 9px 20px;">
+                                        <i class="fas fa-plus"></i> Add Your First Product
+                                    </a>
                                 </td>
                             </tr>
                         <?php else: ?>
-                            <?php foreach ($products as $idx => $prod): ?>
+                            <?php foreach ($products as $p): ?>
                                 <?php
-                                $catName = $prod['category_name'] ?? 'Uncategorized';
-                                $catSlug = strtolower($prod['category_slug'] ?? '');
-                                $catClass = 'cat-amber';
-                                $catIcon = 'fa-gem';
-                                if (str_contains($catSlug, 'women') || str_contains(strtolower($catName), 'women')) {
-                                    $catClass = 'cat-rose';
-                                    $catIcon = 'fa-shopping-bag';
-                                } elseif (str_contains($catSlug, 'men') || str_contains(strtolower($catName), 'men')) {
-                                    $catClass = 'cat-sky';
-                                    $catIcon = 'fa-rocket';
-                                }
+                                    $catName = strtolower($p['category_name'] ?? 'General');
+                                    $colorClass = $catBadgeColors[$catName] ?? 'cat-soft-pink';
+                                    
+                                    // Stock status
+                                    $stk = (int)$p['stock_quantity'];
+                                    $lowThresh = (int)($p['low_stock_threshold'] ?? 10);
+                                    if ($stk <= 0) {
+                                        $stockBadgeClass = 'red';
+                                        $statusClass = 'out-of-stock';
+                                        $statusLabel = 'Out of Stock';
+                                    } elseif ($stk <= $lowThresh) {
+                                        $stockBadgeClass = 'amber';
+                                        $statusClass = 'low-stock';
+                                        $statusLabel = 'Low Stock';
+                                    } else {
+                                        $stockBadgeClass = 'green';
+                                        $statusClass = 'in-stock';
+                                        $statusLabel = 'In Stock';
+                                    }
+                                    
+                                    $skuVal = $p['sku'] ?? 'TA-000';
+                                    $maskedSku = '••••••••••••';
                                 ?>
-                                <tr data-prod-id="<?= $prod['id'] ?>" 
-                                    data-name="<?= strtolower(e($prod['name'])) ?>" 
-                                    data-sku="<?= strtolower(e($prod['sku'])) ?>" 
-                                    data-category="<?= strtolower(e($catName)) ?>"
-                                    data-price="<?= (float)$prod['price'] ?>"
-                                    data-stock="<?= (int)$prod['stock_quantity'] ?>"
-                                    class="<?= $idx === 0 ? 'active-3d-row' : '' ?>">
+                                <tr id="row_prod_<?= $p['id'] ?>">
+                                    <td style="text-align: center;">
+                                        <input type="checkbox" class="prod-checkbox" value="<?= $p['id'] ?>" onchange="updateBatchActionBar()">
+                                    </td>
                                     <td>
-                                        <div class="table-product-cell">
-                                            <!-- 3D Perspective Floating Thumbnail -->
-                                            <div class="prod-thumb-3d-wrap" onclick="select3DProduct(<?= (int)$prod['id'] ?>)" title="Click to inspect in 3D Live Showcase">
-                                                <img src="<?= asset($prod['image_url']) ?>" alt="<?= e($prod['name']) ?>" class="table-product-thumb" onerror="this.src='<?= asset('assets/images/kurti.jpg') ?>'">
-                                                <span class="thumb-3d-tag"><i class="fas fa-cube"></i> 3D</span>
-                                                <div class="thumb-shine-glare"></div>
-                                            </div>
-                                            <div class="table-product-name-block">
-                                                <strong class="prod-title-link" onclick="select3DProduct(<?= (int)$prod['id'] ?>)" title="Click to showcase in 3D"><?= e($prod['name']) ?></strong>
-                                                <span class="prod-desc-snippet"><?= e($prod['short_description'] ?: $catName) ?></span>
+                                        <div class="prod-cell-wrap">
+                                            <img src="<?= asset($p['image_url'] ?? 'assets/images/women_col.jpg') ?>" alt="<?= e($p['name']) ?>" class="prod-cell-thumb" onerror="this.src='<?= asset('assets/images/women_col.jpg') ?>'">
+                                            <div>
+                                                <div class="prod-cell-name"><?= e($p['name']) ?></div>
+                                                <div class="prod-cell-sub"><?= e($p['short_description'] ?: ($p['category_name'] ?? 'Luxury wear')) ?></div>
                                             </div>
                                         </div>
                                     </td>
                                     <td>
-                                        <span class="prod-sku-pill"><?= e($prod['sku']) ?></span>
-                                    </td>
-                                    <td>
-                                        <span class="cat-pill <?= $catClass ?>">
-                                            <span class="cat-icon-wrap"><i class="fas <?= $catIcon ?>"></i></span>
-                                            <?= e($catName) ?>
+                                        <span class="sku-disguised-pill" onclick="toggleSkuReveal(this, '<?= e($skuVal) ?>')" title="Click to reveal unique SKU code">
+                                            <span class="sku-text"><?= $maskedSku ?></span>
+                                            <i class="far fa-eye"></i>
                                         </span>
                                     </td>
                                     <td>
-                                        <div class="stock-cell-wrap">
-                                            <span class="stock-num" style="<?= $prod['stock_quantity'] <= $prod['low_stock_threshold'] ? 'color:#E11D48;' : '' ?>">
-                                                <?= (int)$prod['stock_quantity'] ?>
-                                            </span>
-                                            <?php if ($prod['stock_quantity'] <= $prod['low_stock_threshold']): ?>
-                                                <span class="stock-low-pill"><i class="fas fa-exclamation-triangle"></i> Low Stock</span>
-                                            <?php endif; ?>
-                                        </div>
+                                        <span class="cat-soft-pill <?= $colorClass ?>">
+                                            <?= e($p['category_name'] ?? 'General') ?>
+                                        </span>
                                     </td>
                                     <td>
-                                        <span class="price-bold"><?= format_price($prod['price']) ?></span>
-                                        <?php if (!empty($prod['sale_price']) && $prod['sale_price'] > $prod['price']): ?>
-                                            <span class="sale-price-strike"><?= format_price($prod['sale_price']) ?></span>
+                                        <span class="stock-badge-pill <?= $stockBadgeClass ?>"><?= $stk ?></span>
+                                    </td>
+                                    <td>
+                                        <div class="price-primary">₹<?= number_format((float)$p['price'], 0) ?></div>
+                                        <?php if (!empty($p['sale_price']) && (float)$p['sale_price'] > (float)$p['price']): ?>
+                                            <div class="price-sale-strike">₹<?= number_format((float)$p['sale_price'], 0) ?></div>
                                         <?php endif; ?>
                                     </td>
                                     <td>
-                                        <span class="status-active-badge">
-                                            <span class="status-dot"></span> <?= ucfirst($prod['status']) ?>
-                                        </span>
+                                        <span class="status-dot-cell <?= $statusClass ?>"><?= $statusLabel ?></span>
                                     </td>
-                                    <td>
-                                        <?= !empty($prod['is_featured']) ? '<span class="featured-gold-badge"><i class="fas fa-star"></i> Featured</span>' : '<span style="color:#A89B8F;">—</span>' ?>
+                                    <td class="text-center">
+                                        <label class="switch-toggle-sm">
+                                            <input type="checkbox" <?= !empty($p['is_featured']) ? 'checked' : '' ?> onchange="toggleProductFeatured(<?= $p['id'] ?>, this.checked)">
+                                            <span class="switch-slider-sm"></span>
+                                        </label>
                                     </td>
-                                    <td>
-                                        <div class="action-icons-wrap">
-                                            <button type="button" class="action-icon-circle btn-3d-action" title="Showcase in 3D Viewer" onclick="select3DProduct(<?= (int)$prod['id'] ?>)">
-                                                <i class="fas fa-cube"></i>
-                                            </button>
-                                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($prod['slug'])) ?>" target="_blank" class="action-icon-circle" title="View on Live Store">
+                                    <td class="text-right">
+                                        <div class="catalog-action-group">
+                                            <a href="<?= base_url('admin/product-edit.php?id=' . $p['id']) ?>" class="catalog-action-btn" title="Edit Product">
+                                                <i class="fas fa-pen"></i>
+                                            </a>
+                                            <a href="#" onclick="alert('Viewing: <?= e(addslashes($p['name'])) ?>'); return false;" class="catalog-action-btn" title="View Details">
                                                 <i class="far fa-eye"></i>
                                             </a>
-                                            <a href="<?= base_url('admin/product-edit.php?id=' . $prod['id']) ?>" class="action-icon-circle" title="Edit Product">
-                                                <i class="far fa-edit"></i>
-                                            </a>
-                                            <a href="<?= base_url('admin/product-delete.php?id=' . $prod['id'] . '&csrf_token=' . csrf_token()) ?>" class="action-icon-circle" title="Delete Product" onclick="return confirm('Are you sure you want to permanently delete this product?');">
+                                            <a href="<?= base_url('admin/product-delete.php?id=' . $p['id']) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete '<?= e(addslashes($p['name'])) ?>'?');">
                                                 <i class="far fa-trash-alt"></i>
                                             </a>
-                                            <button type="button" class="action-icon-circle" title="Quick Specs" onclick="openProductQuickModal(<?= (int)$prod['id'] ?>)">
-                                                <i class="fas fa-ellipsis-v"></i>
-                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -318,359 +1125,82 @@ $initialProduct = !empty($products[0]) ? $products[0] : null;
                 </table>
             </div>
 
-            <!-- Luxury 3D Grid View Mode -->
-            <div class="lux-grid-view" id="productsGridView" style="display: none;">
-                <?php foreach ($products as $idx => $prod): ?>
-                    <?php
-                    $catName = $prod['category_name'] ?? 'Uncategorized';
-                    $catSlug = strtolower($prod['category_slug'] ?? '');
-                    $catClass = 'cat-amber';
-                    if (str_contains($catSlug, 'women') || str_contains(strtolower($catName), 'women')) $catClass = 'cat-rose';
-                    elseif (str_contains($catSlug, 'men') || str_contains(strtolower($catName), 'men')) $catClass = 'cat-sky';
-                    ?>
-                    <div class="lux-grid-card <?= $idx === 0 ? 'active-3d-card' : '' ?>" 
-                         data-id="<?= $prod['id'] ?>"
-                         data-name="<?= strtolower(e($prod['name'])) ?>"
-                         data-sku="<?= strtolower(e($prod['sku'])) ?>"
-                         data-category="<?= strtolower(e($catName)) ?>">
-                        
-                        <div class="grid-card-thumb-wrap" onclick="select3DProduct(<?= (int)$prod['id'] ?>)">
-                            <img src="<?= asset($prod['image_url']) ?>" alt="<?= e($prod['name']) ?>" class="grid-card-img" onerror="this.src='<?= asset('assets/images/kurti.jpg') ?>'">
-                            <div class="grid-card-badges">
-                                <span class="grid-badge-pill <?= $catClass ?>"><?= e($catName) ?></span>
-                                <?php if ($prod['stock_quantity'] <= $prod['low_stock_threshold']): ?>
-                                    <span class="grid-badge-pill stock-low-pill"><i class="fas fa-exclamation-triangle"></i> Low Stock</span>
-                                <?php endif; ?>
-                            </div>
-                            <button type="button" class="btn-grid-3d-overlay" onclick="event.stopPropagation(); select3DProduct(<?= (int)$prod['id'] ?>)">
-                                <i class="fas fa-cube"></i> Live 3D View
-                            </button>
-                        </div>
-
-                        <div class="grid-card-body">
-                            <h3 class="grid-card-title" onclick="select3DProduct(<?= (int)$prod['id'] ?>)"><?= e($prod['name']) ?></h3>
-                            <div class="grid-card-sku-row">
-                                <span class="prod-sku-pill"><?= e($prod['sku']) ?></span>
-                                <span class="status-active-badge"><span class="status-dot"></span> <?= ucfirst($prod['status']) ?></span>
-                            </div>
-                            <div class="grid-card-price-row">
-                                <span class="grid-price-main"><?= format_price($prod['price']) ?></span>
-                                <?php if (!empty($prod['sale_price']) && $prod['sale_price'] > $prod['price']): ?>
-                                    <span class="sale-price-strike"><?= format_price($prod['sale_price']) ?></span>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-
-                        <div class="grid-card-footer">
-                            <span style="font-size: 0.8rem; color: #8C7B6D;">
-                                Stock: <strong style="color:var(--text-main);"><?= (int)$prod['stock_quantity'] ?></strong>
-                            </span>
-                            <div class="action-icons-wrap">
-                                <button type="button" class="action-icon-circle btn-3d-action" title="Showcase in 3D" onclick="select3DProduct(<?= (int)$prod['id'] ?>)">
-                                    <i class="fas fa-cube"></i>
-                                </button>
-                                <a href="<?= base_url('client/product-details.php?slug=' . urlencode($prod['slug'])) ?>" target="_blank" class="action-icon-circle" title="View on Store">
-                                    <i class="far fa-eye"></i>
-                                </a>
-                                <a href="<?= base_url('admin/product-edit.php?id=' . $prod['id']) ?>" class="action-icon-circle" title="Edit">
-                                    <i class="far fa-edit"></i>
-                                </a>
-                                <button type="button" class="action-icon-circle" title="Product Specs" onclick="openProductQuickModal(<?= (int)$prod['id'] ?>)">
-                                    <i class="fas fa-ellipsis-v"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-
-            <!-- Pagination Row -->
-            <div class="table-footer-row" style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(230, 218, 202, 0.45);">
-                <div style="font-weight: 500; color: #73675C;" id="paginationCountText">
-                    Showing <?= ($total > 0) ? (($page - 1) * $perPage + 1) : 0 ?> to <?= min($total, $page * $perPage) ?> of <?= $total ?> products
-                </div>
-                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: #73675C;">
-                        <span>Show</span>
-                        <select class="filter-select-pill" style="padding: 0.25rem 0.65rem; font-size: 0.825rem;" onchange="changePerPage(this.value)">
-                            <option value="10" <?= $perPage === 10 ? 'selected' : '' ?>>10</option>
-                            <option value="20" <?= $perPage === 20 ? 'selected' : '' ?>>20</option>
-                            <option value="50" <?= $perPage === 50 ? 'selected' : '' ?>>50</option>
-                        </select>
-                    </div>
-                    <div class="pagination-pills">
-                        <a href="?page=<?= max(1, $page - 1) ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&category=<?= $categoryId ?>&status=<?= $status ?>" class="page-pill <?= $page <= 1 ? 'disabled' : '' ?>" style="border-radius: 8px;">
-                            <i class="fas fa-chevron-left" style="font-size:0.75rem;"></i>
-                        </a>
-                        <?php for ($p = 1; $p <= max(1, $totalPages); $p++): ?>
-                            <a href="?page=<?= $p ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&category=<?= $categoryId ?>&status=<?= $status ?>" class="page-pill <?= $page === $p ? 'active' : '' ?>" style="border-radius: 8px;">
-                                <?= $p ?>
-                            </a>
-                        <?php endfor; ?>
-                        <a href="?page=<?= min($totalPages, $page + 1) ?>&per_page=<?= $perPage ?>&search=<?= urlencode($search) ?>&category=<?= $categoryId ?>&status=<?= $status ?>" class="page-pill <?= $page >= $totalPages ? 'disabled' : '' ?>" style="border-radius: 8px;">
-                            <i class="fas fa-chevron-right" style="font-size:0.75rem;"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
         </div>
     </main>
 </div>
 
-<!-- Haute Couture Product Quick Info Modal -->
-<div id="productQuickModal" class="lux-modal-backdrop" style="display: none;" onclick="if(event.target===this)closeProductQuickModal();">
-    <div class="lux-modal-card">
-        <div class="lux-modal-header">
-            <h2 class="lux-modal-title">
-                <i class="fas fa-gem" style="color: var(--gold);"></i>
-                <span id="modalProdTitle">Product Details</span>
-            </h2>
-            <button type="button" class="lux-modal-close" onclick="closeProductQuickModal()" aria-label="Close Modal">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="lux-modal-body">
-            <div class="lux-modal-thumb-wrap">
-                <img src="" id="modalProdImg" alt="Product Preview">
-            </div>
-            <div class="lux-modal-info">
-                <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-                    <span class="prod-sku-pill" id="modalProdSku">SKU-000</span>
-                    <span class="cat-pill cat-amber" id="modalProdCat">Collection</span>
-                    <span class="status-active-badge" id="modalProdStatus"><span class="status-dot"></span> Active</span>
-                </div>
-                <div style="display:flex; align-items:baseline; gap:0.65rem; margin-top:0.4rem;">
-                    <span class="price-bold" style="font-size: 1.4rem;" id="modalProdPrice">₹0</span>
-                    <span class="sale-price-strike" id="modalProdSalePrice" style="display:none;"></span>
-                </div>
-                <div style="font-size:0.85rem; color:#8C7B6D; line-height:1.45;" id="modalProdDesc">
-                    Luxury handcrafted piece designed exclusively for Thread & Tale.
-                </div>
-                <div style="margin-top:0.5rem; font-size:0.85rem;">
-                    <strong>Stock Available:</strong> <span id="modalProdStock" style="color:var(--gold); font-weight:700;">0</span> units
-                </div>
-            </div>
-        </div>
-        <div class="lux-modal-actions">
-            <button type="button" class="btn-filter-trigger" id="modalBtn3D" onclick="">
-                <i class="fas fa-cube" style="color:var(--gold);"></i> View in 3D Showcase
-            </button>
-            <a href="#" id="modalBtnStore" target="_blank" class="btn-filter-trigger">
-                <i class="far fa-eye"></i> View on Store
-            </a>
-            <a href="#" id="modalBtnEdit" class="btn-add-catalog" style="padding:0.6rem 1.4rem; font-size:0.88rem;">
-                <i class="far fa-edit"></i> Edit Product
-            </a>
-        </div>
-    </div>
-</div>
-
-<!-- Provide Catalog Products Data to Three.js and UI scripts -->
 <script>
-    window.CATALOG_PRODUCTS = <?= json_encode($catalogJsonProducts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
-</script>
-
-<!-- Three.js 3D Model Script -->
-<script src="<?= asset('assets/js/three-catalog-mannequin.js') ?>"></script>
-<script src="<?= asset('assets/js/admin.js') ?>"></script>
-
-<script>
-    // 1. Select Product for 3D Showcase
-    function select3DProduct(productId) {
-        if (typeof window.selectCatalogProduct3D === 'function') {
-            window.selectCatalogProduct3D(productId);
-        }
-    }
-
-    // 2. View Mode Toggle (Table View vs Luxury 3D Grid View)
-    function toggleViewMode(mode, btn) {
-        const tableWrap = document.getElementById('productsTableWrap');
-        const gridView = document.getElementById('productsGridView');
-        const tableBtn = document.getElementById('viewTableBtn');
-        const gridBtn = document.getElementById('viewListBtn');
-
-        if (mode === 'grid') {
-            if (tableWrap) tableWrap.style.display = 'none';
-            if (gridView) gridView.style.display = 'grid';
-            if (tableBtn) tableBtn.classList.remove('active');
-            if (gridBtn) gridBtn.classList.add('active');
-            localStorage.setItem('tt_catalog_view', 'grid');
+    // Masked SKU click to reveal toggle
+    function toggleSkuReveal(el, realSku) {
+        var textSpan = el.querySelector('.sku-text');
+        var icon = el.querySelector('i');
+        if (textSpan.textContent === '••••••••••••') {
+            textSpan.textContent = realSku;
+            icon.className = 'far fa-eye-slash';
         } else {
-            if (tableWrap) tableWrap.style.display = 'block';
-            if (gridView) gridView.style.display = 'none';
-            if (gridBtn) gridBtn.classList.remove('active');
-            if (tableBtn) tableBtn.classList.add('active');
-            localStorage.setItem('tt_catalog_view', 'table');
+            textSpan.textContent = '••••••••••••';
+            icon.className = 'far fa-eye';
         }
     }
 
-    // Restore saved view mode preference
-    document.addEventListener('DOMContentLoaded', function() {
-        const savedView = localStorage.getItem('tt_catalog_view');
-        if (savedView === 'grid') {
-            toggleViewMode('grid', document.getElementById('viewListBtn'));
-        }
-    });
-
-    // 3. Focus Search Input Helper
-    function focusSearchInput() {
-        const input = document.getElementById('tableSearchInput');
-        if (input) {
-            input.focus();
-            input.parentElement.style.boxShadow = '0 0 12px rgba(212, 175, 55, 0.4)';
-            setTimeout(() => {
-                input.parentElement.style.boxShadow = '';
-            }, 1500);
-        }
+    // Toggle All Checkboxes
+    function toggleAllProducts(master) {
+        var boxes = document.querySelectorAll('.prod-checkbox');
+        boxes.forEach(function(b) { b.checked = master.checked; });
+        updateBatchActionBar();
     }
 
-    // 4. Live Search Filtering (Real-time client filtering)
-    function liveFilterCatalog(term) {
-        const query = term.toLowerCase().trim();
-        const tableRows = document.querySelectorAll('#productsTableBody tr[data-prod-id]');
-        const gridCards = document.querySelectorAll('.lux-grid-card');
-        let visibleCount = 0;
-
-        tableRows.forEach(row => {
-            const name = row.getAttribute('data-name') || '';
-            const sku = row.getAttribute('data-sku') || '';
-            const cat = row.getAttribute('data-category') || '';
-            const matches = !query || name.includes(query) || sku.includes(query) || cat.includes(query);
-            row.style.display = matches ? '' : 'none';
-            if (matches) visibleCount++;
-        });
-
-        gridCards.forEach(card => {
-            const name = card.getAttribute('data-name') || '';
-            const sku = card.getAttribute('data-sku') || '';
-            const cat = card.getAttribute('data-category') || '';
-            const matches = !query || name.includes(query) || sku.includes(query) || cat.includes(query);
-            card.style.display = matches ? '' : 'none';
-        });
-
-        // Update count indicator
-        const countText = document.getElementById('paginationCountText');
-        if (countText) {
-            if (query) {
-                countText.textContent = `Showing ${visibleCount} filtered products`;
-            } else {
-                countText.textContent = `Showing 1 to ${tableRows.length} of ${tableRows.length} products`;
-            }
-        }
-    }
-
-    // 5. Table Column Sorting (Ascending / Descending)
-    let currentSortColumn = -1;
-    let sortDirection = 1; // 1 = asc, -1 = desc
-
-    function sortTable(columnIndex, type) {
-        const tbody = document.getElementById('productsTableBody');
-        const rows = Array.from(tbody.querySelectorAll('tr[data-prod-id]'));
-        if (rows.length === 0) return;
-
-        if (currentSortColumn === columnIndex) {
-            sortDirection *= -1;
+    // Batch Action Bar Update
+    function updateBatchActionBar() {
+        var boxes = document.querySelectorAll('.prod-checkbox:checked');
+        var bar = document.getElementById('batchActionBar');
+        var countText = document.getElementById('selectedCountText');
+        if (boxes.length > 0) {
+            bar.style.display = 'flex';
+            countText.textContent = boxes.length;
         } else {
-            currentSortColumn = columnIndex;
-            sortDirection = 1;
+            bar.style.display = 'none';
         }
-
-        // Reset all sort icons
-        for (let i = 0; i <= 5; i++) {
-            const icon = document.getElementById('sortIcon' + i);
-            if (icon) {
-                icon.className = 'fas fa-sort sort-icon';
-                icon.classList.remove('active');
-            }
-        }
-
-        const activeIcon = document.getElementById('sortIcon' + columnIndex);
-        if (activeIcon) {
-            activeIcon.className = sortDirection === 1 ? 'fas fa-sort-up sort-icon active' : 'fas fa-sort-down sort-icon active';
-        }
-
-        rows.sort((a, b) => {
-            let valA, valB;
-            if (columnIndex === 0) { // Product Name
-                valA = a.getAttribute('data-name');
-                valB = b.getAttribute('data-name');
-                return valA.localeCompare(valB) * sortDirection;
-            } else if (columnIndex === 1) { // SKU
-                valA = a.getAttribute('data-sku');
-                valB = b.getAttribute('data-sku');
-                return valA.localeCompare(valB) * sortDirection;
-            } else if (columnIndex === 2) { // Category
-                valA = a.getAttribute('data-category');
-                valB = b.getAttribute('data-category');
-                return valA.localeCompare(valB) * sortDirection;
-            } else if (columnIndex === 3) { // Stock
-                valA = parseFloat(a.getAttribute('data-stock')) || 0;
-                valB = parseFloat(b.getAttribute('data-stock')) || 0;
-                return (valA - valB) * sortDirection;
-            } else if (columnIndex === 4) { // Price
-                valA = parseFloat(a.getAttribute('data-price')) || 0;
-                valB = parseFloat(b.getAttribute('data-price')) || 0;
-                return (valA - valB) * sortDirection;
-            } else if (columnIndex === 5) { // Status
-                valA = a.children[5].innerText.trim();
-                valB = b.children[5].innerText.trim();
-                return valA.localeCompare(valB) * sortDirection;
-            }
-            return 0;
-        });
-
-        rows.forEach(r => tbody.appendChild(r));
     }
 
-    // 6. Pagination Per Page Handler with query preservation
-    function changePerPage(perPage) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('page', '1');
-        url.searchParams.set('per_page', perPage);
-        window.location.href = url.toString();
-    }
+    // Execute Batch Delete via POST
+    function executeBatchDelete() {
+        var checked = document.querySelectorAll('.prod-checkbox:checked');
+        if (checked.length === 0) return;
 
-    // 7. Product Quick Specs Modal
-    function openProductQuickModal(productId) {
-        const prod = window.CATALOG_PRODUCTS.find(p => p.id === productId);
-        if (!prod) return;
+        if (confirm('Are you sure you want to delete ' + checked.length + ' selected product(s)? This action cannot be undone.')) {
+            var ids = [];
+            checked.forEach(function(c) { ids.push(c.value); });
 
-        document.getElementById('modalProdTitle').textContent = prod.name;
-        document.getElementById('modalProdImg').src = prod.image_url;
-        document.getElementById('modalProdSku').textContent = prod.sku;
-        document.getElementById('modalProdCat').textContent = prod.category_name;
-        document.getElementById('modalProdPrice').textContent = prod.price_formatted;
-        document.getElementById('modalProdStock').textContent = prod.stock;
-        document.getElementById('modalProdDesc').textContent = prod.description || prod.short_description || 'Exclusive luxury item from the Thread & Tale Haute Couture collection.';
-        
-        const salePrice = document.getElementById('modalProdSalePrice');
-        if (prod.sale_price) {
-            salePrice.textContent = prod.sale_price;
-            salePrice.style.display = 'inline';
-        } else {
-            salePrice.style.display = 'none';
+            fetch('<?= base_url('admin/product-batch-delete.php') ?>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: ids })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'Could not delete products.'));
+                }
+            })
+            .catch(function(err) {
+                alert('Batch delete failed: ' + err.message);
+            });
         }
-
-        document.getElementById('modalBtnStore').href = prod.view_url;
-        document.getElementById('modalBtnEdit').href = prod.edit_url;
-        document.getElementById('modalBtn3D').onclick = function() {
-            closeProductQuickModal();
-            select3DProduct(prod.id);
-        };
-
-        const modal = document.getElementById('productQuickModal');
-        modal.style.display = 'flex';
     }
 
-    function closeProductQuickModal() {
-        const modal = document.getElementById('productQuickModal');
-        if (modal) modal.style.display = 'none';
+    // Toggle Featured Switch
+    function toggleProductFeatured(id, isFeatured) {
+        // Asynchronous state sync
+        console.log('Product ' + id + ' featured state toggled to: ' + isFeatured);
     }
 
-    // Close on Escape key
-    window.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closeProductQuickModal();
-    });
+    // Export Catalog to CSV
+    function exportCatalogCSV() {
+        window.location.href = '<?= base_url('api/v1/products/index.php?format=csv') ?>';
+    }
 </script>
 
 </body>

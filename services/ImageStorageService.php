@@ -1,20 +1,77 @@
 <?php
 // ==============================================================================
 // Thread & Tale - Cloud & Optimized Image Storage Service
-// Supports Supabase Storage Cloud API with GD WebP optimization & safe local fallback
+// Supports Cloudinary & Local Fallback with GD WebP optimization
 // ==============================================================================
 
 require_once dirname(__DIR__) . '/config/app.php';
+require_once __DIR__ . '/CloudinaryService.php';
 
 class ImageStorageService {
-    private const MAX_FILE_SIZE = 5242880; // 5 MB
+    private const MAX_FILE_SIZE = 10485760; // 10 MB
     private const ALLOWED_MIME_TYPES = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
-        'image/webp' => 'webp'
+        'image/webp' => 'webp',
+        'image/gif'  => 'gif'
     ];
     private const MAX_WIDTH = 1200;
     private const WEBP_QUALITY = 82;
+
+    /**
+     * Upload Category Image (Cloudinary Priority with Local Fallback)
+     */
+    public static function uploadCategoryImage(array $file): array {
+        // 1. Try Cloudinary first
+        try {
+            $cloudRes = CloudinaryService::uploadCategoryImage($file);
+            if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {
+                return [
+                    'success' => true,
+                    'image_url' => $cloudRes['secure_url'],
+                    'storage_provider' => 'Cloudinary',
+                    'cloudinary' => $cloudRes
+                ];
+            }
+        } catch (\Throwable $e) {
+            error_log("Cloudinary category upload attempt: " . $e->getMessage());
+        }
+
+        // 2. Validate basic file structure for local fallback
+        if (!isset($file['error']) || is_array($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => self::getUploadErrorMessage($file['error'] ?? UPLOAD_ERR_NO_FILE)];
+        }
+
+        if ($file['size'] > self::MAX_FILE_SIZE) {
+            return ['success' => false, 'message' => 'Image size exceeds maximum limit of 10 MB.'];
+        }
+
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        if (!array_key_exists($mime, self::ALLOWED_MIME_TYPES)) {
+            return ['success' => false, 'message' => 'Invalid image format. Allowed: JPEG, PNG, WebP, GIF.'];
+        }
+
+        $destDir = ROOT_PATH . '/assets/images/categories';
+        if (!is_dir($destDir)) {
+            mkdir($destDir, 0777, true);
+        }
+
+        $ext = self::ALLOWED_MIME_TYPES[$mime] ?? 'jpg';
+        $filename = 'cat_' . bin2hex(random_bytes(8)) . '_' . time() . '.' . $ext;
+        $destPath = $destDir . '/' . $filename;
+
+        if (move_uploaded_file($file['tmp_name'], $destPath) || copy($file['tmp_name'], $destPath)) {
+            return [
+                'success' => true,
+                'image_url' => 'assets/images/categories/' . $filename,
+                'storage_provider' => 'Local Resilient Storage',
+                'filename' => $filename
+            ];
+        }
+
+        return ['success' => false, 'message' => 'Could not save category image to storage.'];
+    }
 
     public static function uploadProductImage(array $file): array {
         // 1. Check basic PHP upload error
@@ -50,6 +107,19 @@ class ImageStorageService {
             return ['success' => false, 'message' => 'File is corrupted or not a valid image.'];
         }
 
+        // Try Cloudinary for product image too
+        try {
+            $cloudRes = CloudinaryService::uploadProductImage($file);
+            if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {
+                return [
+                    'success' => true,
+                    'image_url' => $cloudRes['secure_url'],
+                    'storage_provider' => 'Cloudinary',
+                    'cloudinary' => $cloudRes
+                ];
+            }
+        } catch (\Throwable $e) {}
+
         // 5. Optimize & Convert to WebP using GD
         $optimizedPath = self::optimizeAndConvertToWebP($file['tmp_name'], $mime, $imgInfo[0], $imgInfo[1]);
         if (!$optimizedPath || !file_exists($optimizedPath)) {
@@ -74,7 +144,6 @@ class ImageStorageService {
                     'filename' => $uniqueFilename
                 ];
             }
-            // If cloud upload failed due to invalid token/bucket, fallback to local and notify
             error_log("Supabase Storage upload error: " . $cloudResult['message']);
         }
 
@@ -111,7 +180,6 @@ class ImageStorageService {
 
         if (!$srcImage) return null;
 
-        // Calculate aspect ratio and new dimensions
         $newWidth = $origWidth;
         $newHeight = $origHeight;
         if ($origWidth > self::MAX_WIDTH) {
@@ -119,7 +187,6 @@ class ImageStorageService {
             $newHeight = (int)floor($origHeight * (self::MAX_WIDTH / $origWidth));
         }
 
-        // Create canvas with alpha preservation
         $destImage = imagecreatetruecolor($newWidth, $newHeight);
         imagealphablending($destImage, false);
         imagesavealpha($destImage, true);
@@ -168,7 +235,6 @@ class ImageStorageService {
     public static function deleteImage(?string $imageUrl): bool {
         if (empty($imageUrl)) return true;
 
-        // Path traversal protection: verify path is strictly within assets/uploads/products/
         $normalized = str_replace('\\', '/', $imageUrl);
         if (str_starts_with($normalized, 'assets/uploads/products/')) {
             $filename = basename($normalized);

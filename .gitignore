@@ -1,9 +1,44 @@
-# Thread & Tale - Git Ignore Rules
+# Thread & Tale - Enterprise Git Ignore Rules
+
+# Environment & Sensitive Credentials
 .env
 .env.local
+.env.*.local
+
+# Databases & Backups
+*.sqlite
+*.sqlite-journal
+*.sqlite3
+*.db
+*.bak
+database/local_store.sqlite
+
+# Logs & Temporary Files
 logs/
 *.log
 assets/uploads/tmp/
 .system_generated/
-.DS_Store
 Thumbs.db
+.DS_Store
+
+# Node Dependencies & Scratch Scripts
+node_modules/
+package-lock.json
+build_*.js
+builder*.js
+inspect_replace.js
+generate_product_add.js
+inject_ai_summary.js
+input.b64
+tool.js
+update_*.js
+update_*.php
+clean_dummy_cats.php
+write_file_builder.js
+test_*.js
+test_*.php
+admin/*-full.php
+admin/*.bak
+
+# Storage Reports (Archive locally, keep folder)
+storage/reports/*.pdf

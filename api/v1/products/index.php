@@ -2,15 +2,17 @@
 // ==============================================================================
 // Thread & Tale - Products REST API Endpoint
 // Supports:
-// - GET  /api/v1/products/index.php  (List products with filters & pagination)
-// - POST /api/v1/products/index.php (Single or Bulk Multi-Product Creation)
-// - OPTIONS /api/v1/products/index.php (CORS Preflight)
+// - GET    /api/v1/products/index.php        (List products with filters & pagination)
+// - GET    /api/v1/products/index.php?id={id}(Retrieve single product)
+// - POST   /api/v1/products/index.php        (Single or Bulk Multi-Product Creation)
+// - PUT    /api/v1/products/index.php?id={id}(Update product)
+// - OPTIONS/api/v1/products/index.php        (CORS Preflight)
 // ==============================================================================
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-API-Key');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -20,11 +22,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once dirname(__DIR__, 3) . '/config/app.php';
 require_once dirname(__DIR__, 3) . '/services/ProductService.php';
 require_once dirname(__DIR__, 3) . '/services/ImageStorageService.php';
+require_once dirname(__DIR__, 3) . '/services/SkuService.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
+    // -------------------------------------------------------------------------
+    // GET: Single product or paginated list
+    // -------------------------------------------------------------------------
     if ($method === 'GET') {
+        // Single Product by ID
+        if (!empty($_GET['id'])) {
+            $id = (int)$_GET['id'];
+            $product = ProductService::getProductById($id);
+            if (!$product) {
+                http_response_code(404);
+                echo json_encode(['success' => false, 'error' => "Product with ID {$id} not found."]);
+                exit;
+            }
+            http_response_code(200);
+            echo json_encode([
+                'success' => true,
+                'data' => $product
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+
+        // List with filters & pagination
         $search = trim($_GET['search'] ?? '');
         $categoryId = !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null;
         $status = $_GET['status'] ?? 'all';
@@ -51,13 +75,59 @@ try {
         exit;
     }
 
+    // -------------------------------------------------------------------------
+    // PUT: Update an existing product
+    // -------------------------------------------------------------------------
+    if ($method === 'PUT') {
+        $rawInput = file_get_contents('php://input');
+        $data = json_decode($rawInput, true) ?? [];
+        $id = (int)($_GET['id'] ?? $data['id'] ?? 0);
+
+        if ($id <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Product ID is required for update.']);
+            exit;
+        }
+
+        $existing = ProductService::getProductById($id);
+        if (!$existing) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => "Product with ID {$id} not found."]);
+            exit;
+        }
+
+        // Validate SKU if changed
+        if (!empty($data['sku']) && $data['sku'] !== $existing['sku']) {
+            if (SkuService::skuExists($data['sku'], $id)) {
+                http_response_code(422);
+                echo json_encode(['success' => false, 'error' => "SKU \"{$data['sku']}\" is already in use by another product."]);
+                exit;
+            }
+        }
+
+        // Merge update
+        $updatePayload = array_merge($existing, $data);
+        ProductService::updateProduct($id, $updatePayload);
+        $updatedProduct = ProductService::getProductById($id);
+
+        http_response_code(200);
+        echo json_encode([
+            'success' => true,
+            'message' => 'Product successfully updated.',
+            'data' => $updatedProduct
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    // -------------------------------------------------------------------------
+    // POST: Create single or multiple products
+    // -------------------------------------------------------------------------
     if ($method === 'POST') {
-        // Parse JSON or Multipart/Urlencoded input
         $contentType = $_SERVER['CONTENT-TYPE'] ?? '';
         $rawInput = file_get_contents('php://input');
         $data = null;
 
-        if (str_contains($contentType, 'application/json') || (!empty($rawInput) && $rawInput[0] === '{' || !empty($rawInput) && $rawInput[0] === '[')) {
+        if (str_contains($contentType, 'application/json') || (!empty($rawInput) && ($rawInput[0] === '{' || $rawInput[0] === '['))) {
             $data = json_decode($rawInput, true);
         } else {
             $data = $_POST;
@@ -72,7 +142,7 @@ try {
             exit;
         }
 
-        // Determine if input is a single product or multiple products
+        // Single or array of products
         $productsToInsert = [];
         if (isset($data['products']) && is_array($data['products'])) {
             $productsToInsert = $data['products'];
@@ -84,17 +154,14 @@ try {
 
         if (empty($productsToInsert)) {
             http_response_code(400);
-            echo json_encode([
-                'success' => false,
-                'error' => 'No products found to process.'
-            ]);
+            echo json_encode(['success' => false, 'error' => 'No products found to process.']);
             exit;
         }
 
         $createdProducts = [];
         $errors = [];
 
-        // Fetch categories lookup for name-to-id resolution
+        // Categories map for name-to-id resolution
         $categoriesList = ProductService::getCategories(false);
         $categoryMap = [];
         foreach ($categoriesList as $cat) {
@@ -102,7 +169,6 @@ try {
             $categoryMap[strtolower(trim($cat['slug']))] = (int)$cat['id'];
         }
 
-        // Default luxury images list for automatic fallback
         $defaultImages = [
             'assets/images/kurti.jpg',
             'assets/images/shirt.jpg',
@@ -123,10 +189,6 @@ try {
                 continue;
             }
 
-            if (empty($sku)) {
-                $sku = 'TT-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 3)) . '-' . rand(100, 999);
-            }
-
             if ($price <= 0) {
                 $errors[] = "Item #{$rowNum} (\"{$name}\"): Valid price greater than 0 is required.";
                 continue;
@@ -141,11 +203,40 @@ try {
                 }
             }
 
-            // Resolve Image
-            $imageUrl = trim($item['image_url'] ?? '');
+            // Automatic 12-Digit SKU generation if empty or requested
+            if (empty($sku)) {
+                if ($categoryId) {
+                    try {
+                        $sku = SkuService::generateSku($categoryId);
+                    } catch (Throwable $e) {
+                        $sku = 'TT-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 3)) . '-' . rand(100, 999);
+                    }
+                } else {
+                    $sku = 'TT-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 3)) . '-' . rand(100, 999);
+                }
+            } else {
+                // If 12-digit numeric SKU, validate category prefix
+                if (ctype_digit($sku) && strlen($sku) === 12 && $categoryId) {
+                    if (!SkuService::validateSku($sku, $categoryId)) {
+                        $errors[] = "Item #{$rowNum} (\"{$name}\"): SKU \"{$sku}\" does not match category ID {$categoryId}.";
+                        continue;
+                    }
+                }
+                // Check uniqueness
+                if (SkuService::skuExists($sku)) {
+                    $errors[] = "Item #{$rowNum} (\"{$name}\"): SKU \"{$sku}\" already exists.";
+                    continue;
+                }
+            }
+
+            // Image resolution
+            $imageUrl = trim($item['cloudinary_secure_url'] ?? $item['image_url'] ?? '');
             if (empty($imageUrl)) {
                 $imageUrl = $defaultImages[$index % count($defaultImages)];
             }
+            $cloudinaryPublicId = $item['cloudinary_public_id'] ?? null;
+            $galleryImages = $item['gallery_images'] ?? [];
+            $variants = $item['variants'] ?? [];
 
             $salePrice = !empty($item['sale_price']) ? (float)$item['sale_price'] : null;
             $stockQuantity = isset($item['stock_quantity']) ? (int)$item['stock_quantity'] : 15;
@@ -167,6 +258,10 @@ try {
                     'status' => $status,
                     'is_featured' => $isFeatured,
                     'image_url' => $imageUrl,
+                    'cloudinary_secure_url' => ($imageUrl !== $defaultImages[$index % count($defaultImages)]) ? $imageUrl : null,
+                    'cloudinary_public_id' => $cloudinaryPublicId,
+                    'gallery_images' => $galleryImages,
+                    'variants' => $variants,
                     'short_description' => $shortDescription,
                     'description' => $description
                 ]);
@@ -181,10 +276,11 @@ try {
                     'stock_quantity' => $stockQuantity,
                     'status' => $status,
                     'is_featured' => $isFeatured,
-                    'image_url' => $imageUrl
+                    'image_url' => $imageUrl,
+                    'cloudinary_public_id' => $cloudinaryPublicId
                 ];
-            } catch (\Throwable $e) {
-                $errors[] = "Item #{$rowNum} (\"{$name}\"): Database error - " . $e->getMessage();
+            } catch (Throwable $e) {
+                $errors[] = "Item #{$rowNum} (\"{$name}\"): Error - " . $e->getMessage();
             }
         }
 
@@ -198,7 +294,7 @@ try {
                 'errors' => $errors
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         } else {
-            http_response_code(422); // Unprocessable Entity
+            http_response_code(422); // Unprocessable
             echo json_encode([
                 'success' => false,
                 'error' => 'Failed to create products.',
@@ -210,7 +306,7 @@ try {
 
     http_response_code(405);
     echo json_encode(['success' => false, 'error' => 'Method Not Allowed']);
-} catch (\Throwable $e) {
+} catch (Throwable $e) {
     http_response_code(500);
     echo json_encode([
         'success' => false,

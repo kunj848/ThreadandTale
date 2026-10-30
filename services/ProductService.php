@@ -1,36 +1,39 @@
 <?php
 // ==============================================================================
-// Thread & Tale - Product & Catalog Management Service
-// Persistent Supabase PostgreSQL operations with prepared queries
+// Thread & Tale - Enterprise Catalog & Inventory Management Service
+// Primary Database: MongoDB Atlas (threadandteals)
+// Secondary Resilience: PostgreSQL / SQLite
 // ==============================================================================
 
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
+require_once dirname(__DIR__) . '/services/SkuService.php';
 
 class ProductService {
+
+    // -------------------------------------------------------------------------
+    // 1. Get Paginated Product List with dynamic filters (MongoDB Atlas Primary)
+    // -------------------------------------------------------------------------
     public static function getProducts(array $filters = [], int $page = 1, int $perPage = 12): array {
+        $mongo = MongoDBService::getInstance();
+
+        if ($mongo->isConnected()) {
+            return self::getProductsFromMongo($mongo, $filters, $page, $perPage);
+        }
+
+        // Fallback to SQL Database
         $db = Database::getInstance();
         $conditions = [];
         $params = [];
 
-        // Filter by Status (Defaults to active for public client requests)
-        if (isset($filters['status']) && $filters['status'] !== 'all') {
+        if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
             $conditions[] = "p.status = :status";
             $params['status'] = $filters['status'];
         }
-
-        // Filter by Category
         if (!empty($filters['category_id'])) {
             $conditions[] = "p.category_id = :category_id";
             $params['category_id'] = (int)$filters['category_id'];
         }
-
-        // Filter by Category Slug
-        if (!empty($filters['category_slug'])) {
-            $conditions[] = "c.slug = :category_slug";
-            $params['category_slug'] = $filters['category_slug'];
-        }
-
-        // Filter by Search Keyword
         if (!empty($filters['search'])) {
             $conditions[] = "(p.name LIKE :search OR p.sku LIKE :search_sku OR p.description LIKE :search_desc)";
             $searchTerm = '%' . trim($filters['search']) . '%';
@@ -39,178 +42,648 @@ class ProductService {
             $params['search_desc'] = $searchTerm;
         }
 
-        // Filter by Featured
-        if (isset($filters['is_featured']) && $filters['is_featured'] !== '') {
-            $conditions[] = "p.is_featured = :is_featured";
-            $params['is_featured'] = (int)$filters['is_featured'];
-        }
-
-        // Filter by Price Range
-        if (!empty($filters['min_price'])) {
-            $conditions[] = "p.price >= :min_price";
-            $params['min_price'] = (float)$filters['min_price'];
-        }
-        if (!empty($filters['max_price'])) {
-            $conditions[] = "p.price <= :max_price";
-            $params['max_price'] = (float)$filters['max_price'];
-        }
-
         $whereClause = count($conditions) > 0 ? "WHERE " . implode(" AND ", $conditions) : "";
-
-        // Total count
-        $countSql = "SELECT COUNT(*) as total FROM products p LEFT JOIN categories c ON p.category_id = c.id {$whereClause}";
+        $countSql = "SELECT COUNT(*) as total FROM products p {$whereClause}";
         $totalRow = $db->fetchOne($countSql, $params);
         $total = (int)($totalRow['total'] ?? 0);
 
-        // Sorting
-        $sort = $filters['sort'] ?? 'newest';
-        $orderBy = match($sort) {
-            'price_low' => 'p.price ASC',
-            'price_high' => 'p.price DESC',
-            'popular' => 'p.review_count DESC, p.rating DESC',
-            'name_asc' => 'p.name ASC',
-            default => 'p.created_at DESC'
-        };
-
-        // Pagination
         $offset = max(0, ($page - 1) * $perPage);
-        $limitClause = "LIMIT {$perPage} OFFSET {$offset}";
-
-        $sql = "SELECT p.*, c.name as category_name, c.slug as category_slug 
-                FROM products p 
-                LEFT JOIN categories c ON p.category_id = c.id 
-                {$whereClause} 
-                ORDER BY {$orderBy} 
-                {$limitClause}";
+        $sql = "SELECT p.*, c.name as category_name, c.slug as category_slug
+                FROM products p
+                LEFT JOIN categories c ON p.category_id = c.id
+                {$whereClause}
+                ORDER BY p.created_at DESC
+                LIMIT {$perPage} OFFSET {$offset}";
 
         $products = $db->fetchAll($sql, $params);
-        $totalPages = ceil($total / max(1, $perPage));
+        $totalPages = ceil(max(1, $total) / max(1, $perPage));
 
         return [
-            'products' => $products,
-            'total' => $total,
+            'products'     => $products,
+            'total'        => $total,
             'current_page' => $page,
-            'total_pages' => (int)$totalPages,
-            'per_page' => $perPage
+            'total_pages'  => (int)$totalPages,
+            'per_page'     => $perPage
         ];
     }
 
-    public static function getProductById(int $id): ?array {
-        $db = Database::getInstance();
-        $sql = "SELECT p.*, c.name as category_name, c.slug as category_slug 
-                FROM products p 
-                LEFT JOIN categories c ON p.category_id = c.id 
-                WHERE p.id = :id";
-        return $db->fetchOne($sql, ['id' => $id]);
-    }
+    private static function getProductsFromMongo(MongoDBService $mongo, array $filters, int $page, int $perPage): array {
+        $queryFilter = [];
 
-    public static function getProductBySlug(string $slug): ?array {
-        $db = Database::getInstance();
-        $sql = "SELECT p.*, c.name as category_name, c.slug as category_slug 
-                FROM products p 
-                LEFT JOIN categories c ON p.category_id = c.id 
-                WHERE p.slug = :slug";
-        return $db->fetchOne($sql, ['slug' => $slug]);
-    }
-
-    public static function createProduct(array $data): int {
-        $db = Database::getInstance();
-        return $db->insert('products', [
-            'category_id' => !empty($data['category_id']) ? (int)$data['category_id'] : null,
-            'name' => trim($data['name']),
-            'slug' => slugify($data['slug'] ?? $data['name']),
-            'sku' => strtoupper(trim($data['sku'])),
-            'description' => $data['description'] ?? '',
-            'short_description' => $data['short_description'] ?? '',
-            'price' => (float)$data['price'],
-            'sale_price' => !empty($data['sale_price']) ? (float)$data['sale_price'] : null,
-            'stock_quantity' => (int)($data['stock_quantity'] ?? 0),
-            'low_stock_threshold' => (int)($data['low_stock_threshold'] ?? 10),
-            'status' => $data['status'] ?? 'active',
-            'image_url' => $data['image_url'] ?? 'assets/images/logo.jpg',
-            'is_featured' => !empty($data['is_featured']) ? 1 : 0,
-            'rating' => 5.0,
-            'review_count' => 0
-        ]);
-    }
-
-    public static function updateProduct(int $id, array $data): int {
-        $db = Database::getInstance();
-        $updateFields = [
-            'name' => trim($data['name']),
-            'slug' => slugify($data['slug'] ?? $data['name']),
-            'sku' => strtoupper(trim($data['sku'])),
-            'category_id' => !empty($data['category_id']) ? (int)$data['category_id'] : null,
-            'description' => $data['description'] ?? '',
-            'short_description' => $data['short_description'] ?? '',
-            'price' => (float)$data['price'],
-            'sale_price' => !empty($data['sale_price']) ? (float)$data['sale_price'] : null,
-            'stock_quantity' => (int)($data['stock_quantity'] ?? 0),
-            'low_stock_threshold' => (int)($data['low_stock_threshold'] ?? 10),
-            'status' => $data['status'] ?? 'active',
-            'is_featured' => !empty($data['is_featured']) ? 1 : 0,
-            'updated_at' => date('Y-m-d H:i:s')
-        ];
-
-        if (!empty($data['image_url'])) {
-            $updateFields['image_url'] = $data['image_url'];
+        if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
+            $queryFilter['status'] = $filters['status'];
+        }
+        if (!empty($filters['category_id'])) {
+            $queryFilter['category_id'] = (int)$filters['category_id'];
+        }
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+            $queryFilter['$or'] = [
+                ['name' => new MongoDB\BSON\Regex($search, 'i')],
+                ['sku'  => new MongoDB\BSON\Regex($search, 'i')],
+                ['description' => new MongoDB\BSON\Regex($search, 'i')]
+            ];
         }
 
-        return $db->update('products', $updateFields, 'id = :id', ['id' => $id]);
+        // Fetch all categories for lookup
+        $allCategories = $mongo->find('categories');
+        $catMap = [];
+        foreach ($allCategories as $c) {
+            $cid = $c['id'] ?? (string)($c['_id']['$oid'] ?? '');
+            $catMap[$cid] = $c['name'] ?? 'Couture';
+            if (isset($c['_id']['$oid'])) {
+                $catMap[$c['_id']['$oid']] = $c['name'] ?? 'Couture';
+            }
+        }
+
+        $total = $mongo->count('products', $queryFilter);
+        $offset = max(0, ($page - 1) * $perPage);
+
+        $options = [
+            'sort'  => ['created_at' => -1],
+            'skip'  => $offset,
+            'limit' => $perPage
+        ];
+
+        $rawProducts = $mongo->find('products', $queryFilter, $options);
+        $products = [];
+
+        foreach ($rawProducts as $doc) {
+            $idStr = $doc['_id']['$oid'] ?? (string)($doc['sqlite_id'] ?? rand(1000, 9999));
+            $catId = $doc['category_id'] ?? null;
+            $catName = $catMap[$catId] ?? ($catMap[$idStr] ?? 'Luxury Couture');
+
+            $stock = (int)($doc['stock_quantity'] ?? 0);
+            $thresh = (int)($doc['low_stock_threshold'] ?? 10);
+            $stockStatus = $stock <= 0 ? 'out_of_stock' : ($stock <= $thresh ? 'low_stock' : 'in_stock');
+
+            $products[] = [
+                'id'                  => $doc['sqlite_id'] ?? $idStr,
+                'mongo_id'            => $idStr,
+                'name'                => $doc['name'] ?? 'Product',
+                'slug'                => $doc['slug'] ?? 'product',
+                'sku'                 => $doc['sku'] ?? 'N/A',
+                'category_id'         => $catId,
+                'category_name'       => $catName,
+                'description'         => $doc['description'] ?? '',
+                'short_description'   => $doc['short_description'] ?? '',
+                'price'               => (float)($doc['price'] ?? 0),
+                'sale_price'          => !empty($doc['sale_price']) ? (float)$doc['sale_price'] : null,
+                'stock_quantity'      => $stock,
+                'low_stock_threshold' => $thresh,
+                'stock_status'        => $stockStatus,
+                'status'              => $doc['status'] ?? 'active',
+                'image_url'           => $doc['image_url'] ?? 'assets/images/placeholder.jpg',
+                'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
+                'is_featured'         => !empty($doc['is_featured']) ? 1 : 0,
+                'rating'              => (float)($doc['rating'] ?? 5.0),
+                'review_count'        => (int)($doc['review_count'] ?? 0),
+                'created_at'          => $doc['created_at'] ?? date('Y-m-d H:i:s')
+            ];
+        }
+
+        $totalPages = ceil(max(1, $total) / max(1, $perPage));
+
+        return [
+            'products'     => $products,
+            'total'        => $total,
+            'current_page' => $page,
+            'total_pages'  => (int)$totalPages,
+            'per_page'     => $perPage
+        ];
     }
 
-    public static function deleteProduct(int $id): int {
+    // -------------------------------------------------------------------------
+    // 2. Fetch Single Product
+    // -------------------------------------------------------------------------
+    public static function getProductById($id): ?array {
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $filter = ['$or' => []];
+            if (is_numeric($id)) {
+                $filter['$or'][] = ['sqlite_id' => (int)$id];
+                $filter['$or'][] = ['id' => (int)$id];
+            }
+            if (is_string($id) && preg_match('/^[a-f\d]{24}$/i', $id)) {
+                $filter['$or'][] = ['_id' => new MongoDB\BSON\ObjectId($id)];
+            }
+            if (empty($filter['$or'])) {
+                $filter = ['sku' => (string)$id];
+            }
+
+            $doc = $mongo->findOne('products', $filter);
+            if ($doc) {
+                $doc['id'] = $doc['sqlite_id'] ?? ($doc['_id']['$oid'] ?? $id);
+                return $doc;
+            }
+        }
+
         $db = Database::getInstance();
-        return $db->delete('products', 'id = :id', ['id' => $id]);
+        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = :id", ['id' => $id]);
     }
 
+    // -------------------------------------------------------------------------
+    // 3. Create Product (Live Atlas insert + Inventory Log)
+    // -------------------------------------------------------------------------
+    public static function createProduct(array $data): ?string {
+        $mongo = MongoDBService::getInstance();
+
+        $stock = (int)($data['stock_quantity'] ?? 0);
+        $thresh = (int)($data['low_stock_threshold'] ?? 10);
+        $stockStatus = $stock <= 0 ? 'out_of_stock' : ($stock <= $thresh ? 'low_stock' : 'in_stock');
+        $sku = !empty($data['sku']) ? strtoupper(trim($data['sku'])) : SkuService::generate('PRD');
+
+        $doc = [
+            'name'                => trim($data['name']),
+            'slug'                => slugify($data['slug'] ?? $data['name']),
+            'sku'                 => $sku,
+            'category_id'         => !empty($data['category_id']) ? (int)$data['category_id'] : null,
+            'description'         => $data['description'] ?? '',
+            'short_description'   => $data['short_description'] ?? '',
+            'price'               => (float)$data['price'],
+            'sale_price'          => !empty($data['sale_price']) ? (float)$data['sale_price'] : null,
+            'stock_quantity'      => $stock,
+            'low_stock_threshold' => $thresh,
+            'stock_status'        => $stockStatus,
+            'status'              => $data['status'] ?? 'active',
+            'image_url'           => $data['image_url'] ?? 'assets/images/placeholder.jpg',
+            'gallery_images'      => $data['gallery_images'] ?? [],
+            'is_featured'         => !empty($data['is_featured']) ? 1 : 0,
+            'rating'              => 5.0,
+            'review_count'        => 0,
+            'last_restocked_at'   => date('Y-m-d H:i:s'),
+            'created_at'          => date('Y-m-d H:i:s'),
+            'updated_at'          => date('Y-m-d H:i:s')
+        ];
+
+        $insertedId = null;
+        if ($mongo->isConnected()) {
+            $insertedId = $mongo->insertOne('products', $doc);
+
+            // Create initial Inventory Log entry
+            self::logStockMovement([
+                'product_id'         => $insertedId,
+                'product_name'       => $doc['name'],
+                'sku'                => $doc['sku'],
+                'change_type'        => 'initial_stock',
+                'quantity_before'    => 0,
+                'quantity_change'    => $stock,
+                'quantity_after'     => $stock,
+                'threshold_snapshot' => $thresh,
+                'status_snapshot'    => $stockStatus,
+                'notes'              => 'Initial product stock creation',
+                'created_by'         => $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK'
+            ]);
+        }
+
+        // Secondary SQLite sync
+        try {
+            $db = Database::getInstance();
+            $db->insert('products', [
+                'name'                => $doc['name'],
+                'slug'                => $doc['slug'],
+                'sku'                 => $doc['sku'],
+                'category_id'         => $doc['category_id'],
+                'description'         => $doc['description'],
+                'short_description'   => $doc['short_description'],
+                'price'               => $doc['price'],
+                'sale_price'          => $doc['sale_price'],
+                'stock_quantity'      => $doc['stock_quantity'],
+                'low_stock_threshold' => $doc['low_stock_threshold'],
+                'status'              => $doc['status'],
+                'image_url'           => $doc['image_url'],
+                'is_featured'         => $doc['is_featured']
+            ]);
+        } catch (\Throwable $e) {}
+
+        return $insertedId;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Update Stock Quantity & Log to inventory_logs (Dedicated Stock Schema)
+    // -------------------------------------------------------------------------
+    public static function updateStock($productId, int $newStock, string $notes = 'Quick Restock', string $createdBy = 'MS. STUTI PATHAK'): bool {
+        $mongo = MongoDBService::getInstance();
+        $newStock = max(0, $newStock);
+
+        if ($mongo->isConnected()) {
+            // Find existing product in MongoDB
+            $filter = ['$or' => []];
+            if (is_numeric($productId)) {
+                $filter['$or'][] = ['sqlite_id' => (int)$productId];
+                $filter['$or'][] = ['id' => (int)$productId];
+            }
+            if (is_string($productId) && preg_match('/^[a-f\d]{24}$/i', $productId)) {
+                $filter['$or'][] = ['_id' => new MongoDB\BSON\ObjectId($productId)];
+            }
+            if (empty($filter['$or'])) {
+                $filter = ['sku' => (string)$productId];
+            }
+
+            $product = $mongo->findOne('products', $filter);
+            if ($product) {
+                $qtyBefore = (int)($product['stock_quantity'] ?? 0);
+                $qtyChange = $newStock - $qtyBefore;
+                $thresh = (int)($product['low_stock_threshold'] ?? 10);
+                $statusSnapshot = $newStock <= 0 ? 'out_of_stock' : ($newStock <= $thresh ? 'low_stock' : 'in_stock');
+                $changeType = $qtyChange >= 0 ? 'restock' : 'adjustment';
+
+                // Target match for update
+                $updateFilter = [];
+                if (isset($product['_id']['$oid'])) {
+                    $updateFilter['_id'] = new MongoDB\BSON\ObjectId($product['_id']['$oid']);
+                } else {
+                    $updateFilter['sku'] = $product['sku'];
+                }
+
+                $mongo->updateOne('products', $updateFilter, [
+                    'stock_quantity'    => $newStock,
+                    'stock_status'      => $statusSnapshot,
+                    'last_restocked_at' => date('Y-m-d H:i:s'),
+                    'updated_at'        => date('Y-m-d H:i:s')
+                ]);
+
+                // Insert into dedicated MongoDB Atlas inventory_logs collection
+                self::logStockMovement([
+                    'product_id'         => $product['_id']['$oid'] ?? (string)$productId,
+                    'product_name'       => $product['name'] ?? 'Product',
+                    'sku'                => $product['sku'] ?? 'N/A',
+                    'change_type'        => $changeType,
+                    'quantity_before'    => $qtyBefore,
+                    'quantity_change'    => $qtyChange,
+                    'quantity_after'     => $newStock,
+                    'threshold_snapshot' => $thresh,
+                    'status_snapshot'    => $statusSnapshot,
+                    'notes'              => $notes,
+                    'created_by'         => $createdBy
+                ]);
+
+                return true;
+            }
+        }
+
+        // Secondary SQLite fallback
+        try {
+            $db = Database::getInstance();
+            $row = $db->fetchOne("SELECT * FROM products WHERE id = :id", ['id' => $productId]);
+            if ($row) {
+                $db->update('products', [
+                    'stock_quantity'    => $newStock,
+                    'updated_at'        => date('Y-m-d H:i:s')
+                ], 'id = :id', ['id' => $productId]);
+
+                $db->insert('inventory_logs', [
+                    'product_id'         => (string)$productId,
+                    'product_name'       => $row['name'],
+                    'sku'                => $row['sku'],
+                    'change_type'        => 'restock',
+                    'quantity_before'    => (int)$row['stock_quantity'],
+                    'quantity_change'    => $newStock - (int)$row['stock_quantity'],
+                    'quantity_after'     => $newStock,
+                    'threshold_snapshot' => (int)$row['low_stock_threshold'],
+                    'status_snapshot'    => $newStock <= (int)$row['low_stock_threshold'] ? 'low_stock' : 'in_stock',
+                    'notes'              => $notes,
+                    'created_by'         => $createdBy
+                ]);
+                return true;
+            }
+        } catch (\Throwable $e) {}
+
+        return false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Dedicated Stock Log Writer (MongoDB Atlas: inventory_logs)
+    // -------------------------------------------------------------------------
+    public static function logStockMovement(array $data): void {
+        try {
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $doc = [
+                    'product_id'         => (string)($data['product_id'] ?? ''),
+                    'product_name'       => $data['product_name'] ?? 'Product',
+                    'sku'                => $data['sku'] ?? 'N/A',
+                    'change_type'        => $data['change_type'] ?? 'restock',
+                    'quantity_before'    => (int)($data['quantity_before'] ?? 0),
+                    'quantity_change'    => (int)($data['quantity_change'] ?? 0),
+                    'quantity_after'     => (int)($data['quantity_after'] ?? 0),
+                    'threshold_snapshot' => (int)($data['threshold_snapshot'] ?? 10),
+                    'status_snapshot'    => $data['status_snapshot'] ?? 'in_stock',
+                    'notes'              => $data['notes'] ?? '',
+                    'created_by'         => $data['created_by'] ?? 'MS. STUTI PATHAK',
+                    'created_at'         => date('Y-m-d H:i:s')
+                ];
+                $mongo->insertOne('inventory_logs', $doc);
+            }
+        } catch (\Throwable $e) {
+            error_log("Failed to write to inventory_logs: " . $e->getMessage());
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. Fetch Inventory Products (Sorted by stock with categories)
+    // -------------------------------------------------------------------------
+    public static function getInventoryProducts(): array {
+        $mongo = MongoDBService::getInstance();
+
+        if ($mongo->isConnected()) {
+            $allCategories = $mongo->find('categories');
+            $catMap = [];
+            foreach ($allCategories as $c) {
+                $cid = $c['id'] ?? (string)($c['_id']['$oid'] ?? '');
+                $catMap[$cid] = $c['name'] ?? 'Couture';
+                if (isset($c['_id']['$oid'])) {
+                    $catMap[$c['_id']['$oid']] = $c['name'] ?? 'Couture';
+                }
+            }
+
+            $rawProducts = $mongo->find('products', [], ['sort' => ['stock_quantity' => 1]]);
+            $products = [];
+            foreach ($rawProducts as $doc) {
+                $idStr = $doc['_id']['$oid'] ?? (string)($doc['sqlite_id'] ?? '');
+                $catId = $doc['category_id'] ?? null;
+                $catName = $catMap[$catId] ?? 'Accessories Collection';
+
+                $stock = (int)($doc['stock_quantity'] ?? 0);
+                $thresh = (int)($doc['low_stock_threshold'] ?? 10);
+                $status = $stock <= 0 ? 'Out of Stock' : ($stock <= $thresh ? 'Low Stock Alert' : 'Healthy Stock');
+
+                $products[] = [
+                    'id'                  => $idStr,
+                    'name'                => $doc['name'] ?? 'Product',
+                    'sku'                 => $doc['sku'] ?? 'N/A',
+                    'category_name'       => $catName,
+                    'stock_quantity'      => $stock,
+                    'low_stock_threshold' => $thresh,
+                    'status_label'        => $status,
+                    'is_low'              => $stock <= $thresh,
+                    'image_url'           => $doc['image_url'] ?? 'assets/images/placeholder.jpg'
+                ];
+            }
+            return $products;
+        }
+
+        $db = Database::getInstance();
+        $sql = "SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id ORDER BY p.stock_quantity ASC";
+        $raw = $db->fetchAll($sql);
+        $products = [];
+        foreach ($raw as $p) {
+            $stock = (int)($p['stock_quantity'] ?? 0);
+            $thresh = (int)($p['low_stock_threshold'] ?? 10);
+            $p['status_label'] = $stock <= 0 ? 'Out of Stock' : ($stock <= $thresh ? 'Low Stock Alert' : 'Healthy Stock');
+            $p['is_low'] = $stock <= $thresh;
+            $products[] = $p;
+        }
+        return $products;
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. Get Recent Inventory Logs (MongoDB Atlas: inventory_logs)
+    // -------------------------------------------------------------------------
+    public static function getInventoryLogs(int $limit = 15): array {
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            return $mongo->find('inventory_logs', [], [
+                'sort'  => ['created_at' => -1],
+                'limit' => $limit
+            ]);
+        }
+
+        try {
+            $db = Database::getInstance();
+            return $db->fetchAll("SELECT * FROM inventory_logs ORDER BY created_at DESC LIMIT {$limit}");
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. Categories List with Live Product Counts
+    // -------------------------------------------------------------------------
     public static function getCategories(bool $onlyActive = true): array {
+        $mongo = MongoDBService::getInstance();
+
+        if ($mongo->isConnected()) {
+            $filter = $onlyActive ? ['isActive' => 1] : [];
+            $categories = $mongo->find('categories', $filter, ['sort' => ['name' => 1]]);
+
+            // Dynamically calculate product count for each category from MongoDB
+            foreach ($categories as &$c) {
+                $cid = $c['id'] ?? (string)($c['_id']['$oid'] ?? '');
+                $prodCount = $mongo->count('products', [
+                    '$or' => [
+                        ['category_id' => (int)$cid],
+                        ['category_id' => $cid]
+                    ]
+                ]);
+                $c['product_count'] = $prodCount;
+                $c['id'] = $cid;
+            }
+            unset($c);
+            return $categories;
+        }
+
         $db = Database::getInstance();
         $where = $onlyActive ? "WHERE is_active = 1" : "";
-        $sql = "SELECT c.*, COUNT(p.id) as product_count 
-                FROM categories c 
-                LEFT JOIN products p ON c.id = p.category_id 
-                {$where} 
-                GROUP BY c.id 
+        $sql = "SELECT c.*, COUNT(p.id) as product_count
+                FROM categories c
+                LEFT JOIN products p ON c.id = p.category_id
+                {$where}
+                GROUP BY c.id
                 ORDER BY c.display_order ASC, c.name ASC";
         return $db->fetchAll($sql);
     }
 
+    // -------------------------------------------------------------------------
+    // 9. Purely Dynamic Dashboard KPIs (MongoDB Atlas Primary - NO STATIC DATA)
+    // -------------------------------------------------------------------------
     public static function getDashboardStats(): array {
-        $db = Database::getInstance();
-        
-        $totalProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products")['c'] ?? 0);
-        $activeProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE status = 'active'")['c'] ?? 0);
-        $lowStockProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity <= low_stock_threshold")['c'] ?? 0);
-        $totalCategories = (int)($db->fetchOne("SELECT COUNT(*) as c FROM categories")['c'] ?? 0);
-        $totalOrders = (int)($db->fetchOne("SELECT COUNT(*) as c FROM orders")['c'] ?? 126);
-        $totalRevenue = (float)($db->fetchOne("SELECT SUM(total_amount) as s FROM orders")['s'] ?? 248750);
+        $mongo = MongoDBService::getInstance();
 
-        if ($totalRevenue <= 0) {
-            $totalRevenue = 248750.00;
+        if ($mongo->isConnected()) {
+            $allProducts = $mongo->find('products');
+            $totalProducts = count($allProducts);
+            $activeProducts = 0;
+            $lowStockProducts = 0;
+            $inStockProducts = 0;
+            $outOfStockProducts = 0;
+
+            foreach ($allProducts as $p) {
+                if (($p['status'] ?? 'active') === 'active') {
+                    $activeProducts++;
+                }
+                $stock = (int)($p['stock_quantity'] ?? 0);
+                $thresh = (int)($p['low_stock_threshold'] ?? 10);
+                if ($stock <= 0) {
+                    $outOfStockProducts++;
+                } elseif ($stock <= $thresh) {
+                    $lowStockProducts++;
+                } else {
+                    $inStockProducts++;
+                }
+            }
+
+            $totalCategories = $mongo->count('categories');
+            $allOrders = $mongo->find('orders');
+            $totalOrders = count($allOrders);
+            $totalRevenue = 0.0;
+            foreach ($allOrders as $o) {
+                $totalRevenue += (float)($o['total_amount'] ?? 0);
+            }
+
+            return [
+                'total_products'     => $totalProducts,
+                'active_products'    => $activeProducts,
+                'in_stock'           => $inStockProducts,
+                'low_stock_products' => $lowStockProducts,
+                'out_of_stock'       => $outOfStockProducts,
+                'total_categories'   => $totalCategories,
+                'total_orders'       => $totalOrders,
+                'total_revenue'      => $totalRevenue
+            ];
         }
-        if ($totalOrders <= 0) {
-            $totalOrders = 126;
-        }
+
+        // Secondary SQL fallback
+        $db = Database::getInstance();
+        $totalProducts    = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products")['c'] ?? 0);
+        $activeProducts   = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE status = 'active'")['c'] ?? 0);
+        $lowStockProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity > 0 AND stock_quantity <= low_stock_threshold")['c'] ?? 0);
+        $inStockProducts  = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity > low_stock_threshold")['c'] ?? 0);
+        $outOfStockProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity <= 0")['c'] ?? 0);
+        $totalCategories  = (int)($db->fetchOne("SELECT COUNT(*) as c FROM categories")['c'] ?? 0);
+        $totalOrders      = (int)($db->fetchOne("SELECT COUNT(*) as c FROM orders")['c'] ?? 0);
+        $totalRevenue     = (float)($db->fetchOne("SELECT SUM(total_amount) as s FROM orders")['s'] ?? 0.0);
 
         return [
-            'total_products' => $totalProducts,
-            'active_products' => $activeProducts,
+            'total_products'     => $totalProducts,
+            'active_products'    => $activeProducts,
+            'in_stock'           => $inStockProducts,
             'low_stock_products' => $lowStockProducts,
-            'total_categories' => $totalCategories,
-            'total_orders' => $totalOrders,
-            'total_revenue' => $totalRevenue
+            'out_of_stock'       => $outOfStockProducts,
+            'total_categories'   => $totalCategories,
+            'total_orders'       => $totalOrders,
+            'total_revenue'      => $totalRevenue
         ];
     }
 
+    // -------------------------------------------------------------------------
+    // 10. Low Stock Alerts List (MongoDB Atlas Primary)
+    // -------------------------------------------------------------------------
     public static function getLowStockAlerts(int $limit = 5): array {
+        $mongo = MongoDBService::getInstance();
+
+        if ($mongo->isConnected()) {
+            $all = $mongo->find('products');
+            $alerts = [];
+            foreach ($all as $p) {
+                $stock = (int)($p['stock_quantity'] ?? 0);
+                $thresh = (int)($p['low_stock_threshold'] ?? 10);
+                if ($stock <= $thresh) {
+                    $alerts[] = [
+                        'id'                  => $p['_id']['$oid'] ?? (string)($p['sqlite_id'] ?? ''),
+                        'name'                => $p['name'] ?? 'Product',
+                        'sku'                 => $p['sku'] ?? 'N/A',
+                        'stock_quantity'      => $stock,
+                        'low_stock_threshold' => $thresh,
+                        'image_url'           => $p['image_url'] ?? 'assets/images/placeholder.jpg'
+                    ];
+                }
+            }
+
+            // Sort ascending by stock
+            usort($alerts, fn($a, $b) => $a['stock_quantity'] <=> $b['stock_quantity']);
+            return array_slice($alerts, 0, $limit);
+        }
+
         $db = Database::getInstance();
-        $sql = "SELECT p.*, c.name as category_name 
-                FROM products p 
-                LEFT JOIN categories c ON p.category_id = c.id 
-                WHERE p.stock_quantity <= p.low_stock_threshold 
-                ORDER BY p.stock_quantity ASC 
+        $sql = "SELECT p.*, c.name as category_name
+                FROM products p
+                LEFT JOIN categories c ON p.category_id = c.id
+                WHERE p.stock_quantity <= p.low_stock_threshold
+                ORDER BY p.stock_quantity ASC
                 LIMIT {$limit}";
         return $db->fetchAll($sql);
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. Dynamic Sales Analytics Calculated Directly from Database Orders
+    // -------------------------------------------------------------------------
+    public static function getSalesAnalytics(): array {
+        $mongo = MongoDBService::getInstance();
+        $orders = [];
+
+        if ($mongo->isConnected()) {
+            $orders = $mongo->find('orders');
+        } else {
+            try {
+                $db = Database::getInstance();
+                $orders = $db->fetchAll("SELECT * FROM orders");
+            } catch (\Throwable $e) {}
+        }
+
+        $totalOrderCount = count($orders);
+        $totalRevenueSum = 0;
+        foreach ($orders as $o) {
+            $totalRevenueSum += (float)($o['total_amount'] ?? 0);
+        }
+
+        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        $monthlyOrders = array_fill(0, 12, 0);
+        $monthlyRevenue = array_fill(0, 12, 0);
+
+        foreach ($orders as $o) {
+            $date = strtotime($o['created_at'] ?? 'now');
+            $mIdx = (int)date('n', $date) - 1;
+            if ($mIdx >= 0 && $mIdx < 12) {
+                $monthlyOrders[$mIdx]++;
+                $monthlyRevenue[$mIdx] += (float)($o['total_amount'] ?? 0);
+            }
+        }
+
+        $weeklyDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        $weeklyOrders = array_fill(0, 7, 0);
+        $weeklyRevenue = array_fill(0, 7, 0);
+
+        foreach ($orders as $o) {
+            $date = strtotime($o['created_at'] ?? 'now');
+            $dIdx = (int)date('N', $date) - 1; // 1 (Mon) - 7 (Sun)
+            if ($dIdx >= 0 && $dIdx < 7) {
+                $weeklyOrders[$dIdx]++;
+                $weeklyRevenue[$dIdx] += (float)($o['total_amount'] ?? 0);
+            }
+        }
+
+        $years = ['2023', '2024', '2025', '2026'];
+        $yearlyOrders = array_fill(0, 4, 0);
+        $yearlyRevenue = array_fill(0, 4, 0);
+
+        foreach ($orders as $o) {
+            $yr = date('Y', strtotime($o['created_at'] ?? 'now'));
+            $yIdx = array_search($yr, $years);
+            if ($yIdx !== false) {
+                $yearlyOrders[$yIdx]++;
+                $yearlyRevenue[$yIdx] += (float)($o['total_amount'] ?? 0);
+            }
+        }
+
+        return [
+            'weekly' => [
+                'labels'  => $weeklyDays,
+                'orders'  => $weeklyOrders,
+                'revenue' => $weeklyRevenue
+            ],
+            'monthly' => [
+                'labels'  => $months,
+                'orders'  => $monthlyOrders,
+                'revenue' => $monthlyRevenue
+            ],
+            'yearly' => [
+                'labels'  => $years,
+                'orders'  => $yearlyOrders,
+                'revenue' => $yearlyRevenue
+            ],
+            'current_orders'  => $totalOrderCount,
+            'current_revenue' => $totalRevenueSum
+        ];
     }
 }

@@ -8,6 +8,8 @@ require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/services/MongoDBService.php';
 require_once dirname(__DIR__) . '/services/SupabaseService.php';
 require_once __DIR__ . '/NetworkJammerService.php';
+require_once __DIR__ . '/OtpService.php';
+
 
 class AuthService {
     public const MAX_FAILED_ATTEMPTS = 3;
@@ -36,7 +38,7 @@ class AuthService {
         return 0;
     }
 
-    public static function login(string $email, string $password): array {
+    public static function login(string $email, string $password, bool $requireOtp = true): array {
         $email = trim(strtolower($email));
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
         $ipKey = 'login_lockout_' . md5($ip . '_' . $email);
@@ -63,8 +65,9 @@ class AuthService {
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
             $mongoAdmin = $mongo->findOne('admins', ['email' => $email]);
-            if ($mongoAdmin) {
+            if ($mongoAdmin && !empty($mongoAdmin['password_hash'])) {
                 $admin = $mongoAdmin;
+                if (!isset($admin['id'])) { $admin['id'] = $admin['id_str'] ?? ($admin['_id'] ?? 1); }
                 $isMongoDB = true;
             }
         }
@@ -198,6 +201,33 @@ class AuthService {
         unset($_SESSION[$ipKey]);
         unset($_SESSION['attempts_' . $ipKey]);
 
+        // If Two-Factor OTP Verification is enabled, dispatch OTP code via Gmail SMTP
+        if ($requireOtp) {
+            $otpRes = OtpService::createAndSendOtp($admin, $ip, $_SERVER['HTTP_USER_AGENT'] ?? 'Web Browser');
+            if (!$otpRes['success']) {
+                return [
+                    'success' => false,
+                    'message' => 'Credentials verified, but could not send verification email: ' . ($otpRes['message'] ?? 'SMTP Error'),
+                    'delivery_email' => $otpRes['delivery_email'] ?? '',
+                    'delivery_email_masked' => $otpRes['delivery_email_masked'] ?? ''
+                ];
+            }
+            return [
+                'success' => true,
+                'requires_otp' => true,
+                'message' => "Verification code dispatched to registered email (" . $otpRes['delivery_email_masked'] . ").",
+                'delivery_email' => $otpRes['delivery_email'],
+                'delivery_email_masked' => $otpRes['delivery_email_masked'],
+                'expires_in' => $otpRes['expires_in'] ?? 600,
+                'resend_in' => $otpRes['resend_in'] ?? 60,
+                'admin' => [
+                    'id' => $admin['id'],
+                    'name' => $admin['name'],
+                    'email' => $admin['email']
+                ]
+            ];
+        }
+
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             session_regenerate_id(true);
         }
@@ -211,10 +241,16 @@ class AuthService {
 
         return [
             'success' => true, 
+            'requires_otp' => false,
             'admin' => $admin, 
             'provider' => $isSupabaseRest ? 'Supabase REST API' : 'PostgreSQL Database'
         ];
     }
+
+    public static function verifyOtp(string $otp, ?string $email = null): array {
+        return OtpService::verifyOtp($otp, $email);
+    }
+
 
     private static function updateAdminRecord(int|string $id, array $data, bool $isSupabaseRest): void {
         // Update MongoDB Atlas if connected

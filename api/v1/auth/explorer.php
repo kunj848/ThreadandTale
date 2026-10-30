@@ -496,6 +496,14 @@ if ($mongoConnected) {
                 <h4>Network Type</h4>
                 <p>Fetch / XHR (JSON)</p>
             </div>
+        <div class="status-card">
+            <div class="status-icon" style="background:rgba(212,175,55,0.15); color:var(--gold);">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <div class="status-meta">
+                <h4>Gmail SMTP 2FA</h4>
+                <p>threadtale280@gmail.com</p>
+            </div>
         </div>
     </div>
 
@@ -505,7 +513,20 @@ if ($mongoConnected) {
         <div class="panel">
             <div class="panel-header">
                 <h2 class="panel-title"><i class="fas fa-paper-plane"></i> HTTP Request Builder</h2>
-                <span style="font-size:0.75rem; color:var(--text-muted);">Standard REST API Client</span>
+                <span style="font-size:0.75rem; color:var(--text-muted);">Enterprise 2FA & Auth Suite</span>
+            </div>
+
+            <!-- Endpoint Selector Tabs -->
+            <div style="display:flex; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+                <button type="button" class="preset-btn" id="tabLogin" onclick="switchEndpoint('login')" style="border-color:var(--gold); color:var(--gold-light);">
+                    <i class="fas fa-sign-in-alt"></i> 1. Login (Request OTP)
+                </button>
+                <button type="button" class="preset-btn" id="tabVerify" onclick="switchEndpoint('verify')">
+                    <i class="fas fa-key"></i> 2. Verify OTP
+                </button>
+                <button type="button" class="preset-btn" id="tabResend" onclick="switchEndpoint('resend')">
+                    <i class="fas fa-redo"></i> 3. Resend OTP
+                </button>
             </div>
 
             <div class="endpoint-bar">
@@ -514,7 +535,7 @@ if ($mongoConnected) {
             </div>
 
             <!-- Presets -->
-            <div class="presets-row">
+            <div class="presets-row" id="presetsRow">
                 <span style="font-size:0.75rem; color:var(--text-muted); margin-right:0.25rem;">Quick Presets:</span>
                 <button type="button" class="preset-btn" onclick="applyPreset('valid')">
                     <i class="fas fa-check" style="color:var(--success);"></i> Valid Admin
@@ -528,14 +549,19 @@ if ($mongoConnected) {
             </div>
 
             <form id="apiTestForm">
-                <div class="form-group">
+                <div class="form-group" id="groupEmail">
                     <label class="label">Email Address (JSON "email")</label>
                     <input type="email" id="reqEmail" class="input-text" value="admin@threadandtale.com" required>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" id="groupPassword">
                     <label class="label">Password (JSON "password")</label>
                     <input type="text" id="reqPassword" class="input-text" value="Admin@123456" required>
+                </div>
+
+                <div class="form-group" id="groupOtp" style="display:none;">
+                    <label class="label">6-Digit OTP Code (JSON "otp")</label>
+                    <input type="text" id="reqOtp" class="input-text" placeholder="123456" maxlength="6">
                 </div>
 
                 <div class="form-group">
@@ -624,8 +650,10 @@ if ($mongoConnected) {
 </div>
 
 <script>
+    let currentEndpoint = 'login';
     const emailInput = document.getElementById('reqEmail');
     const passInput = document.getElementById('reqPassword');
+    const otpInput = document.getElementById('reqOtp');
     const preview = document.getElementById('payloadPreview');
     const form = document.getElementById('apiTestForm');
     const jsonOutput = document.getElementById('jsonOutput');
@@ -633,17 +661,74 @@ if ($mongoConnected) {
     const latencyEl = document.getElementById('resLatency');
     const sizeEl = document.getElementById('resSize');
     const btnSend = document.getElementById('btnSend');
+    const endpointUrlText = document.getElementById('endpointUrlText');
+    const groupPassword = document.getElementById('groupPassword');
+    const groupOtp = document.getElementById('groupOtp');
+    const groupEmail = document.getElementById('groupEmail');
+    const presetsRow = document.getElementById('presetsRow');
+
+    const urls = {
+        login: '<?= base_url("api/v1/auth/login.php") ?>',
+        verify: '<?= base_url("api/v1/auth/verify-otp.php") ?>',
+        resend: '<?= base_url("api/v1/auth/resend-otp.php") ?>'
+    };
+
+    function switchEndpoint(type) {
+        currentEndpoint = type;
+        endpointUrlText.textContent = urls[type];
+
+        document.getElementById('tabLogin').style.borderColor = (type === 'login') ? 'var(--gold)' : '';
+        document.getElementById('tabLogin').style.color = (type === 'login') ? 'var(--gold-light)' : '';
+        document.getElementById('tabVerify').style.borderColor = (type === 'verify') ? 'var(--gold)' : '';
+        document.getElementById('tabVerify').style.color = (type === 'verify') ? 'var(--gold-light)' : '';
+        document.getElementById('tabResend').style.borderColor = (type === 'resend') ? 'var(--gold)' : '';
+        document.getElementById('tabResend').style.color = (type === 'resend') ? 'var(--gold-light)' : '';
+
+        if (type === 'login') {
+            groupEmail.style.display = 'block';
+            groupPassword.style.display = 'block';
+            groupOtp.style.display = 'none';
+            presetsRow.style.display = 'flex';
+            emailInput.value = 'admin@threadandtale.com';
+            passInput.value = 'Admin@123456';
+        } else if (type === 'verify') {
+            groupEmail.style.display = 'block';
+            groupPassword.style.display = 'none';
+            groupOtp.style.display = 'block';
+            presetsRow.style.display = 'none';
+            emailInput.value = 'admin@threadandtale.com';
+            otpInput.value = '';
+            otpInput.placeholder = 'Enter 6-digit OTP from Gmail';
+        } else if (type === 'resend') {
+            groupEmail.style.display = 'none';
+            groupPassword.style.display = 'none';
+            groupOtp.style.display = 'none';
+            presetsRow.style.display = 'none';
+        }
+        updatePreview();
+    }
 
     function updatePreview() {
-        const payload = {
-            email: emailInput.value.trim(),
-            password: passInput.value
-        };
+        let payload = {};
+        if (currentEndpoint === 'login') {
+            payload = {
+                email: emailInput.value.trim(),
+                password: passInput.value
+            };
+        } else if (currentEndpoint === 'verify') {
+            payload = {
+                email: emailInput.value.trim(),
+                otp: otpInput.value.trim()
+            };
+        } else if (currentEndpoint === 'resend') {
+            payload = {};
+        }
         preview.value = JSON.stringify(payload, null, 2);
     }
 
     emailInput.addEventListener('input', updatePreview);
     passInput.addEventListener('input', updatePreview);
+    if (otpInput) otpInput.addEventListener('input', updatePreview);
     updatePreview();
 
     function applyPreset(type) {
@@ -667,18 +752,26 @@ if ($mongoConnected) {
         btnSend.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Dispatching via Network Fetch...';
         statusBadge.className = 'status-badge badge-idle';
         statusBadge.innerText = 'Pending...';
-        jsonOutput.innerText = '// Sending HTTP POST to REST API... Waiting for MongoDB Atlas response...';
+        jsonOutput.innerText = '// Sending HTTP POST to ' + urls[currentEndpoint] + '...';
 
         const startTime = performance.now();
-        const payload = {
-            email: emailInput.value.trim(),
-            password: passInput.value
-        };
+        let payload = {};
+        if (currentEndpoint === 'login') {
+            payload = {
+                email: emailInput.value.trim(),
+                password: passInput.value
+            };
+        } else if (currentEndpoint === 'verify') {
+            payload = {
+                email: emailInput.value.trim(),
+                otp: otpInput.value.trim()
+            };
+        }
 
         try {
-            const endpoint = '<?= base_url("api/v1/auth/login.php") ?>';
-            const res = await fetch(endpoint, {
+            const res = await fetch(urls[currentEndpoint], {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-Requested-With': 'XMLHttpRequest'
@@ -704,7 +797,7 @@ if ($mongoConnected) {
                 statusBadge.className = 'status-badge badge-200';
             } else if (res.status === 401) {
                 statusBadge.className = 'status-badge badge-401';
-            } else if (res.status === 423) {
+            } else if (res.status === 429) {
                 statusBadge.className = 'status-badge badge-423';
             } else {
                 statusBadge.className = 'status-badge badge-401';
@@ -712,11 +805,13 @@ if ($mongoConnected) {
 
             jsonOutput.innerText = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
 
-            // If success, refresh the MongoDB table after brief pause
-            if (res.status === 200) {
+            // Auto-switch to verify tab if login returned requires_otp
+            if (currentEndpoint === 'login' && data.requires_otp) {
                 setTimeout(() => {
-                    location.reload();
-                }, 3000);
+                    if (confirm('OTP verification code has been dispatched to ' + data.delivery_email_masked + '! Switch to Step 2 (Verify OTP) tab now?')) {
+                        switchEndpoint('verify');
+                    }
+                }, 400);
             }
         } catch (err) {
             statusBadge.innerText = 'Network Error';
