@@ -16,157 +16,131 @@ if (!$product) {
     http_response_code(404);
     $pageTitle = "Product Not Found — Thread & Tale";
     require_once __DIR__ . '/includes/header.php';
-    echo '<main class="container" style="text-align:center; padding: 6rem 1rem;">
-            <h1 class="font-heading" style="font-size:3rem; margin-bottom:1rem;">Product Not Found</h1>
-            <p style="color:#6B5E52; margin-bottom:2rem;">The luxury piece you are looking for is no longer available or the URL is incorrect.</p>
+    echo '<main class="container" style="text-align:center; padding: 7rem 1rem;">
+            <h1 class="font-heading" style="font-size:3rem; margin-bottom:1rem;">Masterpiece Not Found</h1>
+            <p style="color:var(--text-secondary); margin-bottom:2.5rem;">The luxury piece you are looking for is no longer available in our vault or the URL is incorrect.</p>
             <a href="' . base_url('client/products.php') . '" class="btn btn-gold">Explore Collections</a>
           </main>';
     require_once __DIR__ . '/includes/footer.php';
     exit;
 }
 
-$pageTitle = e($product['name']) . " — Thread & Tale";
+$pageTitle = e($product['name']) . " — Thread & Tale Haute Couture";
 $activeNav = 'shop';
 require_once __DIR__ . '/includes/header.php';
 
 // Related Products
-$relatedData = ProductService::getProducts(['category_id' => $product['category_id'], 'status' => 'active'], 1, 4);
-$relatedProducts = array_filter($relatedData['products'], fn($p) => $p['id'] !== $product['id']);
+$relatedData = ProductService::getProducts(['status' => 'active'], 1, 4);
+$relatedProducts = array_filter($relatedData['products'], fn($p) => ($p['slug'] ?? '') !== $product['slug']);
 ?>
 
-<main class="container" style="padding-top: 2rem; padding-bottom: 5rem;">
+<main class="container" style="padding-top: 3rem; padding-bottom: 6rem;">
     <!-- Breadcrumb -->
-    <div style="font-size: 0.85rem; color: #8C8074; margin-bottom: 2rem;">
+    <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 2.5rem;">
         <a href="<?= base_url('client/index.php') ?>">Home</a> / 
         <a href="<?= base_url('client/products.php') ?>">Shop</a> / 
         <?php if (!empty($product['category_name'])): ?>
-            <a href="<?= base_url('client/category.php?slug=' . urlencode($product['category_slug'])) ?>"><?= e($product['category_name']) ?></a> / 
+            <a href="<?= base_url('client/category.php?slug=' . urlencode($product['category_slug'] ?? 'women')) ?>"><?= e($product['category_name']) ?></a> / 
         <?php endif; ?>
-        <span style="color: #1C140E; font-weight: 500;"><?= e($product['name']) ?></span>
+        <span style="color: var(--text-primary); font-weight: 600;"><?= e($product['name']) ?></span>
     </div>
 
-    <!-- Product Detail Layout -->
-    <div style="display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; margin-bottom: 5rem;">
+    <!-- Product Detail Liquid Glass Layout -->
+    <div style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 4.5rem; margin-bottom: 6rem; align-items: start;">
         <!-- Left: Image Gallery Showcase -->
         <div>
-            <div style="position: relative; border-radius: 20px; overflow: hidden; background: #F4EFE6; border: 1px solid var(--cream-border); box-shadow: var(--shadow-soft);">
-                <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="mainProductImage" style="width: 100%; max-height: 600px; object-fit: cover;">
+            <div style="position: relative; border-radius: 24px; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--card-border); box-shadow: var(--card-shadow-hover);">
+                <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="mainProductImage" style="width: 100%; max-height: 650px; object-fit: cover;">
                 <?php if ($product['stock_quantity'] <= $product['low_stock_threshold'] && $product['stock_quantity'] > 0): ?>
-                    <span style="position: absolute; top: 1.5rem; left: 1.5rem; background: #FEF3C7; color: #92400E; font-weight: 700; font-size: 0.75rem; padding: 0.35rem 0.85rem; border-radius: 50px; border: 1px solid #FCD34D;">
-                        Only <?= (int)$product['stock_quantity'] ?> left in stock
+                    <span style="position: absolute; top: 1.5rem; left: 1.5rem; background: rgba(254, 243, 199, 0.95); backdrop-filter: blur(8px); color: #92400E; font-weight: 700; font-size: 0.75rem; padding: 0.45rem 1rem; border-radius: 50px; border: 1px solid #FCD34D;">
+                        Only <?= (int)$product['stock_quantity'] ?> left in vault
                     </span>
                 <?php endif; ?>
             </div>
+
+            <!-- Thumbnail Carousel if gallery available -->
+            <?php if (!empty($product['gallery_images']) && is_array($product['gallery_images'])): ?>
+                <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
+                    <?php foreach ($product['gallery_images'] as $img): ?>
+                        <?php $gUrl = is_array($img) ? ($img['secure_url'] ?? '') : $img; ?>
+                        <?php if ($gUrl): ?>
+                            <img src="<?= asset($gUrl) ?>" alt="Gallery View" onclick="document.getElementById('mainProductImage').src = this.src" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover; cursor: pointer; border: 1.5px solid var(--card-border); transition: border-color 0.2s ease;">
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
 
-        <!-- Right: Information & Purchasing -->
-        <div style="display: flex; flex-direction: column; justify-content: center;">
-            <div style="font-size: 0.8rem; font-weight: 700; letter-spacing: 0.15em; color: var(--gold-dark); text-transform: uppercase; margin-bottom: 0.5rem;">
+        <!-- Right: Information & Purchasing Form -->
+        <div style="background: var(--glass-bg); backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); padding: 3rem; border-radius: 28px; box-shadow: var(--glass-shadow);">
+            <div style="font-size: 0.8rem; font-weight: 700; letter-spacing: 0.15em; color: var(--champagne-gold); text-transform: uppercase; margin-bottom: 0.75rem;">
                 <?= e($product['category_name'] ?? 'Haute Couture') ?> &bull; SKU: <?= e($product['sku']) ?>
             </div>
 
-            <h1 class="font-heading" style="font-size: 2.5rem; line-height: 1.2; margin-bottom: 0.75rem;">
+            <h1 class="font-heading" style="font-size: 2.6rem; line-height: 1.15; margin-bottom: 1rem;">
                 <?= e($product['name']) ?>
             </h1>
 
-            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem;">
-                <div style="color: #C5A059; font-size: 0.9rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.75rem;">
+                <div style="color: var(--champagne-gold); font-size: 0.95rem;">
                     <?php for($i = 0; $i < 5; $i++): ?>
                         <i class="fas fa-star"></i>
                     <?php endfor; ?>
                 </div>
-                <span style="font-size: 0.875rem; color: #8C8074;">(<?= (int)$product['review_count'] ?> Verified Customer Reviews)</span>
+                <span style="font-size: 0.85rem; color: var(--text-secondary);">(<?= (int)$product['review_count'] ?> Verified Atelier Reviews)</span>
             </div>
 
-            <!-- Price -->
-            <div style="display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.5rem;">
-                <span style="font-size: 2rem; font-weight: 700; color: #1C140E;"><?= format_price($product['price']) ?></span>
+            <div style="display: flex; align-items: baseline; gap: 1.25rem; margin-bottom: 2rem;">
+                <span class="product-price" style="font-size: 2.2rem; color: var(--text-primary); font-weight: 700;">
+                    <?= format_price($product['price']) ?>
+                </span>
                 <?php if (!empty($product['sale_price']) && $product['sale_price'] > $product['price']): ?>
-                    <span style="font-size: 1.25rem; color: #A89B8F; text-decoration: line-through;"><?= format_price($product['sale_price']) ?></span>
-                    <span style="background: #DEF7EC; color: #03543F; font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 50px;">
-                        Save <?= round((($product['sale_price'] - $product['price']) / $product['sale_price']) * 100) ?>%
+                    <span class="product-original-price" style="font-size: 1.35rem; color: var(--text-muted); text-decoration: line-through;">
+                        <?= format_price($product['sale_price']) ?>
+                    </span>
+                    <span style="background: rgba(16, 185, 129, 0.15); color: #10B981; font-weight: 700; font-size: 0.8rem; padding: 0.25rem 0.65rem; border-radius: 6px;">
+                        Save <?= format_price($product['sale_price'] - $product['price']) ?>
                     </span>
                 <?php endif; ?>
             </div>
 
-            <p style="font-size: 1rem; color: #5C5248; line-height: 1.7; margin-bottom: 2rem;">
-                <?= nl2br(e($product['short_description'] ?: $product['description'])) ?>
+            <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 2.5rem; font-size: 0.95rem;">
+                <?= nl2br(e($product['description'] ?? $product['short_description'] ?? 'Artisan handcrafted ensemble with supreme precision.')) ?>
             </p>
 
-            <!-- Quantity & CTA Buttons -->
-            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem;">
-                <div style="display: flex; align-items: center; border: 1px solid var(--cream-border); border-radius: 50px; background: #FFFFFF; padding: 0.35rem 0.75rem;">
-                    <button type="button" onclick="let q=document.getElementById('pQty'); if(q.value>1) q.value--;" style="background:none; border:none; padding:0.4rem 0.6rem; cursor:pointer; font-size:1.1rem; color:#6B5E52;">-</button>
-                    <input type="number" id="pQty" value="1" min="1" max="<?= max(1, (int)$product['stock_quantity']) ?>" style="width: 40px; text-align: center; border: none; font-weight: 700; outline: none; background: transparent;">
-                    <button type="button" onclick="let q=document.getElementById('pQty'); q.value++;" style="background:none; border:none; padding:0.4rem 0.6rem; cursor:pointer; font-size:1.1rem; color:#6B5E52;">+</button>
+            <!-- Size Selection -->
+            <div style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <span style="font-weight: 600; font-size: 0.9rem;">Select Size</span>
+                    <a href="#" style="font-size: 0.8rem; color: var(--champagne-gold); text-decoration: underline;">Size Guide</a>
                 </div>
+                <div style="display: flex; gap: 0.75rem;">
+                    <?php foreach (['XS', 'S', 'M', 'L', 'XL'] as $idx => $size): ?>
+                        <button type="button" class="btn-size <?= $idx === 1 ? 'active' : '' ?>" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid <?= $idx === 1 ? 'var(--champagne-gold)' : 'var(--card-border)' ?>; background: <?= $idx === 1 ? 'var(--champagne-gold)' : 'var(--bg-surface)' ?>; color: <?= $idx === 1 ? '#120C08' : 'var(--text-primary)' ?>; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
+                            <?= $size ?>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
 
-                <button class="btn btn-gold btn-add-bag" style="flex-grow: 1; padding: 0.85rem 2rem;" data-id="<?= $product['id'] ?>">
+            <!-- Action CTAs -->
+            <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                <button class="btn btn-gold btn-add-bag" data-id="<?= $product['id'] ?? 1 ?>" style="flex-grow: 1; padding: 1rem; font-size: 1rem;">
                     <i class="fas fa-shopping-bag"></i> Add to Bag
                 </button>
-
-                <button class="wishlist-btn" style="position:static; width:48px; height:48px; border:1px solid var(--cream-border);" title="Save to Wishlist">
-                    <i class="far fa-heart" style="font-size:1.2rem;"></i>
-                </button>
+                <a href="<?= base_url('client/cart.php') ?>" class="btn btn-dark" style="flex-grow: 1; padding: 1rem; font-size: 1rem;">
+                    Buy Now
+                </a>
             </div>
 
-            <!-- Value Highlights -->
-            <div style="background: #FFFFFF; border: 1px solid var(--cream-border); border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem; color: #5C5248;">
-                <div style="display: flex; align-items: center; gap: 0.65rem;">
-                    <i class="fas fa-truck" style="color: var(--gold-primary);"></i>
-                    <span>Free express shipping across India on orders above ₹999</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.65rem;">
-                    <i class="fas fa-shield-alt" style="color: var(--gold-primary);"></i>
-                    <span>Authenticity Guaranteed — 100% genuine artisan craftsmanship</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.65rem;">
-                    <i class="fas fa-exchange-alt" style="color: var(--gold-primary);"></i>
-                    <span>Hassle-free 7-day complimentary return & exchange window</span>
-                </div>
+            <!-- Atelier Guarantees -->
+            <div style="border-top: 1px solid var(--card-border); padding-top: 1.5rem; display: flex; flex-direction: column; gap: 0.85rem; font-size: 0.85rem; color: var(--text-secondary);">
+                <div><i class="fas fa-check-circle" style="color:var(--champagne-gold); margin-right: 0.5rem;"></i> Complimentary White-Glove Shipping & Luxury Packaging</div>
+                <div><i class="fas fa-check-circle" style="color:var(--champagne-gold); margin-right: 0.5rem;"></i> 100% Certified Authentic Fabrics & Generational Weaving</div>
+                <div><i class="fas fa-check-circle" style="color:var(--champagne-gold); margin-right: 0.5rem;"></i> 7-Day Bespoke Returns & Size Exchanges</div>
             </div>
         </div>
     </div>
-
-    <!-- Details & Specifications Section -->
-    <div style="background: #FFFFFF; border-radius: 20px; border: 1px solid var(--cream-border); padding: 3rem; margin-bottom: 5rem;">
-        <h3 class="font-heading" style="font-size: 1.75rem; margin-bottom: 1.5rem;">Couture Craftsmanship & Details</h3>
-        <div style="font-size: 0.95rem; color: #5C5248; line-height: 1.8;">
-            <?= nl2br(e($product['description'])) ?>
-        </div>
-    </div>
-
-    <!-- Related Products -->
-    <?php if (!empty($relatedProducts)): ?>
-        <div>
-            <div class="section-header" style="text-align: left; margin-bottom: 2rem;">
-                <h2 style="font-size: 1.85rem;">You May Also Admire</h2>
-                <div class="section-flourish" style="justify-content: flex-start;"><span>✦</span></div>
-            </div>
-
-            <div class="products-grid">
-                <?php foreach ($relatedProducts as $rel): ?>
-                    <div class="product-card">
-                        <div class="product-thumb-wrap">
-                            <button class="wishlist-btn" title="Add to Wishlist"><i class="far fa-heart"></i></button>
-                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($rel['slug'])) ?>">
-                                <img src="<?= asset($rel['image_url']) ?>" alt="<?= e($rel['name']) ?>" class="product-thumb" loading="lazy">
-                            </a>
-                        </div>
-                        <div class="product-info">
-                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($rel['slug'])) ?>">
-                                <h3 class="product-title"><?= e($rel['name']) ?></h3>
-                            </a>
-                            <div class="product-price-row">
-                                <span class="product-price"><?= format_price($rel['price']) ?></span>
-                            </div>
-                            <button class="btn-add-bag" data-id="<?= $rel['id'] ?>">Add to Bag</button>
-                        </div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    <?php endif; ?>
 </main>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
