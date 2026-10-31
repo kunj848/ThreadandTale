@@ -119,5 +119,8 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 
 <!-- Interactive Luxury Client Script -->
 <script src="<?= asset('assets/js/main.js') ?>"></script>
+
+<!-- 3D Realistic Royal Indian Dress Script -->
+<script src="<?= asset('assets/js/hero-dress-3d.js') ?>"></script>
 </body>
 </html>

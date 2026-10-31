@@ -31,8 +31,14 @@ $featuredProducts = $featuredData['products'];
                     </div>
                 </div>
 
-                <div class="hero-image-wrap">
-                    <img src="<?= asset('assets/images/hero_banner.jpg') ?>" alt="Thread & Tale Haute Couture Model" class="hero-image" loading="eager" fetchpriority="high">
+                <div class="hero-image-wrap hero-3d-wrap">
+                    <!-- High-Fidelity 3D Interactive Traditional Indian Dress Canvas -->
+                    <canvas id="heroDressCanvas" style="width:100%; height:520px; display:block; cursor:grab;"></canvas>
+                    
+                    <div class="hero-3d-pill">
+                        <i class="fas fa-cube" style="color:var(--champagne-gold);"></i> 360° Interactive Couture Dress
+                    </div>
+
                     <div class="hero-overlay-tag">
                         FASHION STORIES FOR EVERY YOU
                     </div>
