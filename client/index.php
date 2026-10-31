@@ -9,7 +9,7 @@ $featuredProducts = $featuredData['products'];
 ?>
 
 <main>
-    <!-- 1. Hero Section with 3D Abstract Silk Twist -->
+    <!-- 1. Hero Section with Luxury Editorial Presence -->
     <section class="hero-section">
         <div class="container">
             <div class="hero-card">
@@ -32,9 +32,6 @@ $featuredProducts = $featuredData['products'];
                 </div>
 
                 <div class="hero-image-wrap">
-                    <!-- Interactive 3D Ambient Canvas -->
-                    <div class="hero-canvas-container" id="heroThreeCanvas" title="Interactive 3D Silk Element"></div>
-
                     <img src="<?= asset('assets/images/hero_banner.jpg') ?>" alt="Thread & Tale Haute Couture Model" class="hero-image" loading="eager" fetchpriority="high">
                     <div class="hero-overlay-tag">
                         FASHION STORIES FOR EVERY YOU
@@ -86,7 +83,7 @@ $featuredProducts = $featuredData['products'];
         </div>
     </section>
 
-    <!-- 3. Live Featured Products Section (Connected to MongoDB Database) -->
+    <!-- 4. Live Featured Products Section (Connected to MongoDB Database) -->
     <section class="products-section">
         <div class="container">
             <div class="section-top-bar">
@@ -144,7 +141,7 @@ $featuredProducts = $featuredData['products'];
         </div>
     </section>
 
-    <!-- 4. Editorial Heritage & Brand Story -->
+    <!-- 5. Editorial Heritage & Brand Story -->
     <section class="story-section">
         <div class="container">
             <div class="story-grid">
@@ -170,7 +167,7 @@ $featuredProducts = $featuredData['products'];
         </div>
     </section>
 
-    <!-- 5. Customer Testimonials (Editorial Swiper Carousel) -->
+    <!-- 6. Customer Testimonials (Editorial Swiper Carousel) -->
     <section class="products-section" style="background:var(--bg-main);">
         <div class="container">
             <div class="section-top-bar" style="text-align:center; display:block; margin-bottom:3.5rem;">

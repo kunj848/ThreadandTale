@@ -517,15 +517,122 @@ h1, h2, h3, h4, .font-heading {
     box-shadow: 0 8px 24px rgba(0,0,0,0.3);
 }
 
-/* 3D Canvas Wrap in Hero */
-.hero-canvas-container {
+/* ==============================================================================
+   Haute Couture 3D Interactive Showcase Section
+   ============================================================================== */
+.couture-3d-section {
+    padding: 4.5rem 0;
+    position: relative;
+    background: radial-gradient(circle at 50% 30%, rgba(201, 164, 92, 0.08) 0%, transparent 70%);
+}
+
+.couture-3d-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1.5px solid var(--gold-border);
+    border-radius: 32px;
+    padding: 3.5rem;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 4rem;
+    align-items: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+    position: relative;
+    overflow: hidden;
+}
+
+.couture-3d-card::before {
+    content: '';
     position: absolute;
-    right: 2rem;
-    top: 2rem;
-    width: 180px;
-    height: 180px;
-    pointer-events: auto;
-    z-index: 2;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gold-gradient);
+    opacity: 0.8;
+}
+
+.couture-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 480px;
+    background: radial-gradient(circle, rgba(36, 26, 19, 0.04) 0%, rgba(20, 14, 10, 0.18) 100%);
+    border-radius: 24px;
+    border: 1px solid var(--card-border);
+    overflow: hidden;
+    box-shadow: inset 0 0 40px rgba(0,0,0,0.15);
+}
+
+[data-theme="dark"] .couture-canvas-wrap {
+    background: radial-gradient(circle, rgba(42, 33, 25, 0.35) 0%, rgba(12, 10, 8, 0.85) 100%);
+}
+
+#mannequinCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+}
+
+#mannequinCanvas:active {
+    cursor: grabbing;
+}
+
+.couture-3d-badge {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    background: rgba(18, 14, 11, 0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(201, 164, 92, 0.4);
+    color: var(--champagne-gold);
+    padding: 0.45rem 1.15rem;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    z-index: 5;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+
+.couture-controls-bar {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(18, 14, 11, 0.85);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(201, 164, 92, 0.35);
+    padding: 0.5rem 1.25rem;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    z-index: 5;
+    color: #F8F3EA;
+    font-size: 0.8rem;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.3);
+}
+
+.couture-ctrl-btn {
+    background: transparent;
+    border: none;
+    color: #F8F3EA;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: color 0.2s ease;
+}
+
+.couture-ctrl-btn:hover {
+    color: var(--champagne-gold);
 }
 
 /* ==============================================================================
@@ -1047,6 +1154,14 @@ h1, h2, h3, h4, .font-heading {
     .hero-image {
         height: 400px;
     }
+    .couture-3d-card {
+        grid-template-columns: 1fr;
+        padding: 2rem;
+        gap: 2.5rem;
+    }
+    .couture-canvas-wrap {
+        height: 380px;
+    }
     .collections-grid {
         grid-template-columns: 1fr;
     }
@@ -1068,6 +1183,12 @@ h1, h2, h3, h4, .font-heading {
     }
     .hero-title {
         font-size: 2.1rem;
+    }
+    .couture-3d-card {
+        padding: 1.5rem 1rem;
+    }
+    .couture-canvas-wrap {
+        height: 320px;
     }
     .footer-grid {
         grid-template-columns: 1fr;

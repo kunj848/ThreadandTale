@@ -117,7 +117,7 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 
-<!-- Interactive Luxury Scripts -->
+<!-- Interactive Luxury Client Script -->
 <script src="<?= asset('assets/js/main.js') ?>"></script>
 </body>
 </html>
