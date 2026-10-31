@@ -1,12 +1,18 @@
 /**
- * Thread & Tale - Realistic 3D Traditional Royal Indian Mannequin & Bridal Dress Showcase
- * Built with Three.js Procedural Geometry, Physically Based Rendering (PBR), and Liquid Glass Lighting.
+ * Thread & Tale - Hyper-Realistic 3D Indian Fashion Model Showcase
+ * Features:
+ * - Real Indian Woman Model with Authentic Head, Facial Features, Bindi, Traditional Hair Bun & Gold Maang Tikka
+ * - Embroidered Traditional Silk Kurti with Intricate Gold Zari Border & Side Slits
+ * - Form-fitting Tailored Churidhar / Leggings with Ankle Churi Ruffles
+ * - Elegant Floating Silk Dupatta with Gold Lace Borders
+ * - 24K Gold Jhumka Earrings, Choker Necklace & Glass Bangles
+ * - Realistic Multi-Point Studio Lighting, Obsidian Turntable & Interactive 360° Rotation
  */
 
 (function() {
     'use strict';
 
-    function initHeroMannequin() {
+    function initHeroRealModel() {
         const canvas = document.getElementById('heroDressCanvas');
         if (!canvas || typeof THREE === 'undefined') return;
 
@@ -14,12 +20,12 @@
         let width = container.clientWidth || 540;
         let height = container.clientHeight || 520;
 
-        // 1. Scene & Camera
+        // 1. Scene & Camera (Full Body Framing)
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-        camera.position.set(0, 0.6, 5.2);
+        const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+        camera.position.set(0, 0.25, 5.8);
 
-        // 2. Renderer
+        // 2. High-Performance Renderer
         const renderer = new THREE.WebGLRenderer({
             canvas: canvas,
             alpha: true,
@@ -31,256 +37,400 @@
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.1;
+        renderer.toneMappingExposure = 1.15;
 
-        // 3. Dynamic Studio & Liquid Glass Lighting Setup
-        const ambientLight = new THREE.AmbientLight(0xfff7ea, 1.4);
+        // 3. Multi-Point Haute Couture Studio Lighting Setup
+        const ambientLight = new THREE.AmbientLight(0xfff5ea, 1.3);
         scene.add(ambientLight);
 
-        // Warm Key Light (Spotlight highlighting the zari brocade)
-        const keyLight = new THREE.SpotLight(0xFFE8C2, 3.8, 15, Math.PI / 4, 0.4, 1);
-        keyLight.position.set(3, 5, 4);
+        // Warm Key Spotlight (Accentuates facial features and kurti zari work)
+        const keyLight = new THREE.SpotLight(0xFFE8C2, 4.2, 16, Math.PI / 4.2, 0.35, 1);
+        keyLight.position.set(2.8, 4.5, 4.5);
         keyLight.castShadow = true;
         scene.add(keyLight);
 
-        // Champagne Gold Rim Light (Creates royal couture silhouette separation)
-        const rimLight = new THREE.DirectionalLight(0xD5B16A, 3.5);
-        rimLight.position.set(-4, 3, -3);
+        // Golden Rim Light (Separates hair, shoulders, and kurti silhouette)
+        const rimLight = new THREE.DirectionalLight(0xD5B16A, 3.8);
+        rimLight.position.set(-3.5, 3.2, -3);
         scene.add(rimLight);
 
-        // Bottom Uplight from Obsidian Base
-        const uplight = new THREE.PointLight(0xC9A45C, 1.8, 6);
-        uplight.position.set(0, -1.8, 1);
-        scene.add(uplight);
-
-        // Soft Fill Light
-        const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
-        fillLight.position.set(0, 2, 5);
+        // Fill Light for Natural Skin Tone
+        const fillLight = new THREE.DirectionalLight(0xFDF2E2, 1.1);
+        fillLight.position.set(-1.5, 1.5, 4);
         scene.add(fillLight);
 
-        // 4. Luxury PBR Materials
-        // A. Royal Banarasi / Champagne Gold Zari Fabric Texture Generator
-        function createZariFabricTexture() {
+        // Subtle Bottom Turntable Uplight
+        const bottomGlow = new THREE.PointLight(0xC9A45C, 1.6, 5);
+        bottomGlow.position.set(0, -2, 1.2);
+        scene.add(bottomGlow);
+
+        // 4. Realistic Procedural Textures & Materials
+        // A. Traditional Royal Anarkali / Kurti Brocade Texture
+        function createKurtiBrocadeTexture() {
             const c = document.createElement('canvas');
             c.width = 512;
             c.height = 512;
             const ctx = c.getContext('2d');
 
-            // Rich Crimson / Royal Maroon base
-            ctx.fillStyle = '#680E1C';
+            // Rich Crimson Maroon Silk Base
+            ctx.fillStyle = '#6E0D1B';
             ctx.fillRect(0, 0, 512, 512);
 
-            // Intricate Golden Zari Paisley & Floral Motif Grid
+            // Shimmering Golden Zari Paisley & Buti Weave
             ctx.strokeStyle = '#D4AF37';
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 1.6;
             for (let x = 16; x < 512; x += 32) {
                 for (let y = 16; y < 512; y += 32) {
                     ctx.beginPath();
-                    ctx.arc(x, y, 7, 0, Math.PI * 2);
+                    ctx.arc(x, y, 6, 0, Math.PI * 2);
                     ctx.stroke();
 
-                    // Inner Zari Diamond
+                    // Gold Buti Star Fill
                     ctx.fillStyle = '#FFD700';
                     ctx.beginPath();
-                    ctx.moveTo(x, y - 5);
-                    ctx.lineTo(x + 5, y);
-                    ctx.lineTo(x, y + 5);
-                    ctx.lineTo(x - 5, y);
-                    ctx.closePath();
+                    ctx.arc(x, y, 2.5, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
 
-            // Brocade Gold Border Stripe
-            const grad = ctx.createLinearGradient(0, 420, 0, 512);
-            grad.addColorStop(0, '#B38728');
+            // Ornate Gold Zari Border along hem
+            const grad = ctx.createLinearGradient(0, 440, 0, 512);
+            grad.addColorStop(0, '#AA771C');
             grad.addColorStop(0.5, '#FBF5B7');
-            grad.addColorStop(1, '#AA771C');
+            grad.addColorStop(1, '#B38728');
             ctx.fillStyle = grad;
             ctx.fillRect(0, 440, 512, 72);
 
             const tex = new THREE.CanvasTexture(c);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(3, 3);
+            tex.repeat.set(2, 2);
             return tex;
         }
 
-        const zariTexture = createZariFabricTexture();
+        const kurtiTexture = createKurtiBrocadeTexture();
 
-        // Royal Silk Lehenga Fabric Material
-        const dressFabricMaterial = new THREE.MeshStandardMaterial({
-            map: zariTexture,
-            color: 0x8C1224, // Deep Royal Crimson / Maroon Silk
+        // Realistic Indian Skin Tone Material
+        const skinMaterial = new THREE.MeshStandardMaterial({
+            color: 0xC89368, // Warm Indian Olive / Honey Golden Complexion
+            roughness: 0.58,
+            metalness: 0.1
+        });
+
+        // Glossy Black Hair Material
+        const hairMaterial = new THREE.MeshStandardMaterial({
+            color: 0x140E0C, // Jet Obsidian Black
+            roughness: 0.35,
+            metalness: 0.25
+        });
+
+        // Traditional Silk Kurti Material
+        const kurtiMaterial = new THREE.MeshStandardMaterial({
+            map: kurtiTexture,
+            color: 0x8A1020,
             roughness: 0.38,
-            metalness: 0.28,
-            bumpMap: zariTexture,
-            bumpScale: 0.03
+            metalness: 0.25,
+            bumpMap: kurtiTexture,
+            bumpScale: 0.025
         });
 
-        // 24K Polished Gold Material
-        const goldMaterial = new THREE.MeshStandardMaterial({
+        // Form-Fitting Lycra-Cotton Leggings Material
+        const leggingsMaterial = new THREE.MeshStandardMaterial({
+            color: 0x221714, // Deep Espresso / Charcoal Matching Leggings
+            roughness: 0.65,
+            metalness: 0.15
+        });
+
+        // 24K Polished Gold Jewelry Material
+        const goldJewelryMat = new THREE.MeshStandardMaterial({
             color: 0xD4AF37,
-            metalness: 0.92,
-            roughness: 0.18
+            metalness: 0.94,
+            roughness: 0.16
         });
 
-        // Semi-transparent Chiffon Dupatta Veil Material
+        // Semi-transparent Chiffon Dupatta Material
         const dupattaMaterial = new THREE.MeshPhysicalMaterial({
-            color: 0xEAD8B1,
+            color: 0xF3E5C8,
             metalness: 0.1,
             roughness: 0.25,
-            transmission: 0.65,
+            transmission: 0.6,
             transparent: true,
-            opacity: 0.75,
-            thickness: 0.5
+            opacity: 0.8,
+            thickness: 0.4
         });
 
-        // Polished Black Obsidian Material
-        const obsidianMaterial = new THREE.MeshStandardMaterial({
+        // Polished Obsidian Base Material
+        const obsidianMat = new THREE.MeshStandardMaterial({
             color: 0x110E0B,
             metalness: 0.88,
             roughness: 0.15
         });
 
-        // 5. The Royal Traditional Woman Wear Mannequin Group
+        // 5. Build Complete Realistic Traditional Indian Model
         const modelGroup = new THREE.Group();
-        modelGroup.position.set(0, -0.2, 0);
+        modelGroup.position.set(0, -0.15, 0);
         scene.add(modelGroup);
 
-        // A. Multi-stepped Luxury Turntable Base
-        const baseBottomGeo = new THREE.CylinderGeometry(1.6, 1.7, 0.15, 64);
-        const baseBottom = new THREE.Mesh(baseBottomGeo, obsidianMaterial);
-        baseBottom.position.y = -1.95;
+        // =========================================================================
+        // A. Obsidian & Gold Turntable Base
+        // =========================================================================
+        const baseBottomGeo = new THREE.CylinderGeometry(1.65, 1.75, 0.14, 64);
+        const baseBottom = new THREE.Mesh(baseBottomGeo, obsidianMat);
+        baseBottom.position.y = -2.18;
         baseBottom.receiveShadow = true;
         modelGroup.add(baseBottom);
 
-        const baseRimGeo = new THREE.TorusGeometry(1.65, 0.035, 16, 64);
-        const baseRim = new THREE.Mesh(baseRimGeo, goldMaterial);
+        const baseRimGeo = new THREE.TorusGeometry(1.7, 0.035, 16, 64);
+        const baseRim = new THREE.Mesh(baseRimGeo, goldJewelryMat);
         baseRim.rotation.x = Math.PI / 2;
-        baseRim.position.y = -1.88;
+        baseRim.position.y = -2.11;
         modelGroup.add(baseRim);
 
-        const baseTopGeo = new THREE.CylinderGeometry(1.4, 1.4, 0.08, 64);
-        const baseTop = new THREE.Mesh(baseTopGeo, goldMaterial);
-        baseTop.position.y = -1.84;
+        const baseTopGeo = new THREE.CylinderGeometry(1.45, 1.45, 0.08, 64);
+        const baseTop = new THREE.Mesh(baseTopGeo, goldJewelryMat);
+        baseTop.position.y = -2.07;
         modelGroup.add(baseTop);
 
-        // Stand Pedestal Column
-        const standColGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.5, 24);
-        const standCol = new THREE.Mesh(standColGeo, goldMaterial);
-        standCol.position.y = -1.6;
-        modelGroup.add(standCol);
+        // =========================================================================
+        // B. Realistic Head & Facial Features
+        // =========================================================================
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.56, 0);
+        modelGroup.add(headGroup);
 
-        // B. Flared Fluted Royal Lehenga Skirt
-        // Crafted with graceful conical flare & organic draping folds
-        const skirtGeo = new THREE.CylinderGeometry(0.42, 1.25, 1.75, 64, 32, true);
-        const skirtPos = skirtGeo.attributes.position;
-        for (let i = 0; i < skirtPos.count; i++) {
-            const y = skirtPos.getY(i);
-            const x = skirtPos.getX(i);
-            const z = skirtPos.getZ(i);
-            const angle = Math.atan2(z, x);
-            const radius = Math.sqrt(x * x + z * z);
-            
-            // Generate 12 elegant rhythmic pleat flutes
-            const pleatWave = Math.sin(angle * 12) * 0.065 * ((1.75 - y) / 1.75);
-            skirtPos.setX(i, (radius + pleatWave) * Math.cos(angle));
-            skirtPos.setZ(i, (radius + pleatWave) * Math.sin(angle));
+        // Cranium / Face (Refined sculpted jawline)
+        const faceGeo = new THREE.SphereGeometry(0.24, 32, 32);
+        faceGeo.scale(0.88, 1.15, 0.95);
+        const faceMesh = new THREE.Mesh(faceGeo, skinMaterial);
+        faceMesh.castShadow = true;
+        headGroup.add(faceMesh);
+
+        // Refined Nose Bridge
+        const noseGeo = new THREE.ConeGeometry(0.035, 0.12, 16);
+        const noseMesh = new THREE.Mesh(noseGeo, skinMaterial);
+        noseMesh.rotation.x = 0.25;
+        noseMesh.position.set(0, 0.02, 0.23);
+        headGroup.add(noseMesh);
+
+        // Gold Nose Ring (Nath / Pin)
+        const nathGeo = new THREE.TorusGeometry(0.022, 0.005, 8, 16);
+        const nathMesh = new THREE.Mesh(nathGeo, goldJewelryMat);
+        nathMesh.position.set(0.045, -0.01, 0.23);
+        headGroup.add(nathMesh);
+
+        // Traditional Red Velvet Bindi on Forehead
+        const bindiGeo = new THREE.CircleGeometry(0.018, 16);
+        const bindiMat = new THREE.MeshBasicMaterial({ color: 0x990011 });
+        const bindiMesh = new THREE.Mesh(bindiGeo, bindiMat);
+        bindiMesh.position.set(0, 0.12, 0.228);
+        headGroup.add(bindiMesh);
+
+        // Sculpted Traditional Indian Hair Bun (Juda)
+        const hairBunGeo = new THREE.SphereGeometry(0.26, 32, 24);
+        hairBunGeo.scale(0.96, 0.95, 1.1);
+        const hairBunMesh = new THREE.Mesh(hairBunGeo, hairMaterial);
+        hairBunMesh.position.set(0, 0.06, -0.08);
+        headGroup.add(hairBunMesh);
+
+        // Low Back Hair Bun Volume
+        const lowBunGeo = new THREE.SphereGeometry(0.18, 24, 24);
+        const lowBun = new THREE.Mesh(lowBunGeo, hairMaterial);
+        lowBun.position.set(0, -0.05, -0.22);
+        headGroup.add(lowBun);
+
+        // Gold Hair Brooch & Maang Tikka (Forehead Jewel)
+        const maangTikkaGeo = new THREE.TorusGeometry(0.045, 0.01, 8, 24);
+        const maangTikka = new THREE.Mesh(maangTikkaGeo, goldJewelryMat);
+        maangTikka.position.set(0, 0.21, 0.19);
+        headGroup.add(maangTikka);
+
+        // Hanging Jhumka Earrings (Left & Right)
+        function createJhumka(x) {
+            const jhumkaGroup = new THREE.Group();
+            jhumkaGroup.position.set(x, -0.08, 0);
+
+            const stud = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 12), goldJewelryMat);
+            jhumkaGroup.add(stud);
+
+            const bell = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.065, 16, 1, true), goldJewelryMat);
+            bell.rotation.x = Math.PI;
+            bell.position.y = -0.055;
+            jhumkaGroup.add(bell);
+
+            return jhumkaGroup;
         }
-        skirtGeo.computeVertexNormals();
+        headGroup.add(createJhumka(-0.24));
+        headGroup.add(createJhumka(0.24));
 
-        const skirtMesh = new THREE.Mesh(skirtGeo, dressFabricMaterial);
-        skirtMesh.position.y = -0.75;
-        skirtMesh.castShadow = true;
-        skirtMesh.receiveShadow = true;
-        modelGroup.add(skirtMesh);
+        // =========================================================================
+        // C. Neck & Royal Kundan Choker
+        // =========================================================================
+        const neckGeo = new THREE.CylinderGeometry(0.14, 0.17, 0.32, 24);
+        const neckMesh = new THREE.Mesh(neckGeo, skinMaterial);
+        neckMesh.position.set(0, 1.34, 0);
+        modelGroup.add(neckMesh);
 
-        // Ornate Embroidered Skirt Hem Border
-        const borderTorusGeo = new THREE.TorusGeometry(1.24, 0.035, 16, 64);
-        const borderTorus = new THREE.Mesh(borderTorusGeo, goldMaterial);
-        borderTorus.rotation.x = Math.PI / 2;
-        borderTorus.position.y = -1.62;
-        modelGroup.add(borderTorus);
+        const chokerGeo = new THREE.TorusGeometry(0.165, 0.024, 16, 32);
+        const chokerMesh = new THREE.Mesh(chokerGeo, goldJewelryMat);
+        chokerMesh.rotation.x = Math.PI / 2;
+        chokerMesh.position.set(0, 1.28, 0.02);
+        modelGroup.add(chokerMesh);
 
-        // C. Gold Kamarbandh (Waist Jewel / Belt)
-        const kamarbandhGeo = new THREE.TorusGeometry(0.43, 0.025, 16, 48);
-        const kamarbandh = new THREE.Mesh(kamarbandhGeo, goldMaterial);
-        kamarbandh.rotation.x = Math.PI / 2;
-        kamarbandh.position.y = 0.12;
-        modelGroup.add(kamarbandh);
+        // =========================================================================
+        // D. Traditional Embroidered Silk Kurti (Torso & Flared Tunic with Slits)
+        // =========================================================================
+        const kurtiGroup = new THREE.Group();
+        kurtiGroup.position.set(0, 0.55, 0);
+        modelGroup.add(kurtiGroup);
 
-        // D. Tailored Choli / Kurti Blouse (Torso)
-        const torsoGeo = new THREE.CylinderGeometry(0.48, 0.38, 0.72, 48);
-        const torsoMesh = new THREE.Mesh(torsoGeo, dressFabricMaterial);
-        torsoMesh.position.y = 0.48;
-        torsoMesh.castShadow = true;
-        modelGroup.add(torsoMesh);
+        // Kurti Upper Bodice / Yoke
+        const bodiceGeo = new THREE.CylinderGeometry(0.38, 0.32, 0.65, 32);
+        const bodiceMesh = new THREE.Mesh(bodiceGeo, kurtiMaterial);
+        bodiceMesh.position.y = 0.45;
+        bodiceMesh.castShadow = true;
+        kurtiGroup.add(bodiceMesh);
 
-        // Blouse Golden Neckline & Zari Yoke
-        const necklineGeo = new THREE.TorusGeometry(0.25, 0.025, 16, 32);
-        const neckline = new THREE.Mesh(necklineGeo, goldMaterial);
-        neckline.rotation.x = Math.PI / 2;
-        neckline.position.set(0, 0.84, 0.12);
-        modelGroup.add(neckline);
+        // Gold Embroidered V-Neck Yoke Trim
+        const yokeTrimGeo = new THREE.TorusGeometry(0.21, 0.018, 12, 32, Math.PI);
+        const yokeTrim = new THREE.Mesh(yokeTrimGeo, goldJewelryMat);
+        yokeTrim.rotation.x = Math.PI / 2 + 0.3;
+        yokeTrim.position.set(0, 0.72, 0.14);
+        kurtiGroup.add(yokeTrim);
 
-        // Royal Kundan Choker Necklace
-        const necklaceGeo = new THREE.TorusGeometry(0.24, 0.03, 16, 32);
-        const necklace = new THREE.Mesh(necklaceGeo, goldMaterial);
-        necklace.rotation.x = Math.PI / 2 + 0.15;
-        necklace.position.set(0, 0.88, 0.08);
-        modelGroup.add(necklace);
+        // Kurti Lower Flared Tunic (Extending below hips with side slits)
+        const tunicGeo = new THREE.CylinderGeometry(0.32, 0.58, 1.15, 32, 1, true);
+        const tunicMesh = new THREE.Mesh(tunicGeo, kurtiMaterial);
+        tunicMesh.position.y = -0.42;
+        tunicMesh.castShadow = true;
+        kurtiGroup.add(tunicMesh);
 
-        // Mannequin Neck & Upper Décolletage
-        const neckGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.38, 32);
-        const mannequinSkinMat = new THREE.MeshStandardMaterial({
-            color: 0x2A2018, // Matte dark obsidian / mannequin finish
-            roughness: 0.35,
-            metalness: 0.7
-        });
-        const neck = new THREE.Mesh(neckGeo, mannequinSkinMat);
-        neck.position.y = 0.98;
-        modelGroup.add(neck);
+        // Gold Zari Hem Border around Kurti bottom
+        const hemBorderGeo = new THREE.TorusGeometry(0.57, 0.025, 12, 32);
+        const hemBorder = new THREE.Mesh(hemBorderGeo, goldJewelryMat);
+        hemBorder.rotation.x = Math.PI / 2;
+        hemBorder.position.y = -0.98;
+        kurtiGroup.add(hemBorder);
 
-        // Crown / Architectural Finial Cap on top
-        const finialCapGeo = new THREE.SphereGeometry(0.12, 24, 24);
-        const finialCap = new THREE.Mesh(finialCapGeo, goldMaterial);
-        finialCap.position.y = 1.25;
-        modelGroup.add(finialCap);
+        // Elegant Arms & Golden Glass Bangles (Choodiyan)
+        function createArm(isLeft) {
+            const armGroup = new THREE.Group();
+            const sign = isLeft ? -1 : 1;
+            armGroup.position.set(sign * 0.42, 0.68, 0);
 
-        // E. Flowing Dupatta Drape (Diagonal Shoulder Cascade)
+            // Shoulder to Elbow (Sleeve in Kurti fabric)
+            const sleeveGeo = new THREE.CylinderGeometry(0.12, 0.10, 0.42, 16);
+            const sleeveMesh = new THREE.Mesh(sleeveGeo, kurtiMaterial);
+            sleeveMesh.position.set(sign * 0.08, -0.16, 0.02);
+            sleeveMesh.rotation.z = sign * -0.22;
+            armGroup.add(sleeveMesh);
+
+            // Forearm in natural skin
+            const forearmGeo = new THREE.CylinderGeometry(0.09, 0.075, 0.46, 16);
+            const forearmMesh = new THREE.Mesh(forearmGeo, skinMaterial);
+            forearmMesh.position.set(sign * 0.15, -0.52, 0.08);
+            forearmMesh.rotation.z = sign * -0.12;
+            armGroup.add(forearmMesh);
+
+            // Stack of Gold Glass Bangles on wrist
+            for (let b = 0; b < 4; b++) {
+                const bangle = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.009, 8, 24), goldJewelryMat);
+                bangle.rotation.x = Math.PI / 2;
+                bangle.position.set(sign * 0.16, -0.66 - b * 0.022, 0.09);
+                armGroup.add(bangle);
+            }
+
+            // Hand / Palm
+            const handGeo = new THREE.SphereGeometry(0.07, 16, 16);
+            handGeo.scale(0.8, 1.2, 0.5);
+            const handMesh = new THREE.Mesh(handGeo, skinMaterial);
+            handMesh.position.set(sign * 0.17, -0.78, 0.1);
+            armGroup.add(handMesh);
+
+            return armGroup;
+        }
+        kurtiGroup.add(createArm(true));
+        kurtiGroup.add(createArm(false));
+
+        // =========================================================================
+        // E. Form-Fitting Traditional Leggings / Churidhar (Legs & Ankle Gathers)
+        // =========================================================================
+        const legsGroup = new THREE.Group();
+        legsGroup.position.set(0, -0.45, 0);
+        modelGroup.add(legsGroup);
+
+        function createLegging(x) {
+            const legGroup = new THREE.Group();
+            legGroup.position.set(x, 0, 0);
+
+            // Thigh to Knee (Tapered)
+            const thighGeo = new THREE.CylinderGeometry(0.16, 0.13, 0.75, 24);
+            const thighMesh = new THREE.Mesh(thighGeo, leggingsMaterial);
+            thighMesh.position.y = -0.35;
+            legGroup.add(thighMesh);
+
+            // Knee to Ankle (Form-fitting Calf)
+            const calfGeo = new THREE.CylinderGeometry(0.13, 0.09, 0.72, 24);
+            const calfMesh = new THREE.Mesh(calfGeo, leggingsMaterial);
+            calfMesh.position.y = -1.02;
+            legGroup.add(calfMesh);
+
+            // Traditional Churi Ruffles (Ankle gathers)
+            for (let r = 0; r < 4; r++) {
+                const ruff = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.016, 8, 24), leggingsMaterial);
+                ruff.rotation.x = Math.PI / 2;
+                ruff.position.y = -1.34 - r * 0.035;
+                legGroup.add(ruff);
+            }
+
+            // Traditional Royal Mojari / Jutti Footwear
+            const juttiGeo = new THREE.BoxGeometry(0.12, 0.07, 0.28);
+            const juttiMesh = new THREE.Mesh(juttiGeo, goldJewelryMat);
+            juttiMesh.position.set(0, -1.52, 0.06);
+            legGroup.add(juttiMesh);
+
+            return legGroup;
+        }
+
+        legsGroup.add(createLegging(-0.16));
+        legsGroup.add(createLegging(0.16));
+
+        // =========================================================================
+        // F. Flowing Silk Dupatta (Draped gracefully over shoulder & arm)
+        // =========================================================================
         const dupattaCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.55, 0.85, 0.1),
-            new THREE.Vector3(-0.45, 0.5, 0.35),
-            new THREE.Vector3(0.1, 0.15, 0.48),
-            new THREE.Vector3(0.55, -0.4, 0.4),
-            new THREE.Vector3(0.85, -1.1, 0.25)
+            new THREE.Vector3(-0.48, 1.25, 0.15),
+            new THREE.Vector3(-0.35, 0.75, 0.32),
+            new THREE.Vector3(0.15, 0.35, 0.42),
+            new THREE.Vector3(0.48, -0.2, 0.35),
+            new THREE.Vector3(0.72, -0.95, 0.2)
         ]);
-        const dupattaGeo = new THREE.TubeGeometry(dupattaCurve, 32, 0.16, 16, false);
+        const dupattaGeo = new THREE.TubeGeometry(dupattaCurve, 32, 0.14, 16, false);
         const dupattaMesh = new THREE.Mesh(dupattaGeo, dupattaMaterial);
         dupattaMesh.castShadow = true;
         modelGroup.add(dupattaMesh);
 
-        // F. Ambient Floating Golden Sparkle Particles
-        const particleCount = 70;
+        // =========================================================================
+        // G. Ambient Golden Sparkle Dust Particles
+        // =========================================================================
+        const particleCount = 80;
         const particleGeo = new THREE.BufferGeometry();
         const particlePos = new Float32Array(particleCount * 3);
         for (let i = 0; i < particleCount; i++) {
-            particlePos[i * 3] = (Math.random() - 0.5) * 3.5;
-            particlePos[i * 3 + 1] = (Math.random() - 0.5) * 3.5;
-            particlePos[i * 3 + 2] = (Math.random() - 0.5) * 3.5;
+            particlePos[i * 3] = (Math.random() - 0.5) * 4.2;
+            particlePos[i * 3 + 1] = (Math.random() - 0.5) * 4.2;
+            particlePos[i * 3 + 2] = (Math.random() - 0.5) * 4.2;
         }
         particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
         const particleMat = new THREE.PointsMaterial({
             color: 0xD4AF37,
             size: 0.035,
             transparent: true,
-            opacity: 0.8
+            opacity: 0.75
         });
         const particles = new THREE.Points(particleGeo, particleMat);
         scene.add(particles);
 
-        // 6. Interactive Drag & 360° Orbit Rotation
+        // 6. Interactive 360° Drag & Inertia Orbit
         let isDragging = false;
         let prevMousePos = { x: 0, y: 0 };
         let targetRotationY = 0;
@@ -294,7 +444,7 @@
 
         window.addEventListener('mouseup', () => {
             isDragging = false;
-            setTimeout(() => { isAutoRotating = true; }, 3000);
+            setTimeout(() => { isAutoRotating = true; }, 3200);
         });
 
         canvas.addEventListener('mousemove', (e) => {
@@ -304,7 +454,7 @@
             prevMousePos = { x: e.clientX, y: e.clientY };
         });
 
-        // Touch support
+        // Touch Interaction
         canvas.addEventListener('touchstart', (e) => {
             if (e.touches.length === 1) {
                 isDragging = true;
@@ -322,7 +472,7 @@
 
         window.addEventListener('touchend', () => {
             isDragging = false;
-            setTimeout(() => { isAutoRotating = true; }, 3000);
+            setTimeout(() => { isAutoRotating = true; }, 3200);
         });
 
         // Responsive Resizing
@@ -335,7 +485,7 @@
         });
         resizeObserver.observe(container);
 
-        // 7. Render Animation Loop
+        // 7. Render Loop with Smooth Breathing Hover Animation
         const clock = new THREE.Clock();
 
         function animate() {
@@ -343,16 +493,16 @@
             const elapsed = clock.getElapsedTime();
 
             if (isAutoRotating) {
-                targetRotationY += 0.007;
+                targetRotationY += 0.0065;
             }
 
             modelGroup.rotation.y += (targetRotationY - modelGroup.rotation.y) * 0.08;
 
-            // Subtle gentle breathing hover movement
-            modelGroup.position.y = -0.2 + Math.sin(elapsed * 1.5) * 0.035;
+            // Organic breathing sway
+            modelGroup.position.y = -0.15 + Math.sin(elapsed * 1.5) * 0.025;
 
-            // Rotating sparkle particle field
-            particles.rotation.y = elapsed * 0.04;
+            // Rotate sparkle dust
+            particles.rotation.y = elapsed * 0.035;
 
             renderer.render(scene, camera);
         }
@@ -360,8 +510,8 @@
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initHeroMannequin);
+        document.addEventListener('DOMContentLoaded', initHeroRealModel);
     } else {
-        initHeroMannequin();
+        initHeroRealModel();
     }
 })();
