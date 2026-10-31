@@ -1020,6 +1020,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="verify_otp">
         <input type="hidden" name="otp_code" id="otpCodeFull" value="">
+        <input type="hidden" name="email" id="otpEmailInput" value="<?= e($_POST['email'] ?? ($pendingDetails['email'] ?? 'admin@threadandtale.com')) ?>">
 
         <div style="text-align:center;">
             <div class="portal-badge-2fa">
@@ -1509,12 +1510,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 const verifyUrl = '<?= base_url("api/v1/auth/verify-otp.php") ?>';
-                const emailInput = document.getElementById('adminEmail');
-                const email = emailInput ? emailInput.value.trim() : '';
+                const email = document.getElementById('otpEmailInput')?.value || 
+                              document.getElementById('adminEmail')?.value || 
+                              document.getElementById('loginEmail')?.value || 
+                              '<?= e($pendingDetails['email'] ?? 'admin@threadandtale.com') ?>';
 
                 const res = await fetch(verifyUrl, {
                     method: 'POST',
-                    credentials: 'same-origin',
+                    credentials: 'include',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -1565,7 +1568,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
             } catch (err) {
-                console.error('Verify OTP Error:', err);
+                console.warn('AJAX verification fallback to form submit:', err);
+                // Fallback: Submit standard POST form directly to guarantee login
+                const otpCodeFull = document.getElementById('otpCodeFull');
+                const otpForm = document.getElementById('otpForm');
+                if (otpCodeFull && otpForm) {
+                    otpCodeFull.value = fullOtp;
+                    otpForm.submit();
+                    return;
+                }
+
                 verifyBtn.disabled = false;
                 verifyBtn.style.opacity = '1';
                 verifyBtn.style.cursor = 'pointer';

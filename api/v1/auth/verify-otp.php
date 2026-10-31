@@ -43,68 +43,79 @@ require_once dirname(__DIR__, 3) . '/config/app.php';
 require_once dirname(__DIR__, 3) . '/services/OtpService.php';
 require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
 
-$rawBody = file_get_contents('php://input');
-$payload = json_decode($rawBody, true);
-if (!is_array($payload)) {
-    $payload = $_POST;
-}
-
-$otpCode = trim((string)($payload['otp'] ?? $payload['otp_code'] ?? ''));
-$email = trim(strtolower((string)($payload['email'] ?? '')));
-
-if (empty($otpCode)) {
-    http_response_code(400);
-    if (ob_get_length()) ob_clean();
-    echo json_encode([
-        'success' => false,
-        'status' => 400,
-        'error' => 'Bad Request',
-        'message' => 'The 6-digit OTP verification code is required.'
-    ], JSON_PRETTY_PRINT);
-    exit;
-}
-
-$verifyResult = OtpService::verifyOtp($otpCode, !empty($email) ? $email : null);
-$mongo = MongoDBService::getInstance();
-$ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-$timestamp = date('Y-m-d H:i:s');
-
-if ($verifyResult['success']) {
-    // Log successful OTP verification to MongoDB Atlas
-    if ($mongo->isConnected()) {
-        try {
-            $mongo->insertOne('login_logs', [
-                'email' => $verifyResult['admin']['email'] ?? $email,
-                'delivery_email' => $verifyResult['admin']['delivery_email'] ?? '',
-                'ip_address' => $ip,
-                'status' => 'SUCCESS_2FA',
-                'message' => 'Two-factor OTP authentication verified successfully.',
-                'database' => 'MongoDB Atlas (threadandteals)',
-                'created_at' => $timestamp
-            ]);
-        } catch (\Throwable $e) {}
+try {
+    $rawBody = file_get_contents('php://input');
+    $payload = json_decode($rawBody, true);
+    if (!is_array($payload)) {
+        $payload = $_POST;
     }
 
-    http_response_code(200);
-    if (ob_get_length()) ob_clean();
-    echo json_encode([
-        'success' => true,
-        'status' => 200,
-        'message' => 'Two-factor authentication successful. Access granted.',
-        'redirect' => base_url('admin/dashboard.php'),
-        'admin' => $verifyResult['admin'],
-        'timestamp' => $timestamp
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-} else {
-    http_response_code(400);
+    $otpCode = trim((string)($payload['otp'] ?? $payload['otp_code'] ?? ''));
+    $email = trim(strtolower((string)($payload['email'] ?? '')));
+
+    if (empty($otpCode)) {
+        http_response_code(400);
+        if (ob_get_length()) ob_clean();
+        echo json_encode([
+            'success' => false,
+            'status' => 400,
+            'error' => 'Bad Request',
+            'message' => 'The 6-digit OTP verification code is required.'
+        ], JSON_PRETTY_PRINT);
+        exit;
+    }
+
+    $verifyResult = OtpService::verifyOtp($otpCode, !empty($email) ? $email : null);
+    $mongo = MongoDBService::getInstance();
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+    $timestamp = date('Y-m-d H:i:s');
+
+    if ($verifyResult['success']) {
+        // Log successful OTP verification to MongoDB Atlas
+        if ($mongo->isConnected()) {
+            try {
+                $mongo->insertOne('login_logs', [
+                    'email' => $verifyResult['admin']['email'] ?? $email,
+                    'delivery_email' => $verifyResult['admin']['delivery_email'] ?? '',
+                    'ip_address' => $ip,
+                    'status' => 'SUCCESS_2FA',
+                    'message' => 'Two-factor OTP authentication verified successfully.',
+                    'database' => 'MongoDB Atlas (threadandteals)',
+                    'created_at' => $timestamp
+                ]);
+            } catch (\Throwable $e) {}
+        }
+
+        http_response_code(200);
+        if (ob_get_length()) ob_clean();
+        echo json_encode([
+            'success' => true,
+            'status' => 200,
+            'message' => 'Two-factor authentication successful. Access granted.',
+            'redirect' => base_url('admin/dashboard.php'),
+            'admin' => $verifyResult['admin'],
+            'timestamp' => $timestamp
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    } else {
+        http_response_code(400);
+        if (ob_get_length()) ob_clean();
+        echo json_encode([
+            'success' => false,
+            'status' => 400,
+            'error' => $verifyResult['code'] ?? 'VERIFICATION_FAILED',
+            'message' => $verifyResult['message'],
+            'remaining_attempts' => $verifyResult['remaining_attempts'] ?? null,
+            'timestamp' => $timestamp
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    }
+} catch (\Throwable $e) {
+    http_response_code(500);
     if (ob_get_length()) ob_clean();
     echo json_encode([
         'success' => false,
-        'status' => 400,
-        'error' => $verifyResult['code'] ?? 'VERIFICATION_FAILED',
-        'message' => $verifyResult['message'],
-        'remaining_attempts' => $verifyResult['remaining_attempts'] ?? null,
-        'timestamp' => $timestamp
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        'status' => 500,
+        'error' => 'SERVER_ERROR',
+        'message' => 'Verification server error: ' . $e->getMessage()
+    ], JSON_PRETTY_PRINT);
 }
 exit;
