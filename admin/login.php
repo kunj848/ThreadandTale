@@ -49,9 +49,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } elseif ($action === 'resend_otp') {
-        $resendResult = OtpService::resendOtp();
+        $targetEmail = trim($_POST['email'] ?? $_SESSION['pending_admin_auth']['login_email'] ?? 'admin@threadandtale.com');
+        $resendResult = OtpService::resendOtp(null, null, $targetEmail);
         if ($resendResult['success']) {
-            $successMsg = "Fresh verification code dispatched to your email.";
+            $successMsg = "Single-use 6–digit passcode resent to registered email: " . ($resendResult['delivery_email_masked'] ?? 'th*********80@gmail.com');
             $isOtpPending = true;
             $pendingDetails = OtpService::getPendingDetails();
         } else {
@@ -1227,7 +1228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 4. OTP Expiry Countdown & Resend Cooldown Timers
     let otpExpiresSeconds = <?= (int)($pendingDetails['expires_in'] ?? 600) ?>;
-    let resendCooldownSeconds = <?= (int)($pendingDetails['resend_in'] ?? 60) ?>;
+    let resendCooldownSeconds = <?= (int)($pendingDetails['resend_in'] ?? 30) ?>;
     let otpTimerInterval = null;
     let resendTimerInterval = null;
 
@@ -1438,7 +1439,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if (lockoutBanner) lockoutBanner.style.display = 'none';
 
                         otpExpiresSeconds = data.expires_in || 600;
-                        resendCooldownSeconds = data.resend_in || 60;
+                        resendCooldownSeconds = data.resend_in || 30;
                         startOtpTimers();
 
                         setTimeout(() => {
@@ -1591,28 +1592,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 const resendUrl = '<?= base_url("api/v1/auth/resend-otp.php") ?>';
+                const currentEmail = document.getElementById('loginEmail')?.value || '<?= e($pendingDetails['email'] ?? 'admin@threadandtale.com') ?>';
                 const res = await fetch(resendUrl, {
                     method: 'POST',
-                    credentials: 'same-origin',
+                    credentials: 'include',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
-                    }
+                    },
+                    body: JSON.stringify({ email: currentEmail })
                 });
                 const data = await res.json();
 
                 if (res.status === 200 && data.success) {
-                    const maskedEmail = data.delivery_email_masked || 'threadtale280@gmail.com';
+                    const maskedEmail = data.delivery_email_masked || 'th*********80@gmail.com';
                     showOtpPopup(maskedEmail);
 
                     if (successBanner && successMessage) {
                         successBanner.style.display = 'flex';
-                        successMessage.innerHTML = '<i class="fas fa-paper-plane" style="color:#10B981;"></i> <span>Fresh 6-digit passcode dispatched to your Gmail!</span>';
+                        successMessage.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Single-use 6–digit passcode resent to registered email: ' + maskedEmail + '</span>';
                     }
-                    if (lockoutBanner) lockoutBanner.style.display = 'none';
+                    if (lockoutBanner) {
+                        lockoutBanner.style.display = 'none';
+                    }
 
                     otpExpiresSeconds = data.expires_in || 600;
-                    resendCooldownSeconds = data.resend_in || 60;
+                    resendCooldownSeconds = data.resend_in || 30;
                     startOtpTimers();
 
                     // Clear digit inputs

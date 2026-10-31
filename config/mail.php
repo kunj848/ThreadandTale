@@ -21,7 +21,7 @@ return [
     'otp' => [
         'length' => 6,
         'expiry_seconds' => (int)env('OTP_EXPIRY_SECONDS', 600), // 10 minutes
-        'resend_cooldown' => (int)env('OTP_RESEND_COOLDOWN', 60), // 60 seconds
+        'resend_cooldown' => (int)env('OTP_RESEND_COOLDOWN', 30), // 30 seconds
         'max_attempts' => 5
     ]
 ];

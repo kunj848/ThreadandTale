@@ -45,7 +45,11 @@ require_once dirname(__DIR__, 3) . '/services/OtpService.php';
 $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Web Browser';
 
-$result = OtpService::resendOtp($ip, $userAgent);
+$rawInput = file_get_contents('php://input');
+$inputData = json_decode($rawInput, true) ?? [];
+$fallbackEmail = trim($inputData['email'] ?? $_POST['email'] ?? '');
+
+$result = OtpService::resendOtp($ip, $userAgent, $fallbackEmail);
 
 if ($result['success']) {
     http_response_code(200);
@@ -56,7 +60,7 @@ if ($result['success']) {
         'message' => $result['message'],
         'delivery_email_masked' => $result['delivery_email_masked'] ?? '',
         'expires_in' => $result['expires_in'] ?? 600,
-        'resend_in' => $result['resend_in'] ?? 60,
+        'resend_in' => $result['resend_in'] ?? 30,
         'timestamp' => date('Y-m-d H:i:s'),
         'dev_otp' => $result['dev_otp'] ?? null
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

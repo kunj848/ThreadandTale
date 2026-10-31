@@ -68,3 +68,4 @@ EXPOSE 80
 
 # 9. Launch Apache in Foreground
 CMD ["apache2-foreground"]
+
