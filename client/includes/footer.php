@@ -76,6 +76,33 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
     </div>
 </footer>
 
+<!-- Premium Mobile Bottom Navigation Bar (Responsive View Only) -->
+<nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <a href="<?= base_url('client/index.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'home' ? 'active' : '' ?>">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="<?= base_url('client/category.php?slug=women') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'categories' ? 'active' : '' ?>">
+        <i class="fas fa-th-large"></i>
+        <span>Category</span>
+    </a>
+    <a href="<?= base_url('client/products.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'shop' ? 'active' : '' ?>">
+        <i class="fas fa-gem"></i>
+        <span>Festive</span>
+    </a>
+    <a href="<?= base_url('client/cart.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'cart' ? 'active' : '' ?>">
+        <div class="bottom-nav-cart-wrap">
+            <i class="fas fa-shopping-bag"></i>
+            <span class="bottom-cart-badge" id="bottomCartCount">2</span>
+        </div>
+        <span>Cart</span>
+    </a>
+    <a href="<?= base_url('admin/login.php') ?>" class="bottom-nav-item">
+        <i class="fas fa-user"></i>
+        <span>Profile</span>
+    </a>
+</nav>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 <!-- Lenis Smooth Scroll Engine (Official Lenis.dev bundle) -->
 <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>

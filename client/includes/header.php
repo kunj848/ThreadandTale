@@ -125,11 +125,6 @@ $categories = ProductService::getCategories(true);
                 <a href="<?= base_url('admin/login.php') ?>" class="user-profile-circle" title="My Profile / Account">
                     <i class="fas fa-user"></i>
                 </a>
-
-                <!-- Mobile Hamburger Menu Button -->
-                <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open Navigation Menu">
-                    <i class="fas fa-bars"></i>
-                </button>
             </div>
         </div>
 
@@ -140,25 +135,5 @@ $categories = ProductService::getCategories(true);
                 <input type="text" name="q" placeholder="Search kurtis, dresses, mens, child..." value="<?= e($_GET['q'] ?? '') ?>">
             </form>
         </div>
-
-        <!-- Mobile Drawer Navigation Menu -->
-        <div class="mobile-nav-drawer" id="mobileNavDrawer">
-            <div class="drawer-header">
-                <div class="brand-name" style="font-size:1.15rem;">Thread &amp; Tale</div>
-                <button type="button" class="drawer-close-btn" id="drawerCloseBtn"><i class="fas fa-times"></i></button>
-            </div>
-            <ul class="drawer-links">
-                <li><a href="<?= base_url('client/index.php') ?>"><i class="fas fa-home"></i> Home</a></li>
-                <li><a href="<?= base_url('client/about.php') ?>"><i class="fas fa-info-circle"></i> About</a></li>
-                <li class="drawer-group-title">Collections</li>
-                <li><a href="<?= base_url('client/category.php?slug=men') ?>"><i class="fas fa-male"></i> Mens Collection</a></li>
-                <li><a href="<?= base_url('client/category.php?slug=women') ?>"><i class="fas fa-female"></i> Women Collection</a></li>
-                <li><a href="<?= base_url('client/category.php?slug=child') ?>"><i class="fas fa-child"></i> Child Collection</a></li>
-                <li class="drawer-group-title">Account &amp; Orders</li>
-                <li><a href="<?= base_url('client/cart.php') ?>"><i class="fas fa-shopping-cart"></i> Cart</a></li>
-                <li><a href="<?= base_url('admin/login.php') ?>"><i class="fas fa-user"></i> Profile / Admin Login</a></li>
-            </ul>
-        </div>
-        <div class="drawer-backdrop" id="drawerBackdrop"></div>
     </div>
 </header>
