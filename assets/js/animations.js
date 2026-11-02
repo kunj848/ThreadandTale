@@ -324,9 +324,54 @@
     }
 
     /* ==========================================================================
+       LENIS.DEV SMOOTH SCROLL INTEGRATION (Luxurious Kinetic Scrolling)
+       ========================================================================== */
+    function initLenisSmoothScroll() {
+        if (prefersReducedMotion || typeof Lenis === 'undefined') return;
+
+        try {
+            const lenis = new Lenis({
+                duration: 1.25,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                direction: 'vertical',
+                gestureDirection: 'vertical',
+                smooth: true,
+                smoothTouch: false,
+                touchMultiplier: 1.5,
+                infinite: false
+            });
+
+            window.lenisInstance = lenis;
+
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+
+            // Connect with in-page anchor links smoothly
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    const href = this.getAttribute('href');
+                    if (href && href !== '#') {
+                        const target = document.querySelector(href);
+                        if (target) {
+                            e.preventDefault();
+                            lenis.scrollTo(target, { offset: -80 });
+                        }
+                    }
+                });
+            });
+        } catch (err) {
+            console.warn('Lenis Smooth Scroll init error:', err);
+        }
+    }
+
+    /* ==========================================================================
        Master Initialization Routine
        ========================================================================== */
     function initAllAnimations() {
+        initLenisSmoothScroll();
         initLiquidGlassBackground();
         initPreloader();
         initMagneticCursor();

@@ -70,6 +70,8 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<!-- Lenis Smooth Scroll Engine (Official Lenis.dev bundle) -->
+<script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
 <script src="<?= asset('assets/js/stylekart-3d.js') ?>"></script>
 <!-- Premium Animation Enhancement Suite (Zero UI Regression) -->
 <script src="<?= asset('assets/js/particles.js') ?>" defer></script>

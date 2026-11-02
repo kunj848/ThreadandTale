@@ -5,6 +5,29 @@
  */
 
 /* ==============================================================================
+   0. Lenis Smooth Scroll Recommended Styles (Zero UI Layout Breaks)
+   ============================================================================== */
+html.lenis, html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
+}
+
+.lenis.lenis-scrolling iframe {
+    pointer-events: none;
+}
+
+/* ==============================================================================
    1. Accessibility: Prefers-Reduced-Motion
    ============================================================================== */
 @media (prefers-reduced-motion: reduce) {
