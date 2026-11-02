@@ -40,11 +40,16 @@ $categories = ProductService::getCategories(true);
 </head>
 <body>
 
-<!-- 1. Top Festive Promo Announcement Bar -->
+<!-- 1. Top Festive Promo Announcement Bar (Matching Reference Mockup) -->
 <div class="top-promo-bar">
-    <div class="top-promo-content">
-        <span><i class="fas fa-gift"></i> <strong>Diwali Mega Sale 🔥</strong> Up to 60% OFF on All Products | Use Code:</span>
-        <span class="top-promo-code">DIWALI60</span>
+    <div class="container top-promo-container">
+        <div class="top-promo-center">
+            <span>✦ Diwali Mega Sale ✦ Up to 60% OFF on All Products | Use Code:</span>
+            <span class="top-promo-code">DIWALI60</span>
+        </div>
+        <div class="top-promo-right">
+            <span><i class="fas fa-truck"></i> Free Shipping above ₹999</span>
+        </div>
     </div>
 </div>
 

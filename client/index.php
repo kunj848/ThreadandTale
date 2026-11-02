@@ -1,27 +1,27 @@
 <?php
-$pageTitle = "Thread & Tale — Upgrade Your Style with Trending Couture";
+$pageTitle = "Thread & Tale — Wear Your Story | Handcrafted Luxury Ethnic Fashion";
 $activeNav = 'home';
 require_once __DIR__ . '/includes/header.php';
 
 // Fetch Live Products from MongoDB Atlas
 $featuredData = ProductService::getProducts(['status' => 'active'], 1, 12);
-$dbProducts = $featuredData['products'];
+$dbProducts = $featuredData['products'] ?? [];
 ?>
 
 <main class="container">
     <!-- =======================================================================
-         1. GRAND GOLD GLOW HERO BANNER (With 3D Parallax & Depth)
+         1. EDITORIAL HERO SECTION ("WEAR YOUR STORY" - EXACT REFERENCE DESIGN)
          ======================================================================= -->
     <section class="hero-wrapper">
-        <div class="hero-box">
-            <!-- Left Column: Upgrade Your Style Typography -->
+        <div class="hero-box editorial-hero-box">
+            <!-- Left Column: Wear Your Story Typography & CTAs -->
             <div class="hero-left-col">
                 <div class="hero-tagline">NEW COLLECTION</div>
-                <h1 class="hero-main-title">
-                    Upgrade Your<br><span>Style</span>
+                <h1 class="hero-main-title editorial-title">
+                    Wear Your<br><span>Story</span>
                 </h1>
                 <p class="hero-desc">
-                    Discover the latest trends in fashion, footwear and accessories at unbeatable prices.
+                    Timeless Indian fashion for every mood, occasion and you.
                 </p>
 
                 <div class="hero-cta-group">
@@ -50,59 +50,216 @@ $dbProducts = $featuredData['products'];
                 </div>
             </div>
 
-            <!-- Center Column: Model with 3D Depth & Floating Ethnic Wear Pill -->
-            <div class="hero-center-col">
-                <div class="gold-arch-ring"></div>
-                <img src="<?= asset('assets/images/stylekart_model_glow.png') ?>" alt="Ethnic Wear Model" class="hero-model-img">
-                
-                <div class="hero-offer-floating-pill">
-                    <i class="fas fa-shopping-bag pill-icon"></i>
-                    <div>
-                        <div class="pill-title">Ethnic Wear</div>
-                        <div class="pill-subtitle">Up to 50% OFF</div>
+            <!-- Right Column: Editorial Indian Fashion Model with Floating Festive Pill -->
+            <div class="hero-editorial-media-col">
+                <div class="editorial-image-frame">
+                    <img src="<?= asset('assets/images/threadtale_hero_editorial.jpg') ?>" alt="Indian Festive Couture Model" class="editorial-model-img">
+                    
+                    <!-- Floating Festive Edit Pill -->
+                    <div class="floating-festive-pill">
+                        <div>
+                            <div class="festive-pill-title">Festive Edit</div>
+                            <div class="festive-pill-sub">Elegance for Every Celebration</div>
+                        </div>
+                        <a href="<?= base_url('client/category.php?slug=women') ?>" class="festive-pill-btn" aria-label="Explore Festive Edit">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <!-- Right Column: Men's & Women's Collection Cards -->
-            <div class="hero-right-cards">
-                <!-- Men's Collection -->
-                <a href="<?= base_url('client/category.php?slug=men') ?>" class="hero-subcard">
-                    <div class="subcard-content">
-                        <h3>Men's Collection</h3>
-                        <p>Trendy Styles for Men</p>
+    <!-- =======================================================================
+         2. SHOP BY CATEGORY (Arch-Card Architecture Matching Reference Mockup)
+         ======================================================================= -->
+    <section class="section-container">
+        <div class="section-center-title-wrap">
+            <span class="gold-divider-line"></span>
+            <h2 class="editorial-section-heading">SHOP BY CATEGORY</h2>
+            <span class="gold-divider-line"></span>
+        </div>
+
+        <div class="arch-categories-grid">
+            <!-- 1. Fashion -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card active">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_fashion.jpg') ?>" alt="Fashion">
+                </div>
+                <span class="arch-cat-label">Fashion</span>
+            </a>
+
+            <!-- 2. Men -->
+            <a href="<?= base_url('client/category.php?slug=men') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_men.jpg') ?>" alt="Men">
+                </div>
+                <span class="arch-cat-label">Men</span>
+            </a>
+
+            <!-- 3. Women -->
+            <a href="<?= base_url('client/category.php?slug=women') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_women.jpg') ?>" alt="Women">
+                </div>
+                <span class="arch-cat-label">Women</span>
+            </a>
+
+            <!-- 4. Footwear -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_footwear.jpg') ?>" alt="Footwear">
+                </div>
+                <span class="arch-cat-label">Footwear</span>
+            </a>
+
+            <!-- 5. Accessories -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_accessories.jpg') ?>" alt="Accessories">
+                </div>
+                <span class="arch-cat-label">Accessories</span>
+            </a>
+
+            <!-- 6. Bags -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_bags.jpg') ?>" alt="Bags">
+                </div>
+                <span class="arch-cat-label">Bags</span>
+            </a>
+
+            <!-- 7. Beauty -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_beauty.jpg') ?>" alt="Beauty">
+                </div>
+                <span class="arch-cat-label">Beauty</span>
+            </a>
+
+            <!-- 8. Electronics -->
+            <a href="<?= base_url('client/products.php') ?>" class="arch-cat-card">
+                <div class="arch-cat-img-box">
+                    <img src="<?= asset('assets/images/cat_electronics.jpg') ?>" alt="Electronics">
+                </div>
+                <span class="arch-cat-label">Electronics</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- =======================================================================
+         3. NEW ARRIVALS (Live Dynamic MongoDB Atlas Product Catalog)
+         ======================================================================= -->
+    <section class="section-container">
+        <div class="editorial-section-header">
+            <div>
+                <h2 class="editorial-title-serif">New Arrivals</h2>
+                <span class="editorial-sub-serif">Fresh Styles, Just For You</span>
+            </div>
+            <a href="<?= base_url('client/products.php?sort=newest') ?>" class="view-all-gold-link">
+                View All <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="products-cards-grid">
+            <?php 
+                $curatedFallbackImgs = [
+                    'assets/images/prod_anarkali.jpg',
+                    'assets/images/prod_kurta.jpg',
+                    'assets/images/prod_lehenga.jpg',
+                    'assets/images/prod_sharara.jpg'
+                ];
+                $curatedTitles = [
+                    'Embroidered Anarkali Suit',
+                    'Chikankari Kurta Set',
+                    'Designer Lehenga Set',
+                    'Festive Sharara Set'
+                ];
+                $curatedPrices = [2499, 1899, 4999, 2799];
+                $curatedMrps   = [3599, 2799, 7299, 3999];
+
+                // If DB has fewer than 4 products, fill gracefully with matching reference catalog
+                $displayList = !empty($dbProducts) ? $dbProducts : [];
+                $renderCount = max(4, count($displayList));
+            ?>
+
+            <?php for ($idx = 0; $idx < 4; $idx++): ?>
+                <?php
+                    $prod = $displayList[$idx] ?? null;
+                    $title = !empty($prod['name']) ? $prod['name'] : $curatedTitles[$idx % 4];
+                    $price = !empty($prod['price']) ? $prod['price'] : $curatedPrices[$idx % 4];
+                    $mrp   = !empty($prod['sale_price']) && $prod['sale_price'] > $price 
+                             ? $prod['sale_price'] 
+                             : ($curatedMrps[$idx % 4] ?? round($price * 1.4));
+                    $discPercent = round((($mrp - $price) / $mrp) * 100);
+                    $imgUrl = !empty($prod['image_url']) ? asset($prod['image_url']) : asset($curatedFallbackImgs[$idx % 4]);
+                    $badges = ['Bestseller', 'New Arrival', 'Editor\'s Pick', 'Festive Special'];
+                    $badgeText = $badges[$idx % 4];
+                    $slug = !empty($prod['slug']) ? $prod['slug'] : 'ethnic-wear';
+                ?>
+                <div class="stylekart-card anim-tilt-card">
+                    <div class="card-media-wrap">
+                        <span class="card-badge-pill"><?= $badgeText ?></span>
+                        <button type="button" class="card-wish-btn" title="Add to Wishlist" onclick="this.classList.toggle('active');">
+                            <i class="far fa-heart"></i>
+                        </button>
+                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
+                            <img src="<?= $imgUrl ?>" alt="<?= e($title) ?>" loading="lazy">
+                        </a>
                     </div>
-                    <div class="subcard-img-wrap">
-                        <img src="<?= asset('assets/images/stylekart_men_clean.jpg') ?>" alt="Men Collection" class="subcard-img">
-                        <div class="subcard-arrow-btn">
-                            <i class="fas fa-arrow-right"></i>
+
+                    <div class="card-details-box">
+                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
+                            <h3 class="card-prod-title" title="<?= e($title) ?>"><?= e($title) ?></h3>
+                        </a>
+
+                        <div class="card-prices-line">
+                            <span class="card-active-price">₹<?= number_format($price) ?></span>
+                            <span class="card-mrp-price">₹<?= number_format($mrp) ?></span>
+                            <span class="card-discount-tag">-<?= $discPercent ?>%</span>
+                        </div>
+
+                        <div class="card-footer-action-row">
+                            <div class="card-rating-text">
+                                <i class="fas fa-star"></i> 5.0
+                                <span class="card-rating-count">(<?= 80 + ($idx * 45) ?>)</span>
+                            </div>
+
+                            <button type="button" class="card-quick-add-btn" title="Add to Cart">
+                                <i class="fas fa-shopping-cart"></i>
+                            </button>
                         </div>
                     </div>
-                </a>
+                </div>
+            <?php endfor; ?>
+        </div>
+    </section>
 
-                <!-- Women's Collection -->
-                <a href="<?= base_url('client/category.php?slug=women') ?>" class="hero-subcard">
-                    <div class="subcard-content">
-                        <h3>Women's Collection</h3>
-                        <p>Elegant & Modern Wear</p>
-                    </div>
-                    <div class="subcard-img-wrap">
-                        <img src="<?= asset('assets/images/stylekart_women_clean.jpg') ?>" alt="Women Collection" class="subcard-img">
-                        <div class="subcard-arrow-btn">
-                            <i class="fas fa-arrow-right"></i>
-                        </div>
-                    </div>
+    <!-- =======================================================================
+         4. THE FESTIVE COLLECTION HERO BANNER (Direct Reference Architecture)
+         ======================================================================= -->
+    <section class="section-container">
+        <div class="festive-wide-banner">
+            <img src="<?= asset('assets/images/threadtale_festive_banner.jpg') ?>" alt="The Festive Collection" class="festive-banner-bg-img">
+            <div class="festive-banner-overlay-content">
+                <div class="festive-serif-subtitle">The</div>
+                <h2 class="festive-serif-title">Festive<br>Collection</h2>
+                <p class="festive-banner-tagline">
+                    Celebrate traditions with our most loved ethnic edits.
+                </p>
+                <a href="<?= base_url('client/category.php?slug=women') ?>" class="festive-banner-cta">
+                    Explore Now <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
         </div>
     </section>
 
     <!-- =======================================================================
-         2. TRUST BADGES BAR
+         5. SHOPPING BENEFITS (Free Shipping, Secure, Easy Returns, 24/7)
          ======================================================================= -->
     <section class="trust-strip">
         <div class="trust-box">
-            <div class="trust-icon-wrap"><i class="fas fa-shipping-fast"></i></div>
+            <div class="trust-icon-wrap"><i class="fas fa-truck"></i></div>
             <div>
                 <div class="trust-title">Free Shipping</div>
                 <div class="trust-desc">On orders above ₹999</div>
@@ -112,11 +269,11 @@ $dbProducts = $featuredData['products'];
             <div class="trust-icon-wrap"><i class="fas fa-shield-alt"></i></div>
             <div>
                 <div class="trust-title">Secure Payment</div>
-                <div class="trust-desc">100% safe & secure</div>
+                <div class="trust-desc">100% safe &amp; secure</div>
             </div>
         </div>
         <div class="trust-box">
-            <div class="trust-icon-wrap"><i class="fas fa-undo-alt"></i></div>
+            <div class="trust-icon-wrap"><i class="fas fa-sync-alt"></i></div>
             <div>
                 <div class="trust-title">Easy Returns</div>
                 <div class="trust-desc">Within 7 days</div>
@@ -132,151 +289,57 @@ $dbProducts = $featuredData['products'];
     </section>
 
     <!-- =======================================================================
-         3. SHOP BY CATEGORY (Live Dynamic from MongoDB Atlas)
+         6. WHAT OUR CUSTOMERS SAY (Testimonials Carousel)
          ======================================================================= -->
-    <section>
-        <div class="section-header-bar">
-            <div class="section-title-wrap">
-                <span class="section-flourish">✦</span>
-                <h2 class="section-main-title">Shop by Category</h2>
+    <section class="section-container testimonial-section">
+        <div class="testimonial-header">
+            <div class="testimonial-title-col">
+                <span class="testimonial-cross">✦</span>
+                <h2 class="testimonial-title">What Our<br><span>Customers</span> Say</h2>
             </div>
-            <a href="<?= base_url('client/products.php') ?>" class="view-all-link">
-                View All <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
 
-        <div class="category-strip">
-            <!-- 1. Active Category: Fashion -->
-            <a href="<?= base_url('client/products.php') ?>" class="category-pill-card active">
-                <div class="cat-thumb-circle">
-                    <i class="fas fa-female"></i>
+            <div class="testimonial-quote-box">
+                <img src="<?= asset('assets/images/testimonial_riya.jpg') ?>" alt="Riya Sharma" class="testimonial-avatar">
+                <div>
+                    <p class="testimonial-quote-text">
+                        “Beautiful collection and amazing quality! The fit, fabric and detailing are just perfect. Thread &amp; Tale truly delivers elegance.”
+                    </p>
+                    <div class="testimonial-author-row">
+                        <span class="testimonial-author-name">— Riya Sharma</span>
+                        <div class="testimonial-stars">
+                            <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                        </div>
+                    </div>
                 </div>
-                <span class="cat-label">Fashion</span>
-            </a>
+            </div>
 
-            <!-- 2. Men -->
-            <a href="<?= base_url('client/category.php?slug=men') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <img src="<?= asset('assets/images/shirt.jpg') ?>" alt="Men">
-                </div>
-                <span class="cat-label">Men</span>
-            </a>
-
-            <!-- 3. Women (Connected to live MongoDB Kurta category) -->
-            <a href="<?= base_url('client/category.php?slug=women') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <img src="<?= asset('assets/images/kurti.jpg') ?>" alt="Women">
-                </div>
-                <span class="cat-label">Women</span>
-            </a>
-
-            <!-- 4. Footwear -->
-            <a href="<?= base_url('client/products.php') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <i class="fas fa-shoe-prints"></i>
-                </div>
-                <span class="cat-label">Footwear</span>
-            </a>
-
-            <!-- 5. Accessories -->
-            <a href="<?= base_url('client/category.php?slug=accessories') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <img src="<?= asset('assets/images/watch.jpg') ?>" alt="Accessories">
-                </div>
-                <span class="cat-label">Accessories</span>
-            </a>
-
-            <!-- 6. Bags -->
-            <a href="<?= base_url('client/products.php') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <img src="<?= asset('assets/images/bag.jpg') ?>" alt="Bags">
-                </div>
-                <span class="cat-label">Bags</span>
-            </a>
-
-            <!-- 7. Beauty -->
-            <a href="<?= base_url('client/products.php') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <i class="fas fa-magic"></i>
-                </div>
-                <span class="cat-label">Beauty</span>
-            </a>
-
-            <!-- 8. Electronics -->
-            <a href="<?= base_url('client/products.php') ?>" class="category-pill-card">
-                <div class="cat-thumb-circle">
-                    <i class="fas fa-headphones"></i>
-                </div>
-                <span class="cat-label">Electronics</span>
-            </a>
+            <div class="testimonial-nav-arrows">
+                <button type="button" class="testimonial-arrow-btn" aria-label="Previous Testimonial"><i class="fas fa-chevron-left"></i></button>
+                <button type="button" class="testimonial-arrow-btn active" aria-label="Next Testimonial"><i class="fas fa-chevron-right"></i></button>
+            </div>
         </div>
     </section>
 
     <!-- =======================================================================
-         4. TRENDING PRODUCTS (Live Dynamic from MongoDB Atlas)
+         7. JOIN OUR FASHION CIRCLE (Newsletter Subscription)
          ======================================================================= -->
-    <section>
-        <div class="section-header-bar">
-            <div class="section-title-wrap">
-                <span class="section-flourish">✦</span>
-                <h2 class="section-main-title">Trending Products</h2>
+    <section class="section-container newsletter-box">
+        <div class="newsletter-inner">
+            <div class="newsletter-headline">
+                Join Our <span>Fashion Circle</span>
             </div>
-
-            <!-- Category Filter Tabs -->
-            <div class="filter-tabs-row" style="margin-bottom:0;">
-                <button type="button" class="filter-tab-pill active">All</button>
-                <button type="button" class="filter-tab-pill">Men</button>
-                <button type="button" class="filter-tab-pill">Women</button>
-                <button type="button" class="filter-tab-pill">Footwear</button>
-                <button type="button" class="filter-tab-pill">Accessories</button>
-            </div>
-        </div>
-
-        <div class="products-cards-grid">
-            <?php foreach ($dbProducts as $idx => $prod): ?>
-                <?php
-                    $mrp = !empty($prod['sale_price']) && $prod['sale_price'] > $prod['price'] 
-                           ? $prod['sale_price'] 
-                           : round($prod['price'] * 1.45);
-                    $discPercent = round((($mrp - $prod['price']) / $mrp) * 100);
-                    $badges = ['Bestseller', 'New Arrival', 'Trending', 'Hot Deal'];
-                    $badgeText = $badges[$idx % count($badges)];
-                ?>
-                <div class="stylekart-card">
-                    <div class="card-media-wrap">
-                        <span class="card-badge-pill badge-bestseller"><?= $badgeText ?></span>
-                        <button type="button" class="card-wish-btn" title="Add to Wishlist" onclick="this.classList.toggle('active'); this.style.color = this.classList.contains('active') ? '#FF5252' : '';">
-                            <i class="far fa-heart"></i>
-                        </button>
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($prod['slug'])) ?>">
-                            <img src="<?= asset($prod['image_url']) ?>" alt="<?= e($prod['name']) ?>" loading="lazy">
-                        </a>
-                    </div>
-
-                    <div class="card-details-box">
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($prod['slug'])) ?>">
-                            <h3 class="card-prod-title" title="<?= e($prod['name']) ?>"><?= e($prod['name']) ?></h3>
-                        </a>
-
-                        <div class="card-prices-line">
-                            <span class="card-active-price"><?= format_price($prod['price']) ?></span>
-                            <span class="card-mrp-price"><?= format_price($mrp) ?></span>
-                            <span class="card-discount-tag">-<?= $discPercent ?>%</span>
-                        </div>
-
-                        <div class="card-footer-action-row">
-                            <div class="card-rating-text">
-                                <i class="fas fa-star"></i> <?= number_format($prod['rating'] ?? 4.8, 1) ?>
-                                <span class="card-rating-count">(<?= (int)($prod['review_count'] > 0 ? $prod['review_count'] : 120 + $idx * 85) ?>)</span>
-                            </div>
-
-                            <button type="button" class="card-quick-add-btn" title="Add to Cart">
-                                <i class="fas fa-shopping-cart"></i>
-                            </button>
-                        </div>
-                    </div>
+            <p class="newsletter-sub">
+                Get exclusive updates, new arrivals and festive offers directly in your inbox.
+            </p>
+            <form action="#" method="POST" class="newsletter-form" onsubmit="event.preventDefault(); alert('Thank you for subscribing to Thread & Tale Fashion Circle!');">
+                <div class="newsletter-input-group">
+                    <i class="far fa-envelope newsletter-mail-icon"></i>
+                    <input type="email" placeholder="Enter your email" required class="newsletter-input">
                 </div>
-            <?php endforeach; ?>
+                <button type="submit" class="newsletter-submit-btn">
+                    Subscribe <i class="fas fa-arrow-right"></i>
+                </button>
+            </form>
         </div>
     </section>
 </main>
