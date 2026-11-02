@@ -464,7 +464,15 @@ class ProductService {
         $mongo = MongoDBService::getInstance();
 
         if ($mongo->isConnected()) {
-            $filter = $onlyActive ? ['isActive' => 1] : [];
+            $filter = [];
+            if ($onlyActive) {
+                $filter['$or'] = [
+                    ['isActive' => true],
+                    ['isActive' => 1],
+                    ['is_active' => true],
+                    ['is_active' => 1]
+                ];
+            }
             $categories = $mongo->find('categories', $filter, ['sort' => ['name' => 1]]);
 
             // Dynamically calculate product count for each category from MongoDB
