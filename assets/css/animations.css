@@ -25,6 +25,83 @@
 /* ==============================================================================
    2. EFFECT 1: Interactive 3D Particles Layer (Canvas)
    ============================================================================== */
+/* ==============================================================================
+   2. EFFECT 1 & LIQUID GLASS BACKGROUND: Dynamic Ambient Liquid Glass Spheres
+   ============================================================================== */
+.anim-liquid-bg-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    filter: blur(80px);
+    -webkit-filter: blur(80px);
+    opacity: 0.7;
+    transition: opacity 0.5s ease;
+}
+
+[data-theme="dark"] .anim-liquid-bg-layer {
+    opacity: 0.45;
+}
+
+.anim-glass-orb {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: multiply;
+    animation: liquidFloat 20s infinite ease-in-out alternate;
+}
+
+[data-theme="dark"] .anim-glass-orb {
+    mix-blend-mode: screen;
+}
+
+.anim-glass-orb-1 {
+    width: 480px;
+    height: 480px;
+    top: -100px;
+    left: -80px;
+    background: radial-gradient(circle, rgba(229, 186, 66, 0.45) 0%, rgba(245, 232, 201, 0.1) 70%, transparent 100%);
+    animation-duration: 22s;
+}
+
+.anim-glass-orb-2 {
+    width: 550px;
+    height: 550px;
+    top: 40%;
+    right: -120px;
+    background: radial-gradient(circle, rgba(197, 155, 39, 0.35) 0%, rgba(254, 215, 126, 0.12) 65%, transparent 100%);
+    animation-duration: 26s;
+    animation-delay: -5s;
+}
+
+.anim-glass-orb-3 {
+    width: 420px;
+    height: 420px;
+    bottom: -80px;
+    left: 25%;
+    background: radial-gradient(circle, rgba(213, 177, 106, 0.38) 0%, rgba(229, 186, 66, 0.08) 70%, transparent 100%);
+    animation-duration: 18s;
+    animation-delay: -9s;
+}
+
+@keyframes liquidFloat {
+    0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+    }
+    33% {
+        transform: translate(60px, 80px) scale(1.12) rotate(45deg);
+    }
+    66% {
+        transform: translate(-50px, 40px) scale(0.92) rotate(-30deg);
+    }
+    100% {
+        transform: translate(30px, -60px) scale(1.05) rotate(15deg);
+    }
+}
+
 .anim-particles-canvas {
     position: fixed;
     top: 0;

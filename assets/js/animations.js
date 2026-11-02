@@ -299,9 +299,35 @@
     }
 
     /* ==========================================================================
+       LIQUID GLASS BACKGROUND: Ambient Glowing Fluid Orbs Layer
+       ========================================================================== */
+    function initLiquidGlassBackground() {
+        if (document.querySelector('.anim-liquid-bg-layer')) return;
+
+        const liquidLayer = document.createElement('div');
+        liquidLayer.className = 'anim-liquid-bg-layer';
+        liquidLayer.innerHTML = `
+            <div class="anim-glass-orb anim-glass-orb-1"></div>
+            <div class="anim-glass-orb anim-glass-orb-2"></div>
+            <div class="anim-glass-orb anim-glass-orb-3"></div>
+        `;
+        document.body.prepend(liquidLayer);
+
+        // Smooth subtle parallax on mousemove for orbs
+        if (!isTouchDevice && !prefersReducedMotion) {
+            window.addEventListener('mousemove', (e) => {
+                const moveX = (e.clientX - window.innerWidth / 2) * 0.025;
+                const moveY = (e.clientY - window.innerHeight / 2) * 0.025;
+                liquidLayer.style.transform = `translate(${moveX}px, ${moveY}px)`;
+            }, { passive: true });
+        }
+    }
+
+    /* ==========================================================================
        Master Initialization Routine
        ========================================================================== */
     function initAllAnimations() {
+        initLiquidGlassBackground();
         initPreloader();
         initMagneticCursor();
         init3DTiltCards();
