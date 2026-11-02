@@ -7,9 +7,12 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
         <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1.5fr; gap:3rem; margin-bottom:3rem;">
             <!-- Brand -->
             <div>
-                <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:1rem;">
-                    <i class="fas fa-shopping-bag" style="font-size:1.8rem; color:#C59B27;"></i>
-                    <span style="font-size:1.6rem; font-weight:800; color:#FFFFFF;">Style<span style="color:#C59B27;">Kart</span></span>
+                <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+                    <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" style="width:40px; height:40px; border-radius:50%; object-fit:cover; border:2px solid #C59B27;">
+                    <div>
+                        <div style="font-size:1.4rem; font-weight:800; color:#FFFFFF; font-family:'Playfair Display', serif;">Thread &amp; Tale</div>
+                        <div style="font-size:0.7rem; color:#C59B27; letter-spacing:1px; text-transform:uppercase;">Fashion Stories For Every You</div>
+                    </div>
                 </div>
                 <p style="font-size:0.9rem; color:#A89E90; line-height:1.7; margin-bottom:1.5rem;">
                     Discover handcrafted ethnic fashion, contemporary luxury menswear, footwear and curated lifestyle accessories.
@@ -58,7 +61,7 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
         </div>
 
         <div style="border-top:1px solid #2B241E; padding-top:1.5rem; display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#7E7569; flex-wrap:wrap; gap:1rem;">
-            <div>&copy; <?= date('Y') ?> StyleKart. All rights reserved. Powered by MongoDB Atlas.</div>
+            <div>&copy; <?= date('Y') ?> Thread &amp; Tale. All rights reserved. Powered by MongoDB Atlas.</div>
             <div>
                 <a href="<?= base_url('admin/login.php') ?>" style="color:#C59B27; font-weight:600;"><i class="fas fa-lock"></i> Admin Portal</a>
             </div>
@@ -67,5 +70,6 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<script src="<?= asset('assets/js/stylekart-3d.js') ?>"></script>
 </body>
 </html>

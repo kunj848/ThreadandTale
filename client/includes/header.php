@@ -6,19 +6,30 @@ $activeNav = $activeNav ?? 'home';
 $categories = ProductService::getCategories(true);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'StyleKart — Discover Latest Trends in Fashion, Footwear & Accessories') ?></title>
-    <meta name="description" content="StyleKart: Upgrade Your Style with handcrafted ethnic wear, trendy menswear, footwear, and luxury accessories.">
+    <title><?= e($pageTitle ?? 'Thread & Tale — Haute Couture & Trending Fashion') ?></title>
+    <meta name="description" content="Thread & Tale: Upgrade Your Style with handcrafted ethnic wear, trendy menswear, footwear, and luxury accessories.">
     <link rel="icon" type="image/jpeg" href="<?= asset('assets/images/logo.jpg') ?>">
 
     <!-- Google Fonts & Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- StyleKart Golden Luxe CSS -->
+    <!-- 3D Luxury Golden Theme CSS -->
     <link rel="stylesheet" href="<?= asset('assets/css/stylekart.css') ?>">
+
+    <!-- Non-Flashing Theme Loader -->
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('tt_theme') || 
+                    (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            } catch(e) {}
+        })();
+    </script>
 </head>
 <body>
 
@@ -30,14 +41,17 @@ $categories = ProductService::getCategories(true);
     </div>
 </div>
 
-<!-- 2. Clean StyleKart Header -->
+<!-- 2. Clean Header (Preserving Original Thread & Tale Logo) -->
 <header class="main-header">
     <div class="container">
         <div class="header-inner">
-            <!-- Brand Logo -->
+            <!-- Brand Logo (Original Thread & Tale Branding) -->
             <a href="<?= base_url('client/index.php') ?>" class="brand-logo">
-                <i class="fas fa-shopping-bag brand-icon"></i>
-                <div class="brand-name">Style<span>Kart</span></div>
+                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo" class="brand-logo-img">
+                <div class="brand-text-block">
+                    <div class="brand-name">Thread & Tale</div>
+                    <div class="brand-tagline">Fashion Stories For Every You</div>
+                </div>
             </a>
 
             <!-- Navigation Links -->
@@ -57,11 +71,16 @@ $categories = ProductService::getCategories(true);
             <!-- Search Bar -->
             <form action="<?= base_url('client/search.php') ?>" method="GET" class="search-wrapper">
                 <i class="fas fa-search search-icon"></i>
-                <input type="text" name="q" class="search-input" placeholder="Search for products, brands..." value="<?= e($_GET['q'] ?? '') ?>" aria-label="Search">
+                <input type="text" name="q" class="search-input" placeholder="Search for dresses, kurtis, brands..." value="<?= e($_GET['q'] ?? '') ?>" aria-label="Search">
             </form>
 
-            <!-- Actions Icons -->
+            <!-- Actions Icons (Theme Switcher, Wishlist, Cart & Profile) -->
             <div class="header-actions">
+                <!-- Light / Dark Mode Toggle Button -->
+                <button type="button" class="header-action-btn" id="themeToggleBtn" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">
+                    <i class="fas fa-moon" id="themeToggleIcon"></i>
+                </button>
+
                 <a href="<?= base_url('client/products.php') ?>" class="header-action-btn" title="Wishlist">
                     <i class="far fa-heart"></i>
                 </a>

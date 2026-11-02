@@ -1,5 +1,5 @@
 <?php
-$pageTitle = "StyleKart — Upgrade Your Style with Trending Fashion";
+$pageTitle = "Thread & Tale — Upgrade Your Style with Trending Couture";
 $activeNav = 'home';
 require_once __DIR__ . '/includes/header.php';
 
@@ -10,7 +10,7 @@ $dbProducts = $featuredData['products'];
 
 <main class="container">
     <!-- =======================================================================
-         1. GRAND GOLD GLOW HERO BANNER (Matches Exact Mockup)
+         1. GRAND GOLD GLOW HERO BANNER (With 3D Parallax & Depth)
          ======================================================================= -->
     <section class="hero-wrapper">
         <div class="hero-box">
@@ -50,10 +50,10 @@ $dbProducts = $featuredData['products'];
                 </div>
             </div>
 
-            <!-- Center Column: Model with Gold Arch Glow & Floating Ethnic Wear Pill -->
+            <!-- Center Column: Model with 3D Depth & Floating Ethnic Wear Pill -->
             <div class="hero-center-col">
                 <div class="gold-arch-ring"></div>
-                <img src="<?= asset('assets/images/stylekart_center_model.jpg') ?>" alt="Ethnic Wear Model" class="hero-model-img">
+                <img src="<?= asset('assets/images/stylekart_model_clean.jpg') ?>" alt="Ethnic Wear Model" class="hero-model-img">
                 
                 <div class="hero-offer-floating-pill">
                     <i class="fas fa-shopping-bag pill-icon"></i>
@@ -73,7 +73,7 @@ $dbProducts = $featuredData['products'];
                         <p>Trendy Styles for Men</p>
                     </div>
                     <div class="subcard-img-wrap">
-                        <img src="<?= asset('assets/images/stylekart_men_card.jpg') ?>" alt="Men Collection" class="subcard-img">
+                        <img src="<?= asset('assets/images/stylekart_men_clean.jpg') ?>" alt="Men Collection" class="subcard-img">
                         <div class="subcard-arrow-btn">
                             <i class="fas fa-arrow-right"></i>
                         </div>
@@ -87,7 +87,7 @@ $dbProducts = $featuredData['products'];
                         <p>Elegant & Modern Wear</p>
                     </div>
                     <div class="subcard-img-wrap">
-                        <img src="<?= asset('assets/images/stylekart_women_card.jpg') ?>" alt="Women Collection" class="subcard-img">
+                        <img src="<?= asset('assets/images/stylekart_women_clean.jpg') ?>" alt="Women Collection" class="subcard-img">
                         <div class="subcard-arrow-btn">
                             <i class="fas fa-arrow-right"></i>
                         </div>
@@ -270,12 +270,7 @@ $dbProducts = $featuredData['products'];
                                 <span class="card-rating-count">(<?= (int)($prod['review_count'] > 0 ? $prod['review_count'] : 120 + $idx * 85) ?>)</span>
                             </div>
 
-                            <button type="button" class="card-quick-add-btn" title="Add to Cart" onclick="
-                                const c = document.getElementById('headerCartCount');
-                                if (c) { c.innerText = parseInt(c.innerText || '0') + 1; }
-                                this.innerHTML = '<i class=\'fas fa-check\'></i>';
-                                setTimeout(() => this.innerHTML = '<i class=\'fas fa-shopping-cart\'></i>', 1500);
-                            ">
+                            <button type="button" class="card-quick-add-btn" title="Add to Cart">
                                 <i class="fas fa-shopping-cart"></i>
                             </button>
                         </div>

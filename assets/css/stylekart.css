@@ -1,21 +1,20 @@
 /* ==============================================================================
-   StyleKart / Thread & Tale - Premium Luxury Golden UI Theme
-   Matches Exact Mockup: Champagne Cream, Warm Amber, Honey Gold, Clean White Cards
+   Thread & Tale - 3D Interactive & Liquid Golden Design System
+   Matches User Mockup + Responsive + Full Light/Dark Mode + Animations & 3D Tilt
    ============================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Cinzel:wght@600;700;800&display=swap');
 
 :root {
-    /* Color Palette */
+    /* LIGHT MODE */
     --gold-primary: #C59B27;
     --gold-hover: #AF8518;
     --gold-gradient: linear-gradient(135deg, #E5BA42 0%, #C59B27 50%, #A67C14 100%);
     --gold-pill: #A47718;
     --gold-subtle: #FDF7E7;
     --gold-border: rgba(197, 155, 39, 0.25);
-    --gold-glow: 0 8px 24px rgba(197, 155, 39, 0.2);
+    --gold-glow: 0 10px 28px rgba(197, 155, 39, 0.22);
 
-    --bg-main: #FFFFFF;
     --bg-page: #FFFDF9;
     --bg-card: #FFFFFF;
     --bg-soft: #F9F6F0;
@@ -24,21 +23,52 @@
     --text-primary: #1A1816;
     --text-secondary: #6B6358;
     --text-muted: #9E968B;
-    --text-light: #7E7567;
 
     --border-color: #EFE7DA;
     --border-light: #F4EFE6;
 
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
-    --shadow-md: 0 6px 20px rgba(0,0,0,0.06);
-    --shadow-lg: 0 12px 32px rgba(197, 155, 39, 0.12);
-    --shadow-card: 0 4px 18px rgba(0,0,0,0.05);
+    --header-bg: rgba(255, 255, 255, 0.92);
+    --glass-blur: blur(16px);
+
+    --shadow-sm: 0 4px 12px rgba(0,0,0,0.04);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.07);
+    --shadow-card: 0 6px 20px rgba(0,0,0,0.05);
 
     --font-heading: 'Plus Jakarta Sans', sans-serif;
     --font-serif: 'Playfair Display', serif;
+    --font-brand: 'Cinzel', serif;
     --font-body: 'Plus Jakarta Sans', sans-serif;
 
-    --transition: all 0.25s ease;
+    --transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* DARK MODE */
+[data-theme="dark"] {
+    --gold-primary: #D5B16A;
+    --gold-hover: #E4C88A;
+    --gold-gradient: linear-gradient(135deg, #F0DAA5 0%, #D5B16A 50%, #A9833D 100%);
+    --gold-pill: #D5B16A;
+    --gold-subtle: #241D15;
+    --gold-border: rgba(213, 177, 106, 0.3);
+    --gold-glow: 0 10px 28px rgba(213, 177, 106, 0.25);
+
+    --bg-page: #100E0C;
+    --bg-card: #181410;
+    --bg-soft: #201B15;
+    --bg-hero: radial-gradient(circle at 60% 40%, #2A2116 0%, #1A140E 60%, #100E0C 100%);
+
+    --text-primary: #F8F3EA;
+    --text-secondary: #B6A998;
+    --text-muted: #7D7264;
+
+    --border-color: #2D251D;
+    --border-light: #241D17;
+
+    --header-bg: rgba(16, 14, 12, 0.88);
+
+    --shadow-sm: 0 4px 12px rgba(0,0,0,0.4);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.6);
+    --shadow-card: 0 6px 20px rgba(0,0,0,0.5);
 }
 
 * {
@@ -53,6 +83,7 @@ body {
     color: var(--text-primary);
     line-height: 1.55;
     overflow-x: hidden;
+    transition: background-color 0.4s ease, color 0.4s ease;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -76,10 +107,10 @@ img {
 }
 
 /* ==============================================================================
-   1. Top Promotional Notification Bar
+   1. Festive Promo Announcement Bar
    ============================================================================== */
 .top-promo-bar {
-    background: linear-gradient(90deg, #A8791C 0%, #C4972A 50%, #9E7016 100%);
+    background: linear-gradient(90deg, #8E6514 0%, #C4972A 50%, #8E6514 100%);
     color: #FFFFFF;
     font-size: 0.82rem;
     font-weight: 500;
@@ -103,60 +134,82 @@ img {
     background: rgba(255, 255, 255, 0.22);
     padding: 0.15rem 0.6rem;
     border-radius: 4px;
-    letter-spacing: 0.04em;
     margin-left: 0.35rem;
 }
 
 /* ==============================================================================
-   2. Modern Clean Header & Navbar
+   2. Header & Navigation Bar (Preserves Thread & Tale Authentic Identity)
    ============================================================================== */
 .main-header {
-    background: #FFFFFF;
+    background: var(--header-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 1000;
     box-shadow: var(--shadow-sm);
+    transition: var(--transition);
 }
 
 .header-inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.95rem 0;
-    gap: 2rem;
+    padding: 0.85rem 0;
+    gap: 1.5rem;
 }
 
-/* Brand Logo */
+/* Original Thread & Tale Brand Logo */
 .brand-logo {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.75rem;
     text-decoration: none;
 }
 
-.brand-icon {
-    font-size: 1.85rem;
-    color: var(--gold-primary);
+.brand-logo-img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--gold-primary);
+    box-shadow: var(--gold-glow);
+    transition: transform 0.3s ease;
+}
+
+.brand-logo:hover .brand-logo-img {
+    transform: rotate(6deg) scale(1.06);
+}
+
+.brand-text-block {
+    display: flex;
+    flex-direction: column;
 }
 
 .brand-name {
-    font-size: 1.65rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #1A1816;
+    font-family: var(--font-brand);
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-primary);
+    line-height: 1.1;
 }
 
-.brand-name span {
+.brand-tagline {
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
     color: var(--gold-primary);
+    text-transform: uppercase;
+    font-weight: 600;
 }
 
-/* Navigation Links */
+/* Navigation Menu */
 .nav-menu {
     display: flex;
     align-items: center;
     list-style: none;
-    gap: 0.5rem;
+    gap: 0.35rem;
 }
 
 .nav-item-link {
@@ -178,7 +231,7 @@ img {
 .nav-item-link.active {
     background: #B68620;
     color: #FFFFFF;
-    box-shadow: 0 2px 10px rgba(182, 134, 32, 0.3);
+    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
 }
 
 .hot-badge {
@@ -195,7 +248,7 @@ img {
 /* Search Bar */
 .search-wrapper {
     flex-grow: 1;
-    max-width: 360px;
+    max-width: 320px;
     position: relative;
     display: flex;
     align-items: center;
@@ -203,10 +256,10 @@ img {
 
 .search-input {
     width: 100%;
-    background: #F8F5EE;
-    border: 1px solid #EAE2D3;
+    background: var(--bg-soft);
+    border: 1px solid var(--border-color);
     border-radius: 50px;
-    padding: 0.65rem 1rem 0.65rem 2.5rem;
+    padding: 0.6rem 1rem 0.6rem 2.4rem;
     font-size: 0.865rem;
     color: var(--text-primary);
     outline: none;
@@ -214,9 +267,9 @@ img {
 }
 
 .search-input:focus {
-    background: #FFFFFF;
+    background: var(--bg-card);
     border-color: var(--gold-primary);
-    box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.15);
+    box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.18);
 }
 
 .search-icon {
@@ -230,31 +283,36 @@ img {
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
 }
 
 .header-action-btn {
     position: relative;
-    color: #2D251E;
-    font-size: 1.25rem;
+    color: var(--text-primary);
+    font-size: 1.2rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
     transition: var(--transition);
 }
 
 .header-action-btn:hover {
     color: var(--gold-primary);
-    background: #FDF9F0;
+    background: var(--bg-soft);
+    border-color: var(--border-color);
+    transform: translateY(-2px);
 }
 
 .header-badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0px;
+    right: 0px;
     background: #B68620;
     color: #FFFFFF;
     font-size: 0.68rem;
@@ -265,6 +323,7 @@ img {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: transform 0.2s ease;
 }
 
 .user-profile-circle {
@@ -276,21 +335,27 @@ img {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1rem;
+    font-size: 0.95rem;
     cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.user-profile-circle:hover {
+    transform: scale(1.08);
 }
 
 /* ==============================================================================
-   3. Grand Gold Glow Hero Section Matching Mockup
+   3. Grand Gold Glow Hero Section (With 3D Parallax & Depth)
    ============================================================================== */
 .hero-wrapper {
     padding: 1.5rem 0 2rem;
+    perspective: 1200px;
 }
 
 .hero-box {
     background: var(--bg-hero);
-    border-radius: 24px;
-    border: 1px solid #EFE4CD;
+    border-radius: 28px;
+    border: 1px solid var(--gold-border);
     padding: 2.75rem 3.5rem;
     display: grid;
     grid-template-columns: 1.05fr 1fr 0.95fr;
@@ -298,26 +363,9 @@ img {
     align-items: center;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 10px 32px rgba(197, 155, 39, 0.08);
-}
-
-/* Decorative Gold Leaves */
-.hero-leaf-left {
-    position: absolute;
-    bottom: -15px;
-    left: -20px;
-    width: 140px;
-    opacity: 0.45;
-    pointer-events: none;
-}
-
-.hero-leaf-top {
-    position: absolute;
-    top: 0;
-    left: 36%;
-    width: 160px;
-    opacity: 0.55;
-    pointer-events: none;
+    box-shadow: 0 16px 48px rgba(197, 155, 39, 0.12);
+    transform-style: preserve-3d;
+    transition: box-shadow 0.4s ease;
 }
 
 /* Left Hero Typography */
@@ -336,7 +384,7 @@ img {
     font-weight: 800;
     letter-spacing: -0.02em;
     margin-bottom: 1.25rem;
-    color: #1A1816;
+    color: var(--text-primary);
 }
 
 .hero-main-title span {
@@ -354,7 +402,7 @@ img {
     left: 0;
     width: 100%;
     height: 4px;
-    background: #E5BA42;
+    background: var(--gold-primary);
     border-radius: 4px;
 }
 
@@ -394,23 +442,23 @@ img {
 }
 
 .btn-secondary-white {
-    background: #FFFFFF;
-    color: #1A1816;
+    background: var(--bg-card);
+    color: var(--text-primary);
     font-size: 0.92rem;
     font-weight: 600;
     padding: 0.85rem 1.85rem;
     border-radius: 50px;
-    border: 1px solid #EAE0CE;
+    border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
     transition: var(--transition);
 }
 
 .btn-secondary-white:hover {
-    background: #FDF9F0;
+    background: var(--bg-soft);
     border-color: var(--gold-primary);
 }
 
-/* Happy Customers Social Proof */
+/* Social Proof */
 .hero-social-proof {
     display: flex;
     align-items: center;
@@ -425,7 +473,7 @@ img {
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    border: 2px solid #FFFFFF;
+    border: 2px solid var(--bg-card);
     margin-left: -8px;
     object-fit: cover;
 }
@@ -437,7 +485,7 @@ img {
 .social-proof-text {
     font-size: 0.82rem;
     font-weight: 700;
-    color: #221D18;
+    color: var(--text-primary);
 }
 
 .stars-row {
@@ -446,45 +494,51 @@ img {
     margin-top: 0.15rem;
 }
 
-/* Center Hero Model in Golden Arch */
+/* Center Hero Model in Golden Arch with 3D Depth */
 .hero-center-col {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+    height: 420px;
+    overflow: visible;
 }
 
 .gold-arch-ring {
     position: absolute;
-    width: 330px;
-    height: 330px;
+    width: 340px;
+    height: 340px;
     border-radius: 50%;
-    border: 2px solid rgba(197, 155, 39, 0.4);
-    box-shadow: 0 0 60px rgba(229, 186, 66, 0.25);
+    border: 2px solid rgba(197, 155, 39, 0.45);
+    box-shadow: 0 0 70px rgba(229, 186, 66, 0.28);
     pointer-events: none;
+    transition: transform 0.2s ease-out;
 }
 
 .hero-model-img {
     position: relative;
     z-index: 2;
     max-height: 400px;
+    width: auto;
     object-fit: contain;
-    filter: drop-shadow(0 14px 24px rgba(0,0,0,0.12));
+    filter: drop-shadow(0 16px 28px rgba(0,0,0,0.18));
+    transition: transform 0.2s ease-out;
 }
 
 .hero-offer-floating-pill {
     position: absolute;
     bottom: 25px;
-    right: 10px;
+    right: 5px;
     z-index: 3;
-    background: #FFFFFF;
+    background: var(--bg-card);
     padding: 0.55rem 1.15rem;
     border-radius: 50px;
-    border: 1px solid #EFE4CD;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    transition: transform 0.2s ease-out;
 }
 
 .pill-icon {
@@ -495,7 +549,7 @@ img {
 .pill-title {
     font-size: 0.75rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
 }
 
 .pill-subtitle {
@@ -504,7 +558,7 @@ img {
     font-weight: 600;
 }
 
-/* Right Column Category Cards */
+/* Right Column Category Cards with 3D Parallax Hover */
 .hero-right-cards {
     display: flex;
     flex-direction: column;
@@ -512,19 +566,21 @@ img {
 }
 
 .hero-subcard {
-    background: #FFFFFF;
-    border-radius: 18px;
-    border: 1px solid #EFE4CD;
+    background: var(--bg-card);
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
     padding: 1rem 1.25rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     box-shadow: var(--shadow-sm);
     transition: var(--transition);
+    cursor: pointer;
+    transform-style: preserve-3d;
 }
 
 .hero-subcard:hover {
-    transform: translateY(-3px);
+    transform: perspective(800px) rotateX(-4deg) rotateY(4deg) translateY(-4px);
     box-shadow: var(--shadow-md);
     border-color: var(--gold-primary);
 }
@@ -532,7 +588,7 @@ img {
 .subcard-content h3 {
     font-size: 1.05rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
     margin-bottom: 0.2rem;
 }
 
@@ -560,20 +616,20 @@ img {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #FFFFFF;
+    background: var(--bg-card);
     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #1A1816;
+    color: var(--text-primary);
     font-size: 0.75rem;
 }
 
 /* ==============================================================================
-   4. Trust Badges Bar (Free Shipping, Secure Payment, etc.)
+   4. Trust Badges Bar
    ============================================================================== */
 .trust-strip {
-    background: #FFFFFF;
+    background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 18px;
     padding: 1.35rem 2rem;
@@ -602,7 +658,7 @@ img {
 .trust-title {
     font-size: 0.92rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
     margin-bottom: 0.15rem;
 }
 
@@ -612,7 +668,7 @@ img {
 }
 
 /* ==============================================================================
-   5. Section Header Titles (Flourish & View All)
+   5. Section Header Titles
    ============================================================================== */
 .section-header-bar {
     display: flex;
@@ -636,7 +692,7 @@ img {
     font-size: 1.55rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: #1A1816;
+    color: var(--text-primary);
 }
 
 .view-all-link {
@@ -668,7 +724,7 @@ img {
 .category-pill-card {
     flex: 0 0 calc(12.5% - 1.15rem);
     min-width: 120px;
-    background: #FFFFFF;
+    background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 16px;
     padding: 1.15rem 0.75rem;
@@ -689,9 +745,9 @@ img {
 }
 
 .category-pill-card.active {
-    background: linear-gradient(180deg, #FFF6E0 0%, #FBF0D2 100%);
-    border-color: #E2B63E;
-    box-shadow: 0 4px 16px rgba(226, 182, 62, 0.22);
+    background: var(--gold-subtle);
+    border-color: var(--gold-primary);
+    box-shadow: 0 4px 16px rgba(197, 155, 39, 0.22);
 }
 
 .cat-thumb-circle {
@@ -701,7 +757,7 @@ img {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #FDF9F0;
+    background: var(--bg-soft);
     overflow: hidden;
 }
 
@@ -719,7 +775,7 @@ img {
 .cat-label {
     font-size: 0.85rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
 }
 
 /* ==============================================================================
@@ -739,7 +795,7 @@ img {
     font-size: 0.85rem;
     font-weight: 600;
     color: var(--text-secondary);
-    background: #FFFFFF;
+    background: var(--bg-card);
     border: 1px solid var(--border-color);
     cursor: pointer;
     transition: var(--transition);
@@ -758,17 +814,18 @@ img {
 }
 
 /* ==============================================================================
-   8. Product Cards Grid (StyleKart High Fidelity)
+   8. Product Cards Grid (3D Tilt & Transforms)
    ============================================================================== */
 .products-cards-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 1.5rem;
     margin-bottom: 4rem;
+    perspective: 1000px;
 }
 
 .stylekart-card {
-    background: #FFFFFF;
+    background: var(--bg-card);
     border: 1px solid var(--border-color);
     border-radius: 18px;
     overflow: hidden;
@@ -777,19 +834,19 @@ img {
     position: relative;
     display: flex;
     flex-direction: column;
+    transform-style: preserve-3d;
 }
 
 .stylekart-card:hover {
-    transform: translateY(-5px);
     box-shadow: var(--shadow-md);
-    border-color: #E2B63E;
+    border-color: var(--gold-primary);
 }
 
 .card-media-wrap {
     position: relative;
     width: 100%;
-    padding-top: 100%; /* Square product ratio */
-    background: #FDFBF7;
+    padding-top: 100%;
+    background: var(--bg-soft);
     overflow: hidden;
 }
 
@@ -803,7 +860,7 @@ img {
 }
 
 .stylekart-card:hover .card-media-wrap img {
-    transform: scale(1.05);
+    transform: scale(1.06);
 }
 
 /* Badges */
@@ -824,26 +881,6 @@ img {
     color: #FFFFFF;
 }
 
-.badge-new {
-    background: #B68620;
-    color: #FFFFFF;
-}
-
-.badge-trending {
-    background: #B68620;
-    color: #FFFFFF;
-}
-
-.badge-editor {
-    background: #B68620;
-    color: #FFFFFF;
-}
-
-.badge-hot {
-    background: #FF5252;
-    color: #FFFFFF;
-}
-
 .card-wish-btn {
     position: absolute;
     top: 12px;
@@ -852,13 +889,13 @@ img {
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    background: #FFFFFF;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    background: var(--bg-card);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #7A7266;
+    color: var(--text-muted);
     cursor: pointer;
     transition: var(--transition);
 }
@@ -879,7 +916,7 @@ img {
 .card-prod-title {
     font-size: 0.95rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
     margin-bottom: 0.5rem;
     white-space: nowrap;
     overflow: hidden;
@@ -896,7 +933,7 @@ img {
 .card-active-price {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #1A1816;
+    color: var(--text-primary);
 }
 
 .card-mrp-price {
@@ -923,7 +960,7 @@ img {
 .card-rating-text {
     font-size: 0.8rem;
     font-weight: 700;
-    color: #1A1816;
+    color: var(--text-primary);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -959,11 +996,15 @@ img {
     transform: scale(1.08);
 }
 
-/* Responsive */
+/* Responsive Breakpoints */
 @media (max-width: 1024px) {
     .hero-box {
         grid-template-columns: 1fr;
         padding: 2.5rem;
+        gap: 2.5rem;
+    }
+    .hero-center-col {
+        height: 360px;
     }
     .trust-strip {
         grid-template-columns: repeat(2, 1fr);
@@ -976,6 +1017,12 @@ img {
 @media (max-width: 768px) {
     .nav-menu, .search-wrapper {
         display: none;
+    }
+    .hero-box {
+        padding: 1.75rem 1.25rem;
+    }
+    .hero-main-title {
+        font-size: 2.2rem;
     }
     .trust-strip {
         grid-template-columns: 1fr;
