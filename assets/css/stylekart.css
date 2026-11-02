@@ -1738,21 +1738,29 @@ img {
 .mobile-nav-drawer {
     position: fixed;
     top: 0;
-    right: -320px;
-    width: 300px;
+    right: -360px;
+    width: 320px;
+    max-width: 85vw;
     height: 100vh;
-    background: var(--bg-card);
-    z-index: 10000;
-    box-shadow: -5px 0 25px rgba(0, 0, 0, 0.25);
-    padding: 1.75rem 1.5rem;
+    background: #FFFFFF;
+    color: #1A1816;
+    z-index: 100000;
+    box-shadow: -8px 0 35px rgba(0, 0, 0, 0.35);
+    padding: 2rem 1.5rem;
     transition: right 0.35s cubic-bezier(0.25, 1, 0.5, 1);
     display: flex;
     flex-direction: column;
     overflow-y: auto;
+    pointer-events: auto;
+}
+
+[data-theme="dark"] .mobile-nav-drawer {
+    background: #181410;
+    color: #F8F3EA;
 }
 
 .mobile-nav-drawer.active {
-    right: 0;
+    right: 0 !important;
 }
 
 .drawer-header {
@@ -1767,9 +1775,21 @@ img {
 .drawer-close-btn {
     background: transparent;
     border: none;
-    font-size: 1.25rem;
-    color: var(--text-muted);
+    font-size: 1.4rem;
+    color: var(--text-primary);
     cursor: pointer;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: var(--transition);
+}
+
+.drawer-close-btn:hover {
+    background: var(--bg-soft);
+    color: var(--gold-primary);
 }
 
 .drawer-links {
@@ -1783,8 +1803,8 @@ img {
     display: flex;
     align-items: center;
     gap: 0.85rem;
-    padding: 0.75rem 1rem;
-    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
     color: var(--text-primary);
     font-size: 0.95rem;
     font-weight: 600;
@@ -1792,22 +1812,24 @@ img {
 }
 
 .drawer-links li a i {
-    width: 20px;
+    width: 22px;
     color: var(--gold-primary);
+    font-size: 1.1rem;
 }
 
 .drawer-links li a:hover {
     background: var(--bg-soft);
     color: var(--gold-primary);
+    transform: translateX(4px);
 }
 
 .drawer-group-title {
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 800;
     color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    padding: 1rem 1rem 0.35rem;
+    letter-spacing: 0.12em;
+    padding: 1.25rem 1rem 0.35rem;
 }
 
 .drawer-backdrop {
@@ -1816,17 +1838,20 @@ img {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-    z-index: 9999;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 99999;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease, visibility 0.3s;
+    pointer-events: none;
 }
 
 .drawer-backdrop.active {
-    opacity: 1;
-    visibility: visible;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
 }
 
 /* Responsive Media Queries (Complete Mobile & Tablet Optimization) */

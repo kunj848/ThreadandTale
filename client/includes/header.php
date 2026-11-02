@@ -160,9 +160,5 @@ $categories = ProductService::getCategories(true);
             </ul>
         </div>
         <div class="drawer-backdrop" id="drawerBackdrop"></div>
-                    <i class="fas fa-user"></i>
-                </a>
-            </div>
-        </div>
     </div>
 </header>
