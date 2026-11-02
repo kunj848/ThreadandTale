@@ -53,7 +53,7 @@ $dbProducts = $featuredData['products'];
             <!-- Center Column: Model with 3D Depth & Floating Ethnic Wear Pill -->
             <div class="hero-center-col">
                 <div class="gold-arch-ring"></div>
-                <img src="<?= asset('assets/images/stylekart_model_clean.jpg') ?>" alt="Ethnic Wear Model" class="hero-model-img">
+                <img src="<?= asset('assets/images/stylekart_model_glow.png') ?>" alt="Ethnic Wear Model" class="hero-model-img">
                 
                 <div class="hero-offer-floating-pill">
                     <i class="fas fa-shopping-bag pill-icon"></i>
