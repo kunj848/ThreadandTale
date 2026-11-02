@@ -130,5 +130,39 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 1800);
         });
     });
+
+    // 5. Mobile Search and Drawer Navigation
+    const mobileSearchToggle = document.getElementById('mobileSearchToggle');
+    const mobileSearchBar = document.getElementById('mobileSearchBar');
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const mobileNavDrawer = document.getElementById('mobileNavDrawer');
+    const drawerCloseBtn = document.getElementById('drawerCloseBtn');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+    if (mobileSearchToggle && mobileSearchBar) {
+        mobileSearchToggle.addEventListener('click', () => {
+            mobileSearchBar.classList.toggle('active');
+            if (mobileSearchBar.classList.contains('active')) {
+                const inp = mobileSearchBar.querySelector('input');
+                if (inp) inp.focus();
+            }
+        });
+    }
+
+    function openDrawer() {
+        if (mobileNavDrawer) mobileNavDrawer.classList.add('active');
+        if (drawerBackdrop) drawerBackdrop.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeDrawer() {
+        if (mobileNavDrawer) mobileNavDrawer.classList.remove('active');
+        if (drawerBackdrop) drawerBackdrop.classList.remove('active');
+        document.body.style.overflow = '';
+    }
+
+    if (mobileMenuToggle) mobileMenuToggle.addEventListener('click', openDrawer);
+    if (drawerCloseBtn) drawerCloseBtn.addEventListener('click', closeDrawer);
+    if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
 });
 
