@@ -1,0 +1,363 @@
+/**
+ * Thread & Tale - Premium Animation Enhancement Layer
+ * Non-destructive CSS overrides and enhancements
+ * Zero Layout Shifts / Preserves Original Geometry & Theme
+ */
+
+/* ==============================================================================
+   1. Accessibility: Prefers-Reduced-Motion
+   ============================================================================== */
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .anim-particles-canvas,
+    .anim-cursor-dot,
+    .anim-cursor-ring,
+    .anim-liquid-glass::after {
+        display: none !important;
+    }
+}
+
+/* ==============================================================================
+   2. EFFECT 1: Interactive 3D Particles Layer (Canvas)
+   ============================================================================== */
+.anim-particles-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.8;
+    transition: opacity 0.5s ease;
+}
+
+[data-theme="dark"] .anim-particles-canvas {
+    opacity: 0.95;
+}
+
+/* Elevate main content above particles without layout breakage */
+.main-header,
+.top-promo-bar,
+main,
+.hero-banner-container,
+.trust-strip,
+.categories-slider-section,
+.trending-products-section,
+footer {
+    position: relative;
+    z-index: 1;
+}
+
+/* ==============================================================================
+   3. EFFECT 3: Magnetic Custom Cursor
+   ============================================================================== */
+.anim-cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    background-color: var(--gold-primary, #C59B27);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 999999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease;
+    mix-blend-mode: normal;
+}
+
+.anim-cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--gold-primary, #C59B27);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 999998;
+    transform: translate(-50%, -50%);
+    transition: width 0.25s cubic-bezier(0.25, 1, 0.5, 1), 
+                height 0.25s cubic-bezier(0.25, 1, 0.5, 1), 
+                border-color 0.25s ease, 
+                background-color 0.25s ease,
+                transform 0.08s linear;
+    box-shadow: 0 0 15px rgba(197, 155, 39, 0.35);
+}
+
+/* Cursor Hover states */
+.anim-cursor-active .anim-cursor-dot {
+    width: 4px;
+    height: 4px;
+    background-color: #FFFFFF;
+}
+
+.anim-cursor-active .anim-cursor-ring {
+    width: 54px;
+    height: 54px;
+    background-color: rgba(197, 155, 39, 0.15);
+    border-color: #E5BA42;
+    box-shadow: 0 0 25px rgba(229, 186, 66, 0.5);
+}
+
+/* Hide custom cursor on touch / mobile devices */
+@media (hover: none) and (pointer: coarse), (max-width: 991px) {
+    .anim-cursor-dot,
+    .anim-cursor-ring {
+        display: none !important;
+    }
+}
+
+/* ==============================================================================
+   4. EFFECT 4: Liquid Glass Animation & Glint Layer
+   ============================================================================== */
+.anim-liquid-glass {
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.anim-liquid-glass::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -60%;
+    width: 40%;
+    height: 200%;
+    background: linear-gradient(
+        60deg, 
+        rgba(255, 255, 255, 0) 0%, 
+        rgba(255, 255, 255, 0.18) 50%, 
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: rotate(25deg);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 5;
+}
+
+.anim-liquid-glass:hover::after {
+    opacity: 1;
+    animation: animGlassShine 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+@keyframes animGlassShine {
+    0% {
+        left: -60%;
+    }
+    100% {
+        left: 140%;
+    }
+}
+
+/* ==============================================================================
+   5. EFFECT 5: Cinematic Text Reveal
+   ============================================================================== */
+.anim-reveal-word {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    margin-right: 0.28em;
+}
+
+.anim-reveal-inner {
+    display: inline-block;
+    will-change: transform, opacity, filter;
+}
+
+/* ==============================================================================
+   6. EFFECT 6: 3D Tilt Card Effects
+   ============================================================================== */
+.anim-tilt-card {
+    transition: transform 0.25s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.25s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.anim-tilt-card:hover {
+    box-shadow: 0 16px 35px rgba(182, 134, 32, 0.18);
+}
+
+[data-theme="dark"] .anim-tilt-card:hover {
+    box-shadow: 0 16px 35px rgba(0, 0, 0, 0.55), 0 0 20px rgba(197, 155, 39, 0.2);
+}
+
+/* ==============================================================================
+   7. EFFECT 7: Premium Preloader
+   ============================================================================== */
+.anim-preloader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #14120E;
+    z-index: 9999999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s cubic-bezier(0.77, 0, 0.175, 1), 
+                visibility 0.6s cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.anim-preloader.anim-preloader-done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.anim-preloader-center {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.anim-preloader-logo-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+}
+
+.anim-preloader-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #C59B27;
+    box-shadow: 0 0 25px rgba(197, 155, 39, 0.5);
+    z-index: 2;
+}
+
+.anim-preloader-spinner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-top-color: #E5BA42;
+    border-right-color: #C59B27;
+    animation: animSpin 1.4s linear infinite;
+    z-index: 1;
+}
+
+@keyframes animSpin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.anim-preloader-text {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.35rem;
+}
+
+.anim-preloader-text span {
+    color: #C59B27;
+}
+
+.anim-preloader-sub {
+    font-size: 0.72rem;
+    color: #A89E90;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-bottom: 1.5rem;
+}
+
+.anim-preloader-bar-bg {
+    width: 180px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.anim-preloader-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #9D7115, #E5BA42);
+    transition: width 0.3s ease;
+    border-radius: 3px;
+}
+
+/* ==============================================================================
+   8. EFFECT 8: Infinite Marquee Strip
+   ============================================================================== */
+.anim-marquee-wrap {
+    width: 100%;
+    overflow: hidden;
+    padding: 0.85rem 0;
+    background: var(--bg-soft, #FFF8EC);
+    border-top: 1px solid var(--border-color, #E8DCBF);
+    border-bottom: 1px solid var(--border-color, #E8DCBF);
+    position: relative;
+    user-select: none;
+    margin-bottom: 2.5rem;
+}
+
+[data-theme="dark"] .anim-marquee-wrap {
+    background: #14110E;
+    border-color: #2D251D;
+}
+
+.anim-marquee-track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+    animation: animMarqueeScroll 28s linear infinite;
+}
+
+.anim-marquee-wrap:hover .anim-marquee-track {
+    animation-play-state: paused;
+}
+
+.anim-marquee-group {
+    display: flex;
+    align-items: center;
+    gap: 3rem;
+    padding-right: 3rem;
+}
+
+.anim-marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-primary, #1A1816);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.anim-marquee-item i {
+    color: var(--gold-primary, #C59B27);
+    font-size: 0.8rem;
+}
+
+@keyframes animMarqueeScroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}

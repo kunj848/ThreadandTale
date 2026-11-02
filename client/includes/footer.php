@@ -71,5 +71,8 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 <script src="<?= asset('assets/js/stylekart-3d.js') ?>"></script>
+<!-- Premium Animation Enhancement Suite (Zero UI Regression) -->
+<script src="<?= asset('assets/js/particles.js') ?>" defer></script>
+<script src="<?= asset('assets/js/animations.js') ?>" defer></script>
 </body>
 </html>

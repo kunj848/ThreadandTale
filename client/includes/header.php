@@ -19,6 +19,13 @@ $categories = ProductService::getCategories(true);
     
     <!-- 3D Luxury Golden Theme CSS -->
     <link rel="stylesheet" href="<?= asset('assets/css/stylekart.css') ?>">
+    <!-- Premium Animation Enhancement Layer (Zero UI Regression) -->
+    <link rel="stylesheet" href="<?= asset('assets/css/animations.css') ?>">
+
+    <!-- Base URL for Dynamic Scripts -->
+    <script>
+        window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";
+    </script>
 
     <!-- Non-Flashing Theme Loader -->
     <script>
