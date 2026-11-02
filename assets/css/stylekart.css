@@ -1829,43 +1829,233 @@ img {
     visibility: visible;
 }
 
-/* Responsive Media Queries */
+/* Responsive Media Queries (Complete Mobile & Tablet Optimization) */
 @media (max-width: 1024px) {
-    .hero-box {
+    .editorial-hero-box {
         grid-template-columns: 1fr;
-        padding: 2.5rem;
-        gap: 2.5rem;
+        padding: 2.5rem 2rem;
+        gap: 2rem;
     }
-    .hero-center-col {
-        height: 360px;
+    .hero-editorial-media-col {
+        justify-content: center;
     }
-    .trust-strip {
+    .floating-festive-pill {
+        right: 10px;
+        bottom: 15px;
+    }
+    .arch-categories-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.25rem;
+    }
+    .testimonial-header {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    .testimonial-quote-box {
+        border-left: none;
+        padding-left: 0;
+    }
+    .footer-grid {
         grid-template-columns: repeat(2, 1fr);
+        gap: 2rem;
     }
-    .trust-box:nth-child(2) {
-        border-right: none;
+    .festive-banner-overlay-content {
+        width: 75%;
     }
 }
 
 @media (max-width: 768px) {
+    /* Hide desktop nav & search, display mobile toggle buttons */
     .nav-menu, .search-wrapper {
         display: none !important;
     }
     .mobile-search-btn, .mobile-menu-toggle {
         display: flex !important;
     }
-    .hero-box {
-        padding: 1.75rem 1.25rem;
+
+    /* Container padding on mobile */
+    .container {
+        padding: 0 1rem;
     }
-    .hero-main-title {
-        font-size: 2.2rem;
+
+    /* Top Promo Bar */
+    .top-promo-bar {
+        font-size: 0.72rem;
+        padding: 0.35rem 0.5rem;
     }
+    .top-promo-container {
+        justify-content: center;
+    }
+    .top-promo-center {
+        text-align: center;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+    .top-promo-right {
+        display: none;
+    }
+
+    /* Editorial Hero Box on Mobile */
+    .editorial-hero-box {
+        padding: 2rem 1.25rem 2.25rem;
+        margin-bottom: 2.5rem;
+        border-radius: 20px;
+    }
+    .editorial-title {
+        font-size: 2.4rem !important;
+        line-height: 1.15 !important;
+    }
+    .hero-desc {
+        font-size: 0.88rem;
+        margin-bottom: 1.5rem;
+    }
+    .hero-cta-group {
+        flex-direction: row;
+        gap: 0.65rem;
+        margin-bottom: 1.75rem;
+    }
+    .btn-primary-gold, .btn-secondary-white {
+        padding: 0.75rem 1.25rem;
+        font-size: 0.85rem;
+    }
+    .editorial-model-img {
+        max-width: 100%;
+        border-radius: 16px;
+    }
+    .floating-festive-pill {
+        position: relative;
+        bottom: auto;
+        right: auto;
+        margin-top: 1rem;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* Arch Categories Grid - 4 columns on mobile */
+    .arch-categories-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.65rem;
+        margin-bottom: 2.75rem;
+    }
+    .arch-cat-img-box {
+        width: 68px;
+        height: 84px;
+        border-radius: 36px 36px 12px 12px;
+    }
+    .arch-cat-label {
+        font-size: 0.72rem;
+    }
+
+    /* Product Grid - 2 columns on mobile */
+    .products-cards-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.85rem;
+    }
+    .card-media-wrap {
+        height: 180px;
+    }
+    .card-details-box {
+        padding: 0.85rem;
+    }
+    .card-prod-title {
+        font-size: 0.85rem;
+    }
+    .card-active-price {
+        font-size: 0.95rem;
+    }
+    .card-mrp-price {
+        font-size: 0.75rem;
+    }
+    .card-discount-tag {
+        font-size: 0.68rem;
+    }
+
+    /* Festive Wide Banner on mobile */
+    .festive-wide-banner {
+        margin: 2.5rem 0;
+        border-radius: 18px;
+    }
+    .festive-banner-overlay-content {
+        position: relative;
+        width: 100%;
+        padding: 1.5rem 1.25rem;
+        background: rgba(255, 245, 219, 0.92);
+    }
+    [data-theme="dark"] .festive-banner-overlay-content {
+        background: rgba(26, 20, 14, 0.94);
+    }
+    .festive-serif-title {
+        font-size: 1.8rem;
+    }
+
+    /* Trust Strip */
     .trust-strip {
         grid-template-columns: 1fr;
+        padding: 1.25rem;
+        gap: 1rem;
+        margin-bottom: 2.5rem;
     }
     .trust-box {
         border-right: none !important;
         border-bottom: 1px solid var(--border-light);
         padding-bottom: 0.75rem;
+    }
+    .trust-box:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    /* Testimonial Section */
+    .testimonial-section {
+        padding: 2rem 1.25rem;
+        margin: 2.5rem 0;
+    }
+    .testimonial-title {
+        font-size: 1.7rem;
+    }
+    .testimonial-quote-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    /* Newsletter */
+    .newsletter-box {
+        padding: 2.25rem 1.25rem;
+        margin-bottom: 2.5rem;
+    }
+    .newsletter-headline {
+        font-size: 1.75rem;
+    }
+    .newsletter-form {
+        flex-direction: column;
+        width: 100%;
+    }
+    .newsletter-input-group {
+        width: 100%;
+    }
+    .newsletter-submit-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Footer */
+    .luxury-footer {
+        padding: 3rem 0 1.5rem;
+    }
+    .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+    }
+    .footer-bottom-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+
+    /* Mobile Drawer Full Screen Fit */
+    .mobile-nav-drawer {
+        width: 280px;
+        max-width: 85vw;
     }
 }
