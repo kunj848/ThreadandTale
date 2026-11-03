@@ -224,32 +224,21 @@
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 520px;
-    max-height: 90vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: #D4AC38 transparent;
-    background: rgba(255, 252, 247, 0.94);
-    backdrop-filter: blur(30px);
-    -webkit-backdrop-filter: blur(30px);
-    border: 2px solid rgba(229, 203, 153, 0.7);
-    border-radius: 36px;
-    padding: 2.5rem 2.5rem 2.25rem;
+    max-width: 460px;
+    background: rgba(255, 252, 247, 0.72);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1.5px solid rgba(229, 203, 153, 0.65);
+    border-radius: 32px;
+    padding: 2rem 2.25rem 1.75rem;
     margin: auto;
     box-shadow: 
-        0 25px 60px rgba(18, 12, 8, 0.35),
-        0 0 50px rgba(212, 172, 56, 0.2),
-        inset 0 1px 2px rgba(255, 255, 255, 0.9);
-    transform: scale(0.92) translateY(20px);
+        0 30px 70px rgba(18, 12, 8, 0.35),
+        0 0 45px rgba(212, 172, 56, 0.18),
+        inset 0 1px 2px rgba(255, 255, 255, 0.85);
+    transform: scale(0.95) translateY(15px);
     transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.atelier-auth-card::-webkit-scrollbar {
-    width: 6px;
-}
-.atelier-auth-card::-webkit-scrollbar-thumb {
-    background: #D4AC38;
-    border-radius: 10px;
+    overflow: visible;
 }
 .atelier-auth-overlay.show .atelier-auth-card {
     transform: scale(1) translateY(0);
@@ -281,16 +270,16 @@
 /* Header */
 .atelier-auth-header {
     text-align: center;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.15rem;
 }
 .atelier-logo-ring {
-    width: 60px;
-    height: 60px;
+    width: 52px;
+    height: 52px;
     border-radius: 50%;
-    margin: 0 auto 0.75rem;
-    padding: 3px;
+    margin: 0 auto 0.5rem;
+    padding: 2.5px;
     background: linear-gradient(135deg, #E6C265 0%, #B68620 50%, #E6C265 100%);
-    box-shadow: 0 8px 20px rgba(182, 134, 32, 0.3);
+    box-shadow: 0 6px 16px rgba(182, 134, 32, 0.28);
 }
 .atelier-auth-logo {
     width: 100%;
@@ -300,10 +289,10 @@
 }
 .atelier-auth-title {
     font-family: 'Cinzel', 'Playfair Display', serif;
-    font-size: 1.95rem;
+    font-size: 1.75rem;
     font-weight: 500;
     color: #1A120B;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.15rem;
 }
 .atelier-auth-title em {
     font-family: 'Playfair Display', serif;
@@ -316,21 +305,21 @@
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
     color: #C59B27;
     font-size: 0.75rem;
 }
 .atelier-auth-divider::before, .atelier-auth-divider::after {
     content: '';
-    width: 35px;
+    width: 30px;
     height: 1px;
     background: linear-gradient(90deg, transparent, #C59B27, transparent);
 }
 .atelier-auth-subtitle {
-    font-size: 0.88rem;
+    font-size: 0.84rem;
     color: #7A6958;
-    line-height: 1.45;
-    max-width: 350px;
+    line-height: 1.4;
+    max-width: 340px;
     margin: 0 auto;
 }
 
@@ -338,43 +327,43 @@
 .atelier-tab-pill-box {
     display: flex;
     background: rgba(240, 230, 216, 0.7);
-    padding: 0.35rem;
+    padding: 0.3rem;
     border-radius: 50px;
     border: 1px solid rgba(229, 203, 153, 0.6);
-    margin-bottom: 1.75rem;
+    margin-bottom: 1.15rem;
 }
 .atelier-tab-btn {
     flex: 1;
-    padding: 0.8rem 1.25rem;
+    padding: 0.65rem 1rem;
     border-radius: 50px;
     border: none;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     cursor: pointer;
     background: transparent;
     color: #7A6958;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     transition: all 0.25s ease;
 }
 .atelier-tab-btn.active {
     background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
     color: #FFFFFF;
-    box-shadow: 0 6px 18px rgba(182, 134, 32, 0.4);
+    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.35);
 }
 
 /* Fields & Inputs */
 .atelier-field-group {
-    margin-bottom: 1.25rem;
+    margin-bottom: 0.85rem;
 }
 .atelier-field-label {
     display: block;
-    font-size: 0.88rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #1A120B;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.35rem;
 }
 .atelier-input-wrapper {
     position: relative;
@@ -383,34 +372,35 @@
 }
 .atelier-input-icon {
     position: absolute;
-    left: 1.25rem;
+    left: 1.15rem;
     color: #A3907C;
-    font-size: 1rem;
+    font-size: 0.95rem;
     pointer-events: none;
 }
 .atelier-input {
     width: 100%;
-    padding: 0.95rem 2.85rem 0.95rem 3rem;
-    border-radius: 16px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
+    padding: 0.75rem 2.65rem 0.75rem 2.75rem;
+    border-radius: 14px;
+    border: 1.5px solid rgba(229, 203, 153, 0.7);
+    background: rgba(255, 255, 255, 0.9);
     color: #1A120B;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     outline: none;
     transition: all 0.2s ease;
 }
 .atelier-input:focus {
     border-color: #B68620;
-    box-shadow: 0 0 0 4px rgba(197, 155, 39, 0.15);
+    box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.15);
+    background: #FFFFFF;
 }
 .atelier-eye-btn {
     position: absolute;
-    right: 1.25rem;
+    right: 1.15rem;
     background: none;
     border: none;
     color: #A3907C;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 0.95rem;
 }
 
 /* Meta Row */
@@ -418,8 +408,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.75rem;
-    font-size: 0.88rem;
+    margin-bottom: 1rem;
+    font-size: 0.84rem;
 }
 .atelier-remember-wrap {
     display: flex;
@@ -440,24 +430,24 @@
 /* Gold Submit Button */
 .atelier-gold-submit-btn {
     width: 100%;
-    padding: 1.05rem;
+    padding: 0.85rem;
     border-radius: 50px;
     border: none;
     background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
     color: #FFFFFF;
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.65rem;
-    box-shadow: 0 8px 24px rgba(182, 134, 32, 0.35);
+    gap: 0.55rem;
+    box-shadow: 0 6px 20px rgba(182, 134, 32, 0.35);
     transition: all 0.25s ease;
 }
 .atelier-gold-submit-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(182, 134, 32, 0.5);
+    box-shadow: 0 10px 24px rgba(182, 134, 32, 0.45);
     background: linear-gradient(135deg, #9E7418 0%, #B68620 100%);
 }
 
@@ -466,43 +456,49 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    margin: 1.25rem 0;
-    font-size: 0.8rem;
+    gap: 0.85rem;
+    margin: 0.85rem 0;
+    font-size: 0.78rem;
     color: #A3907C;
 }
 .atelier-social-divider::before, .atelier-social-divider::after {
     content: '';
     flex: 1;
     height: 1px;
-    background: #E5D8C7;
+    background: rgba(229, 203, 153, 0.7);
 }
 
 .atelier-google-btn {
     width: 100%;
-    padding: 0.85rem 1.25rem;
+    padding: 0.75rem 1.15rem;
     border-radius: 50px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
+    border: 1.5px solid rgba(229, 203, 153, 0.7);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(8px);
     color: #1A120B;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     box-shadow: 0 4px 12px rgba(0,0,0,0.04);
     transition: all 0.25s ease;
 }
 .atelier-google-btn:hover {
-    background: #FAF5EE;
+    background: #FFFFFF;
     border-color: #B68620;
     transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(182, 134, 32, 0.2);
+    box-shadow: 0 6px 16px rgba(182, 134, 32, 0.2);
 }
 
 .atelier-footer-switch-text {
+    text-align: center;
+    margin-top: 0.95rem;
+    font-size: 0.84rem;
+    color: #7A6958;
+}
     text-align: center;
     margin-top: 1.5rem;
     font-size: 0.88rem;
