@@ -1,0 +1,107 @@
+name: CI/CD Pipeline - Thread & Tale
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # -------------------------------------------------------------
+  # Job 1: Automated Linting, Syntax Validation & Tests
+  # -------------------------------------------------------------
+  lint-and-validate:
+    name: Code Quality & Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Setup PHP Environment
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: gd, pdo, pdo_sqlite, curl, mbstring, zip
+          coverage: none
+
+      - name: Validate PHP Syntax Across Project
+        run: |
+          echo "Scanning all PHP files for syntax errors..."
+          find . -name "*.php" -not -path "./vendor/*" -not -path "./client_backup/*" -exec php -l {} +
+
+      - name: Setup Python for Backend Validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install FastAPI Dependencies
+        run: |
+          cd fastapi_app
+          pip install -r requirements.txt
+          python -c "import fastapi, pydantic, pymongo; print('FastAPI environment validated successfully')"
+
+  # -------------------------------------------------------------
+  # Job 2: Automated Docker Build & Smoke Test
+  # -------------------------------------------------------------
+  docker-smoke-test:
+    name: Docker Build Verification
+    needs: lint-and-validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Codebase
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Web Application Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: thread-and-tale-web:latest
+
+      - name: Build FastAPI Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./fastapi_app
+          file: ./fastapi_app/Dockerfile
+          push: false
+          tags: thread-and-tale-fastapi:latest
+
+  # -------------------------------------------------------------
+  # Job 3: Automated Production Deployments Trigger
+  # -------------------------------------------------------------
+  deploy:
+    name: Production Deployment Dispatch
+    needs: [lint-and-validate, docker-smoke-test]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Trigger Render Deploy Hook (If RENDER_DEPLOY_HOOK secret is set)
+      - name: Trigger Render Web Service Deployment
+        if: env.RENDER_HOOK != ''
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          echo "Dispatching deploy trigger to Render.com..."
+          curl -s -X POST "$RENDER_HOOK"
+          echo "Render deployment triggered successfully!"
+
+      # Deploy to Vercel (If VERCEL_TOKEN secret is configured)
+      - name: Deploy to Vercel
+        if: env.VERCEL_TOKEN != ''
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          npm install --global vercel@latest
+          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+          vercel build --prod --token=$VERCEL_TOKEN
+          vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
