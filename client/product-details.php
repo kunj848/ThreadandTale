@@ -545,12 +545,13 @@ if (empty($availableColors) || !is_array($availableColors)) {
     margin-bottom: 2.5rem;
 }
 .btn-gold-add-bag {
-    flex: 1.2;
+    width: 100%;
+    max-width: 480px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.65rem;
-    padding: 1.1rem 1.5rem;
+    padding: 1.15rem 2rem;
     background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
     color: #FFFFFF !important;
     border: none;
@@ -760,7 +761,7 @@ if (empty($availableColors) || !is_array($availableColors)) {
 
             <!-- Price & In Stock Pill -->
             <div class="pdetail-price-row">
-                <span class="pdetail-price">
+                <span class="pdetail-price pdetail-current-price">
                     <?= format_price($product['price']) ?>
                 </span>
                 <?php if (!empty($product['sale_price']) && $product['sale_price'] > $product['price']): ?>
@@ -826,13 +827,10 @@ if (empty($availableColors) || !is_array($availableColors)) {
                 </div>
             </div>
 
-            <!-- Action CTAs: Add to Bag & Buy Now (Direct to Checkout with Selected Variant) -->
+            <!-- Action CTA: Add to Bag -->
             <div class="pdetail-cta-row">
-                <button type="button" class="btn-gold-add-bag btn-add-bag" data-id="<?= $product['id'] ?? 1 ?>">
+                <button type="button" class="btn-gold-add-bag btn-add-bag" data-id="<?= $product['id'] ?? 1 ?>" onclick="handleAddToBagDetails(this)">
                     <i class="fas fa-shopping-bag"></i> Add to Bag
-                </button>
-                <button type="button" class="btn-buy-now-outline" onclick="proceedToBuyNow()">
-                    <i class="fas fa-bolt"></i> Buy Now
                 </button>
             </div>
 
@@ -906,22 +904,63 @@ function openImageLightbox() {
     window.open(src, '_blank');
 }
 
-// Direct Buy Now redirection to Checkout with chosen product details
-function proceedToBuyNow() {
+// Dedicated handler for Add to Bag on product-details page
+function handleAddToBagDetails(btn) {
+    if (!window.CartStore) {
+        alert('Cart system is initializing, please try again in a second.');
+        return;
+    }
+
+    const productId = btn.getAttribute('data-id') || '<?= (int)($product['id'] ?? 1) ?>';
+    const productName = "<?= addslashes($product['name'] ?? 'Product') ?>";
+    const productPrice = <?= (float)($product['price'] ?? 0) ?>;
+
     const activeSizeBtn = document.querySelector('#detailSizePills .pdetail-size-btn.active');
     const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'M';
-    
+
     const activeColorBtn = document.querySelector('#detailColorSwatches .pdetail-color-swatch-btn.active');
     const chosenColor = activeColorBtn ? activeColorBtn.getAttribute('data-name') : 'Standard';
-    
+
     const qtyInput = document.getElementById('productQuantityInput');
-    const qty = qtyInput ? qtyInput.value : 1;
-    
-    const pId = <?= (int)($product['id'] ?? 0) ?>;
-    const pSlug = "<?= urlencode($product['slug'] ?? '') ?>";
-    
-    const checkoutUrl = window.BASE_URL + '/client/checkout.php?slug=' + pSlug + '&product_id=' + pId + '&size=' + encodeURIComponent(chosenSize) + '&color=' + encodeURIComponent(chosenColor) + '&qty=' + qty;
-    window.location.href = checkoutUrl;
+    const quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
+
+    const imgEl = document.getElementById('mainProductImage');
+    const imageUrl = imgEl ? imgEl.getAttribute('src') : '<?= asset($product['image_url'] ?? '') ?>';
+
+    const result = window.CartStore.addItem({
+        id: productId,
+        name: productName,
+        size: chosenSize,
+        color: chosenColor,
+        quantity: quantity,
+        price: productPrice,
+        image: imageUrl
+    });
+
+    if (result.duplicate) {
+        if (typeof showToast === 'function') {
+            showToast(`"${productName}" (${chosenSize}) is already in your cart!`, 'info');
+        } else {
+            alert(`"${productName}" (${chosenSize}) is already in your cart!`);
+        }
+    } else {
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check"></i> Added to Bag';
+        btn.style.background = 'var(--gold-gradient, linear-gradient(135deg, #B68620 0%, #C59B27 100%))';
+        btn.style.color = '#120C08';
+
+        if (typeof showToast === 'function') {
+            showToast('Added to cart successfully');
+        } else {
+            alert('Added to cart successfully');
+        }
+
+        setTimeout(() => {
+            btn.innerHTML = originalHtml;
+            btn.style.background = '';
+            btn.style.color = '';
+        }, 2000);
+    }
 }
 </script>
 
