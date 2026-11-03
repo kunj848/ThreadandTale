@@ -32,14 +32,34 @@ try {
     if ($mongo && $mongo->isConnected()) {
         $atlasCats = $mongo->find('categories', [], ['sort' => ['createdAt' => -1]]);
         if (!empty($atlasCats)) {
+            // Count registered products per category
+            $atlasProducts = $mongo->find('products', []);
+            $catProductCounts = [];
+            foreach ($atlasProducts as $ap) {
+                $cId = (string)($ap['category_id'] ?? '');
+                if ($cId !== '') {
+                    $catProductCounts[$cId] = ($catProductCounts[$cId] ?? 0) + 1;
+                }
+            }
+
             foreach ($atlasCats as $ac) {
+                $cId = (string)($ac['id'] ?? ($ac['id_str'] ?? ($ac['_id'] ?? 1)));
+                $pCount = $catProductCounts[$cId] ?? 0;
+                // Check if SQLite also has products with this category id
+                try {
+                    $sqlCount = $db->fetchOne("SELECT COUNT(*) as c FROM products WHERE category_id = :cid", ['cid' => $cId]);
+                    if (!empty($sqlCount['c']) && $sqlCount['c'] > $pCount) {
+                        $pCount = (int)$sqlCount['c'];
+                    }
+                } catch (Exception $e) {}
+
                 $categories[] = [
                     'id' => $ac['id'] ?? ($ac['id_str'] ?? ($ac['_id'] ?? 1)),
                     'name' => $ac['name'] ?? '',
                     'slug' => $ac['slug'] ?? '',
                     'image_url' => $ac['imageUrl'] ?? ($ac['image_url'] ?? 'assets/images/women_col.jpg'),
                     'is_active' => !empty($ac['isActive']) ? 1 : (!empty($ac['is_active']) ? 1 : 0),
-                    'products_count' => (int)($ac['productsCount'] ?? 0)
+                    'products_count' => $pCount
                 ];
             }
         }
@@ -218,6 +238,7 @@ if (empty($categories)) {
                                 <thead>
                                     <tr>
                                         <th><input type="checkbox" id="selectAllCats" onclick="toggleAllCats(this)"></th>
+                                        <th>ID</th>
                                         <th>CATEGORY</th>
                                         <th>SLUG</th>
                                         <th>PRODUCTS</th>
@@ -232,6 +253,11 @@ if (empty($categories)) {
                                                 <input type="checkbox" class="cat-checkbox" value="<?= $cat['id'] ?>">
                                             </td>
                                             <td>
+                                                <span style="font-family: monospace; font-size: 11.5px; font-weight: 700; color: #8C7662; background: #F5EFE6; padding: 3px 8px; border-radius: 6px;">
+                                                    #<?= e($cat['id']) ?>
+                                                </span>
+                                            </td>
+                                            <td>
                                                 <div class="cat-name-cell">
                                                     <img src="<?= asset($cat['image_url'] ?? 'assets/images/women_col.jpg') ?>" alt="<?= e($cat['name']) ?>" class="cat-row-img" onerror="this.src='<?= asset('assets/images/women_col.jpg') ?>'">
                                                     <span><?= e($cat['name']) ?></span>
@@ -241,7 +267,7 @@ if (empty($categories)) {
                                                 <span class="cat-slug-badge">/<?= e($cat['slug']) ?></span>
                                             </td>
                                             <td>
-                                                <span class="cat-count-badge"><?= (int)$cat['products_count'] ?> products</span>
+                                                <span class="cat-count-badge" style="font-weight: 700;"><?= (int)$cat['products_count'] ?> products</span>
                                             </td>
                                             <td>
                                                 <span class="cat-status-dot <?= !empty($cat['is_active']) ? 'active' : 'inactive' ?>">
