@@ -190,43 +190,101 @@ $dbProducts = $featuredData['products'] ?? [];
                     $price = !empty($prod['price']) ? $prod['price'] : $curatedPrices[$idx % 4];
                     $mrp   = !empty($prod['sale_price']) && $prod['sale_price'] > $price 
                              ? $prod['sale_price'] 
-                             : ($curatedMrps[$idx % 4] ?? round($price * 1.4));
+                             : ($curatedMrps[$idx % 4] ?? round($price * 1.6));
                     $discPercent = round((($mrp - $price) / $mrp) * 100);
+                    $savedAmount = $mrp - $price;
+                    $stockCount = !empty($prod['stock_quantity']) ? $prod['stock_quantity'] : (8 + ($idx * 4));
+                    $sku = !empty($prod['sku']) ? $prod['sku'] : ('KUR-2026-0000' . ($idx + 1));
+                    $shortDesc = !empty($prod['short_description']) 
+                                 ? substr($prod['short_description'], 0, 75) . '...' 
+                                 : 'Celebrate traditional opulence with this bespoke Punjabi ensemble...';
                     $imgUrl = !empty($prod['image_url']) ? asset($prod['image_url']) : asset($curatedFallbackImgs[$idx % 4]);
-                    $badges = ['Bestseller', 'New Arrival', 'Editor\'s Pick', 'Festive Special'];
+                    $badges = ['New Arrival', 'Trending', 'Hot Deal', 'Bestseller'];
                     $badgeText = $badges[$idx % 4];
                     $slug = !empty($prod['slug']) ? $prod['slug'] : 'ethnic-wear';
                 ?>
-                <div class="stylekart-card anim-tilt-card">
-                    <div class="card-media-wrap">
-                        <span class="card-badge-pill"><?= $badgeText ?></span>
-                        <button type="button" class="card-wish-btn" title="Add to Wishlist" onclick="this.classList.toggle('active');">
+                <div class="luxury-product-card anim-tilt-card">
+                    <!-- Media Area with Tag & Floating Actions -->
+                    <div class="card-media-viewport">
+                        <!-- Golden Sparkle Badge -->
+                        <span class="card-floating-badge">
+                            <i class="fas fa-sparkles"></i> <?= $badgeText ?>
+                        </span>
+
+                        <!-- Round White Wishlist Heart -->
+                        <button type="button" class="card-floating-heart-btn" title="Add to Wishlist" onclick="this.classList.toggle('active');">
                             <i class="far fa-heart"></i>
                         </button>
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
-                            <img src="<?= $imgUrl ?>" alt="<?= e($title) ?>" loading="lazy">
+
+                        <!-- Product Main Image -->
+                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>" class="card-image-anchor">
+                            <img src="<?= $imgUrl ?>" alt="<?= e($title) ?>" loading="lazy" class="card-primary-image">
                         </a>
+
+                        <!-- Image Counter Pill -->
+                        <span class="card-image-counter">
+                            <i class="far fa-image"></i> 1/5
+                        </span>
                     </div>
 
-                    <div class="card-details-box">
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
-                            <h3 class="card-prod-title" title="<?= e($title) ?>"><?= e($title) ?></h3>
-                        </a>
-
-                        <div class="card-prices-line">
-                            <span class="card-active-price">₹<?= number_format($price) ?></span>
-                            <span class="card-mrp-price">₹<?= number_format($mrp) ?></span>
-                            <span class="card-discount-tag">-<?= $discPercent ?>%</span>
+                    <!-- Details Area -->
+                    <div class="card-body-content">
+                        <!-- Title & In-Stock Status Pill Row -->
+                        <div class="card-title-status-row">
+                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
+                                <h3 class="card-title-text" title="<?= e($title) ?>"><?= e($title) ?></h3>
+                            </a>
+                            <span class="card-instock-badge">
+                                <i class="fas fa-cube"></i> In Stock
+                            </span>
                         </div>
 
-                        <div class="card-footer-action-row">
-                            <div class="card-rating-text">
-                                <i class="fas fa-star"></i> 5.0
-                                <span class="card-rating-count">(<?= 80 + ($idx * 45) ?>)</span>
-                            </div>
+                        <!-- SKU & Active Status Pill Row -->
+                        <div class="card-sku-row">
+                            <span class="card-sku-text">SKU: <?= e($sku) ?></span>
+                            <span class="card-active-pill">
+                                <i class="fas fa-check-circle"></i> Active
+                            </span>
+                        </div>
 
-                            <button type="button" class="card-quick-add-btn" title="Add to Cart">
-                                <i class="fas fa-shopping-cart"></i>
+                        <!-- Short Description -->
+                        <p class="card-description-text">
+                            <?= e($shortDesc) ?>
+                        </p>
+
+                        <!-- Pricing Line -->
+                        <div class="card-price-container">
+                            <span class="card-main-price">₹<?= number_format($price) ?></span>
+                            <span class="card-cross-mrp">₹<?= number_format($mrp) ?></span>
+                            <span class="card-discount-pill"><?= $discPercent ?>% OFF</span>
+                        </div>
+
+                        <!-- Stock & Save Highlight Box -->
+                        <div class="card-stats-box">
+                            <div class="card-stat-item">
+                                <i class="fas fa-box-open stat-icon"></i>
+                                <div>
+                                    <div class="stat-label">Stock:</div>
+                                    <div class="stat-value"><?= $stockCount ?> Units</div>
+                                </div>
+                            </div>
+                            <div class="stat-divider"></div>
+                            <div class="card-stat-item">
+                                <i class="fas fa-hand-holding-usd stat-icon"></i>
+                                <div>
+                                    <div class="stat-label">Save:</div>
+                                    <div class="stat-value-highlight">₹<?= number_format($savedAmount) ?></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dual Action Button Row (Golden Theme) -->
+                        <div class="card-action-dual-row">
+                            <button type="button" class="btn-golden-cart" title="Add to Cart">
+                                <i class="fas fa-shopping-cart"></i> Add to Cart
+                            </button>
+                            <button type="button" class="btn-outline-wish" title="Save Item" onclick="this.classList.toggle('active');">
+                                <i class="far fa-heart"></i>
                             </button>
                         </div>
                     </div>
