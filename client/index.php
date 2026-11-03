@@ -201,9 +201,10 @@ $dbProducts = $featuredData['products'] ?? [];
                     $imgUrl = !empty($prod['image_url']) ? asset($prod['image_url']) : asset($curatedFallbackImgs[$idx % 4]);
                     $badges = ['New Arrival', 'Trending', 'Hot Deal', 'Bestseller'];
                     $badgeText = $badges[$idx % 4];
-                    $slug = !empty($prod['slug']) ? $prod['slug'] : 'ethnic-wear';
+                    $fallbackSlugs = ['panjabi-kurti', 'chikankari-kurta-set', 'designer-lehenga-set', 'festive-sharara-set'];
+                    $slug = !empty($prod['slug']) ? $prod['slug'] : $fallbackSlugs[$idx % 4];
                 ?>
-                <div class="luxury-product-card anim-tilt-card">
+                <div class="luxury-product-card anim-tilt-card" onclick="if(!event.target.closest('button')) { window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'; }" style="cursor: pointer;">
                     <!-- Media Area with Tag & Floating Actions -->
                     <div class="card-media-viewport">
                         <!-- Golden Sparkle Badge -->
@@ -236,9 +237,8 @@ $dbProducts = $featuredData['products'] ?? [];
                             </a>
                         </div>
 
-                        <!-- SKU & Status Badges Row -->
+                        <!-- Status Badges Row (SKU removed as requested) -->
                         <div class="card-sku-badges-row">
-                            <span class="card-sku-text">SKU: <?= e($sku) ?></span>
                             <div class="card-status-badges-group">
                                 <span class="card-instock-badge">
                                     <i class="fas fa-cube"></i> In Stock
@@ -261,28 +261,15 @@ $dbProducts = $featuredData['products'] ?? [];
                             <span class="card-discount-pill"><?= $discPercent ?>% OFF</span>
                         </div>
 
-                        <!-- Stock & Save Highlight Box -->
-                        <div class="card-stats-box">
-                            <div class="card-stat-item">
-                                <i class="fas fa-box-open stat-icon"></i>
-                                <div>
-                                    <div class="stat-label">Stock:</div>
-                                    <div class="stat-value"><?= $stockCount ?> Units</div>
-                                </div>
-                            </div>
-                            <div class="stat-divider"></div>
-                            <div class="card-stat-item">
-                                <i class="fas fa-hand-holding-usd stat-icon"></i>
-                                <div>
-                                    <div class="stat-label">Save:</div>
-                                    <div class="stat-value-highlight">₹<?= number_format($savedAmount) ?></div>
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Dual Action Button Row (Golden Theme) -->
                         <div class="card-action-dual-row">
-                            <button type="button" class="btn-golden-cart" title="Add to Cart">
+                            <button type="button" class="btn-golden-cart" title="Add to Cart" onclick="window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'">
+                                <i class="fas fa-shopping-cart"></i> Add to Cart
+                            </button>
+                            <button type="button" class="btn-outline-wish" title="Save Item" onclick="this.classList.toggle('active');">
+                                <i class="far fa-heart"></i>
+                            </button>
+                        </div>
                                 <i class="fas fa-shopping-cart"></i> Add to Cart
                             </button>
                             <button type="button" class="btn-outline-wish" title="Save Item" onclick="this.classList.toggle('active');">

@@ -156,6 +156,32 @@ class ProductService {
     // -------------------------------------------------------------------------
     // 2. Fetch Single Product
     // -------------------------------------------------------------------------
+    public static function getProductBySlug(string $slug): ?array {
+        $slug = trim($slug);
+        if (empty($slug)) return null;
+
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $doc = $mongo->findOne('products', [
+                '$or' => [
+                    ['slug' => $slug],
+                    ['name' => new MongoDB\BSON\Regex('^' . preg_quote($slug, '/') . '$', 'i')]
+                ]
+            ]);
+            if ($doc) {
+                $doc['id'] = $doc['sqlite_id'] ?? ($doc['_id']['$oid'] ?? (string)$doc['_id']);
+                return $doc;
+            }
+        }
+
+        $db = Database::getInstance();
+        $res = $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.slug = :slug", ['slug' => $slug]);
+        if ($res) return $res;
+
+        // Fallback: match by name
+        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE LOWER(p.name) = LOWER(:name)", ['name' => str_replace('-', ' ', $slug)]);
+    }
+
     public static function getProductById($id): ?array {
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
