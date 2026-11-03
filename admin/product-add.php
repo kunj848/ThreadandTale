@@ -122,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 'image_url' => $imageUrl,
                 'short_description' => $shortSummary,
                 'description' => $description,
+                'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
                 'variants' => $variants,
                 'gallery_images' => $galleryImages
             ]);
@@ -938,7 +939,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <div class="padd-card-title-left">
                                     <div class="padd-card-icon"><i class="fas fa-tshirt"></i></div>
                                     <div>
-                                        <h2 class="padd-card-title">Sizes & Variants</h2>
+                                        <h2 class="padd-card-title">Sizes &amp; Variants</h2>
                                         <p class="padd-card-sub">Select available sizes for this product</p>
                                     </div>
                                 </div>
@@ -946,17 +947,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <span style="font-size: 12.5px; font-weight: 600; color: #4a3b2c;">Enable Size Variants</span>
                                     <label class="switch-toggle">
-                                        <input type="checkbox" name="enable_variants" id="enableVariantsToggle" value="1" checked onchange="toggleVariantsUI(this.checked)">
+                                        <input type="checkbox" name="enable_variants" id="enableVariantsToggle" value="1" onchange="toggleVariantsUI(this.checked)">
                                         <span class="switch-slider"></span>
                                     </label>
                                 </div>
                             </div>
 
-                            <div id="variantsContainer">
+                            <div id="variantsContainer" style="display: none;">
                                 <div class="size-pills-row">
                                     <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
                                         <label class="size-pill-label">
-                                            <input type="checkbox" name="sizes[]" value="<?= $sz ?>" checked onchange="toggleSizeStockBox('<?= $sz ?>', this.checked)">
+                                            <input type="checkbox" name="sizes[]" value="<?= $sz ?>" onchange="toggleSizeStockBox('<?= $sz ?>', this.checked)">
                                             <span><?= $sz ?></span>
                                         </label>
                                     <?php endforeach; ?>
@@ -968,12 +969,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                                 <!-- Dynamic stock inputs per size -->
                                 <div class="variant-stock-grid" id="variantStockGrid">
-                                    <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
-                                        <div class="variant-stock-item" id="stockBox_<?= $sz ?>">
-                                            <div class="variant-stock-title">Size <?= $sz ?></div>
-                                            <input type="number" min="0" name="variant_stock[<?= $sz ?>]" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
-                                        </div>
-                                    <?php endforeach; ?>
                                 </div>
                             </div>
 

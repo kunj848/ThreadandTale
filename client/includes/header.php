@@ -88,13 +88,6 @@ $categories = ProductService::getCategories(true);
                         </a>
                     </div>
                 </li>
-
-                <li><a href="<?= base_url('client/products.php?sort=newest') ?>" class="nav-item-link">New Arrivals</a></li>
-                <li>
-                    <a href="<?= base_url('client/products.php') ?>" class="nav-item-link">
-                        Offers <span class="hot-badge">Hot</span>
-                    </a>
-                </li>
             </ul>
 
             <!-- Search Bar -->

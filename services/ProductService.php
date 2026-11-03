@@ -135,6 +135,8 @@ class ProductService {
                 'status'              => $doc['status'] ?? 'active',
                 'image_url'           => $doc['image_url'] ?? 'assets/images/placeholder.jpg',
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
+                'sizes'               => json_encode($doc['sizes'] ?? []),
+                'variants'            => json_encode($doc['variants'] ?? []),
                 'is_featured'         => !empty($doc['is_featured']) ? 1 : 0,
                 'rating'              => (float)($doc['rating'] ?? 5.0),
                 'review_count'        => (int)($doc['review_count'] ?? 0),
@@ -234,6 +236,8 @@ class ProductService {
             'status'              => $data['status'] ?? 'active',
             'image_url'           => $data['image_url'] ?? 'assets/images/placeholder.jpg',
             'gallery_images'      => $data['gallery_images'] ?? [],
+            'sizes'               => $data['sizes'] ?? [],
+            'variants'            => $data['variants'] ?? [],
             'is_featured'         => !empty($data['is_featured']) ? 1 : 0,
             'rating'              => 5.0,
             'review_count'        => 0,
@@ -279,6 +283,8 @@ class ProductService {
                 'status'              => $doc['status'],
                 'image_url'           => $doc['image_url'],
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
+                'sizes'               => json_encode($doc['sizes'] ?? []),
+                'variants'            => json_encode($doc['variants'] ?? []),
                 'is_featured'         => $doc['is_featured']
             ]);
         } catch (\Throwable $e) {}
@@ -407,6 +413,8 @@ class ProductService {
         if (isset($data['is_featured'])) $updateFields['is_featured'] = !empty($data['is_featured']) ? 1 : 0;
         if (!empty($data['image_url'])) $updateFields['image_url'] = $data['image_url'];
         if (isset($data['gallery_images'])) $updateFields['gallery_images'] = $data['gallery_images'];
+        if (isset($data['sizes'])) $updateFields['sizes'] = $data['sizes'];
+        if (isset($data['variants'])) $updateFields['variants'] = $data['variants'];
         $updateFields['updated_at'] = date('Y-m-d H:i:s');
 
         $updated = false;
@@ -430,6 +438,12 @@ class ProductService {
             $sqlFields = $updateFields;
             if (isset($sqlFields['gallery_images'])) {
                 $sqlFields['gallery_images'] = is_array($sqlFields['gallery_images']) ? json_encode($sqlFields['gallery_images']) : $sqlFields['gallery_images'];
+            }
+            if (isset($sqlFields['sizes'])) {
+                $sqlFields['sizes'] = is_array($sqlFields['sizes']) ? json_encode($sqlFields['sizes']) : $sqlFields['sizes'];
+            }
+            if (isset($sqlFields['variants'])) {
+                $sqlFields['variants'] = is_array($sqlFields['variants']) ? json_encode($sqlFields['variants']) : $sqlFields['variants'];
             }
             unset($sqlFields['stock_status']);
             $db->update('products', $sqlFields, 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);

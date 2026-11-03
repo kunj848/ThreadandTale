@@ -45,7 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'status' => $status,
             'is_featured' => $isFeatured,
             'short_description' => $shortDescription,
-            'description' => $description
+            'description' => $description,
+            'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : []
         ];
 
         // Check SKU uniqueness if changed
@@ -438,6 +439,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     gap: 10px;
     margin-top: 14px;
 }
+/* Size variants pills styling */
+.size-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+.size-pill-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: #FAF8F5;
+    border: 1px solid #E0D3C3;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: #3e2f20;
+    transition: all 0.2s;
+    user-select: none;
+}
+.size-pill-label input {
+    display: none;
+}
+.size-pill-label.active,
+.size-pill-label:has(input:checked) {
+    background: #23180F;
+    color: #ffffff;
+    border-color: #23180F;
+}
 .padd-gallery-thumb-box {
     position: relative;
     aspect-ratio: 3/4;
@@ -694,6 +729,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         placeholder="10" value="<?= (int)$product['low_stock_threshold'] ?>">
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Sizes & Variants Card in Edit Page -->
+                    <?php
+                        $savedSizes = [];
+                        if (!empty($product['sizes'])) {
+                            $savedSizes = is_array($product['sizes']) ? $product['sizes'] : json_decode($product['sizes'], true);
+                        }
+                        if (!is_array($savedSizes)) $savedSizes = [];
+                    ?>
+                    <div class="epi-card">
+                        <div class="epi-section-head">
+                            <div class="epi-section-icon"><i class="fas fa-tshirt"></i></div>
+                            <div>
+                                <div class="epi-section-title">Sizes &amp; Inventory Variants</div>
+                                <div class="epi-section-sub">Select available sizes for this luxury piece</div>
+                            </div>
+                        </div>
+
+                        <div class="size-pills-row" style="margin-top: 0.5rem;">
+                            <?php foreach (['XS', 'S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
+                                <label class="size-pill-label <?= in_array($sz, $savedSizes) ? 'active' : '' ?>">
+                                    <input type="checkbox" name="sizes[]" value="<?= $sz ?>" <?= in_array($sz, $savedSizes) ? 'checked' : '' ?> onchange="this.parentElement.classList.toggle('active', this.checked)">
+                                    <span><?= $sz ?></span>
+                                </label>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 

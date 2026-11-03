@@ -119,19 +119,49 @@ $relatedProducts = array_filter($relatedData['products'], fn($p) => ($p['slug'] 
             </p>
 
             <!-- Size Selection -->
+            <?php
+                $availableSizes = [];
+                if (!empty($product['sizes'])) {
+                    $availableSizes = is_array($product['sizes']) ? $product['sizes'] : json_decode($product['sizes'], true);
+                }
+                if (empty($availableSizes) && !empty($product['variants'])) {
+                    $vars = is_array($product['variants']) ? $product['variants'] : json_decode($product['variants'], true);
+                    if (is_array($vars)) {
+                        foreach ($vars as $v) {
+                            if (!empty($v['size'])) $availableSizes[] = $v['size'];
+                        }
+                    }
+                }
+            ?>
+            <?php if (!empty($availableSizes) && is_array($availableSizes)): ?>
             <div style="margin-bottom: 2rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                     <span style="font-weight: 600; font-size: 0.9rem;">Select Size</span>
                     <a href="#" style="font-size: 0.8rem; color: var(--champagne-gold); text-decoration: underline;">Size Guide</a>
                 </div>
-                <div style="display: flex; gap: 0.75rem;">
-                    <?php foreach (['XS', 'S', 'M', 'L', 'XL'] as $idx => $size): ?>
-                        <button type="button" class="btn-size <?= $idx === 1 ? 'active' : '' ?>" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid <?= $idx === 1 ? 'var(--champagne-gold)' : 'var(--card-border)' ?>; background: <?= $idx === 1 ? 'var(--champagne-gold)' : 'var(--bg-surface)' ?>; color: <?= $idx === 1 ? '#120C08' : 'var(--text-primary)' ?>; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
-                            <?= $size ?>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;" id="sizePillGroup">
+                    <?php foreach ($availableSizes as $idx => $size): ?>
+                        <button type="button" class="btn-size <?= $idx === 0 ? 'active' : '' ?>" data-size="<?= htmlspecialchars($size) ?>" onclick="selectSize(this)" style="min-width: 44px; height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid <?= $idx === 0 ? 'var(--champagne-gold)' : 'var(--card-border)' ?>; background: <?= $idx === 0 ? 'var(--champagne-gold)' : 'var(--bg-surface)' ?>; color: <?= $idx === 0 ? '#120C08' : 'var(--text-primary)' ?>; font-weight: 700; cursor: pointer; transition: all 0.2s ease;">
+                            <?= htmlspecialchars($size) ?>
                         </button>
                     <?php endforeach; ?>
                 </div>
             </div>
+            <script>
+            function selectSize(btn) {
+                document.querySelectorAll('#sizePillGroup .btn-size').forEach(b => {
+                    b.classList.remove('active');
+                    b.style.borderColor = 'var(--card-border)';
+                    b.style.background = 'var(--bg-surface)';
+                    b.style.color = 'var(--text-primary)';
+                });
+                btn.classList.add('active');
+                btn.style.borderColor = 'var(--champagne-gold)';
+                btn.style.background = 'var(--champagne-gold)';
+                btn.style.color = '#120C08';
+            }
+            </script>
+            <?php endif; ?>
 
             <!-- Action CTAs -->
             <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
