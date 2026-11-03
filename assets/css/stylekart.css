@@ -2003,8 +2003,8 @@ img {
     left: 0;
     margin-top: 0.25rem;
     background: #FFFFFF;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
+    background: var(--bg-card, #FFFFFF);
+    border: 1px solid var(--border-color, #E8DFD1);
     border-radius: 14px;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(197, 160, 89, 0.15);
     min-width: 220px;
@@ -2013,7 +2013,7 @@ img {
     visibility: hidden;
     transform: translateY(10px);
     transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
-    z-index: 100005;
+    z-index: 999999 !important;
     pointer-events: none;
 }
 

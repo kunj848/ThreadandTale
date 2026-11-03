@@ -142,7 +142,6 @@ html.lenis, html.lenis body {
 }
 
 /* Elevate main content above particles without layout breakage */
-.main-header,
 .top-promo-bar,
 main,
 .hero-banner-container,
@@ -152,6 +151,12 @@ main,
 footer {
     position: relative;
     z-index: 1;
+}
+
+.main-header {
+    position: sticky;
+    top: 0;
+    z-index: 100000 !important;
 }
 
 /* ==============================================================================
