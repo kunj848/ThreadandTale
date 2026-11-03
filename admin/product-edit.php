@@ -53,35 +53,79 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "SKU \"{$sku}\" is already used by another product.";
         }
 
-        // Handle image replacement if a new image was chosen
-        if (!$error && !empty($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
-            $cloudKey = env('CLOUDINARY_API_KEY', '');
-            if (!empty($cloudKey) && $cloudKey !== 'YOUR_ROTATED_API_KEY' && !empty(env('CLOUDINARY_API_SECRET', ''))) {
-                $uploadResult = CloudinaryService::uploadProductImage($_FILES['image'], $name);
-                if ($uploadResult['success']) {
-                    $updateData['image_url'] = $uploadResult['secure_url'];
-                    $updateData['cloudinary_secure_url'] = $uploadResult['secure_url'];
-                    $updateData['cloudinary_public_id'] = $uploadResult['public_id'];
-                } else {
-                    $uploadResult = ImageStorageService::uploadProductImage($_FILES['image']);
-                    if ($uploadResult['success']) {
-                        $updateData['image_url'] = $uploadResult['image_url'];
-                    } else {
-                        $error = $uploadResult['message'];
-                    }
-                }
-            } else {
-                $uploadResult = ImageStorageService::uploadProductImage($_FILES['image']);
-                if ($uploadResult['success']) {
-                    $oldImageUrl = $product['image_url'];
-                    $updateData['image_url'] = $uploadResult['image_url'];
-                    if (!str_contains($oldImageUrl, 'assets/images/')) {
-                        ImageStorageService::deleteImage($oldImageUrl);
-                    }
-                } else {
-                    $error = $uploadResult['message'];
+        // Handle multiple images and primary selection
+        $existingGallery = !empty($product['gallery_images']) ? (is_array($product['gallery_images']) ? $product['gallery_images'] : json_decode($product['gallery_images'], true)) : [];
+        if (!is_array($existingGallery)) $existingGallery = [];
+
+        // Check if user kept or deleted existing images
+        $keptImages = $_POST['kept_gallery'] ?? null;
+        $finalGallery = [];
+        if ($keptImages !== null && is_array($keptImages)) {
+            foreach ($existingGallery as $eg) {
+                $url = is_array($eg) ? ($eg['secure_url'] ?? '') : $eg;
+                if (in_array($url, $keptImages)) {
+                    $finalGallery[] = [
+                        'secure_url' => $url,
+                        'public_id' => is_array($eg) ? ($eg['public_id'] ?? null) : null,
+                        'is_primary' => false
+                    ];
                 }
             }
+        } elseif (!empty($product['image_url'])) {
+            $finalGallery[] = [
+                'secure_url' => $product['image_url'],
+                'public_id' => $product['cloudinary_public_id'] ?? null,
+                'is_primary' => true
+            ];
+        }
+
+        // Handle newly uploaded files
+        if (!empty($_FILES['product_images']['tmp_name']) && is_array($_FILES['product_images']['tmp_name'])) {
+            for ($i = 0; $i < count($_FILES['product_images']['tmp_name']); $i++) {
+                if (empty($_FILES['product_images']['tmp_name'][$i])) continue;
+                $singleFile = [
+                    'name' => $_FILES['product_images']['name'][$i],
+                    'type' => $_FILES['product_images']['type'][$i],
+                    'tmp_name' => $_FILES['product_images']['tmp_name'][$i],
+                    'error' => $_FILES['product_images']['error'][$i],
+                    'size' => $_FILES['product_images']['size'][$i]
+                ];
+                $upRes = ImageStorageService::uploadProductImage($singleFile);
+                if ($upRes['success']) {
+                    $finalGallery[] = [
+                        'secure_url' => $upRes['image_url'],
+                        'public_id' => $upRes['cloudinary']['public_id'] ?? null,
+                        'is_primary' => false
+                    ];
+                }
+            }
+        }
+
+        // Single legacy image upload support
+        if (!empty($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $upRes = ImageStorageService::uploadProductImage($_FILES['image']);
+            if ($upRes['success']) {
+                array_unshift($finalGallery, [
+                    'secure_url' => $upRes['image_url'],
+                    'public_id' => $upRes['cloudinary']['public_id'] ?? null,
+                    'is_primary' => true
+                ]);
+            }
+        }
+
+        // Apply primary image selection
+        $chosenPrimary = isset($_POST['primary_image_index']) ? (int)$_POST['primary_image_index'] : 0;
+        if (!empty($finalGallery)) {
+            if ($chosenPrimary < 0 || $chosenPrimary >= count($finalGallery)) {
+                $chosenPrimary = 0;
+            }
+            foreach ($finalGallery as $fgIdx => &$fgItem) {
+                $fgItem['is_primary'] = ($fgIdx === $chosenPrimary);
+            }
+            unset($fgItem);
+
+            $updateData['image_url'] = $finalGallery[$chosenPrimary]['secure_url'];
+            $updateData['gallery_images'] = $finalGallery;
         }
 
         if (!$error) {
@@ -345,65 +389,107 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 .epi-switch input:checked + .epi-slider { background: var(--gold); }
 .epi-switch input:checked + .epi-slider::before { transform: translateX(20px); }
 
-/* Image card right */
-.epi-img-wrap {
-    position: relative;
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1.5px solid var(--card-border);
-    margin-bottom: 1.1rem;
-    background: #F5EFE6;
-}
-.epi-img-wrap img {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.35s ease;
-}
-.epi-img-wrap:hover img { transform: scale(1.04); }
-.epi-img-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(20,14,10,0.52) 0%, transparent 55%);
-    display: flex; align-items: flex-end;
-    padding: 0.85rem;
-}
-.epi-img-overlay-tag {
-    font-size: 0.72rem;
-    color: rgba(255,255,255,0.88);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-}
-.epi-change-img-btn {
-    width: 100%;
-    display: flex; align-items: center; justify-content: center;
-    gap: 0.5rem;
-    padding: 0.72rem 1rem;
-    background: linear-gradient(135deg, #FAF0DC, #F5E4C0);
-    border: 1.5px dashed rgba(197,160,89,0.65);
-    border-radius: 11px;
-    color: var(--gold-dark);
-    font-size: 0.88rem;
-    font-weight: 700;
+/* Multiple Product Images Dropzone matching mockup */
+.padd-dropzone {
+    border: 1.5px dashed #D6C2AA;
+    background: #FAF7F2;
+    border-radius: 16px;
+    padding: 24px 16px;
+    text-align: center;
     cursor: pointer;
     transition: all 0.2s;
-    font-family: var(--font-body);
-    margin-bottom: 0.6rem;
+    position: relative;
+    margin-bottom: 14px;
 }
-.epi-change-img-btn:hover {
-    background: linear-gradient(135deg, #F5E4C0, #EDD89A);
-    border-color: var(--gold);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(197,160,89,0.2);
+.padd-dropzone:hover {
+    background: #F5EFE6;
+    border-color: #b5832e;
 }
-.epi-new-preview {
-    border-radius: 11px;
+.padd-dropzone-cloud-icon {
+    font-size: 32px;
+    color: #CCA36D;
+    margin-bottom: 6px;
+}
+.padd-dropzone-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #23180F;
+    margin-bottom: 2px;
+}
+.padd-dropzone-title span.click-browse {
+    color: #b5832e;
+    text-decoration: underline;
+}
+.padd-dropzone-sub {
+    font-size: 11px;
+    color: #927e6b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+.padd-dropzone-sub i {
+    color: #16a34a;
+}
+.padd-gallery-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+}
+.padd-gallery-thumb-box {
+    position: relative;
+    aspect-ratio: 3/4;
+    border-radius: 12px;
     overflow: hidden;
-    border: 2px solid #10B981;
-    margin-top: 0.75rem;
+    border: 1.5px solid #EADBCC;
+    background: #FAF8F5;
+    cursor: pointer;
+    transition: all 0.2s;
 }
-.epi-new-preview-label {
+.padd-gallery-thumb-box.is-primary {
+    border-color: #C5A059;
+    box-shadow: 0 0 0 2px #C5A059;
+}
+.padd-gallery-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.padd-thumb-main-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: #23180F;
+    color: #ffffff;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    transition: all 0.2s;
+}
+.padd-thumb-trash-btn {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #dc2626;
+    border: 1px solid #EADCCB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.padd-thumb-trash-btn:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
     display: flex; align-items: center; gap: 0.35rem;
     font-size: 0.74rem; font-weight: 700; color: #065F46;
     background: #ECFDF5;
@@ -635,43 +721,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      ══════════════════════════════════════ -->
                 <div>
 
-                    <!-- Image Card -->
+                    <!-- Product Images Card matching mockup -->
                     <div class="epi-card">
                         <div class="epi-section-head" style="margin-bottom:1.1rem;">
-                            <div class="epi-section-icon"><i class="far fa-image"></i></div>
+                            <div class="epi-section-icon"><i class="fas fa-images"></i></div>
                             <div>
-                                <div class="epi-section-title">Product Image</div>
-                                <div class="epi-section-sub">Current live product photo</div>
+                                <div class="epi-section-title">Product Images</div>
+                                <div class="epi-section-sub">Upload high quality images to showcase your product</div>
                             </div>
                         </div>
 
-                        <div class="epi-img-wrap">
-                            <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>">
-                            <div class="epi-img-overlay">
-                                <span class="epi-img-overlay-tag">
-                                    <i class="fas fa-image" style="margin-right:0.3rem;"></i>Current Image
-                                </span>
+                        <!-- Dropzone -->
+                        <div class="padd-dropzone" onclick="document.getElementById('multiImageInput').click();">
+                            <div class="padd-dropzone-cloud-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                            <div class="padd-dropzone-title">Drag &amp; Drop Images Here</div>
+                            <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12.5px;">or <span class="click-browse">click to browse</span></div>
+                            <div class="padd-dropzone-sub">
+                                <i class="fas fa-check-circle"></i> Supports: JPG, PNG, WebP | Max Size: 5MB per image
                             </div>
                         </div>
+                        <input type="file" name="product_images[]" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
+                        <input type="hidden" name="primary_image_index" id="primaryImageIndex" value="0">
 
-                        <input type="file" name="image" id="productImageUpload"
-                            accept="image/jpeg,image/png,image/webp" style="display:none;"
-                            onchange="previewEditImage(this)">
-
-                        <button type="button" class="epi-change-img-btn"
-                            onclick="document.getElementById('productImageUpload').click()">
-                            <i class="fas fa-camera"></i> Replace Image
-                        </button>
-
-                        <div id="editNewPreview" class="epi-new-preview" style="display:none;">
-                            <div class="epi-new-preview-label">
-                                <i class="fas fa-check-circle"></i> New Image Selected
-                            </div>
-                            <img id="editNewPreviewImg" src="" alt="New Preview">
-                        </div>
-
-                        <div style="margin-top:0.75rem; font-size:0.72rem; color:var(--text-light); text-align:center;">
-                            Supports: JPG &middot; PNG &middot; WebP &nbsp;|&nbsp; Max: 5 MB
+                        <!-- Gallery Thumbnails Preview Grid -->
+                        <?php
+                            $prodGallery = [];
+                            if (!empty($product['gallery_images'])) {
+                                $rawGal = is_array($product['gallery_images']) ? $product['gallery_images'] : json_decode($product['gallery_images'], true);
+                                if (is_array($rawGal)) {
+                                    $prodGallery = $rawGal;
+                                }
+                            }
+                            if (empty($prodGallery) && !empty($product['image_url'])) {
+                                $prodGallery[] = [
+                                    'secure_url' => $product['image_url'],
+                                    'is_primary' => true
+                                ];
+                            }
+                        ?>
+                        <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
+                            <?php foreach ($prodGallery as $gIdx => $gItem): ?>
+                                <?php
+                                    $gUrl = is_array($gItem) ? ($gItem['secure_url'] ?? '') : $gItem;
+                                    $isPrim = is_array($gItem) ? (!empty($gItem['is_primary']) || $gUrl === $product['image_url']) : ($gUrl === $product['image_url']);
+                                ?>
+                                <div class="padd-gallery-thumb-box <?= $isPrim ? 'is-primary' : '' ?>" id="thumb_box_<?= $gIdx ?>" data-idx="<?= $gIdx ?>" onclick="setPrimaryImage(<?= $gIdx ?>)">
+                                    <img src="<?= asset($gUrl) ?>" alt="Product Preview">
+                                    <input type="hidden" name="kept_gallery[]" value="<?= e($gUrl) ?>">
+                                    <span class="padd-thumb-main-badge" id="badge_<?= $gIdx ?>" style="<?= $isPrim ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);' ?>">
+                                        <?= $isPrim ? 'Main' : 'Gallery' ?>
+                                    </span>
+                                    <button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
@@ -735,15 +837,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <script src="<?= asset('assets/js/admin.js') ?>"></script>
 <script>
-// ── Image preview on file select ──
-function previewEditImage(input) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('editNewPreviewImg').src = e.target.result;
-            document.getElementById('editNewPreview').style.display = 'block';
-        };
-        reader.readAsDataURL(input.files[0]);
+// ── Multiple Image Dropzone & Preview Handler ──
+function handleMultiImageSelect(input) {
+    var grid = document.getElementById('galleryPreviewGrid');
+    if (input.files && input.files.length > 0) {
+        var baseIdx = grid.querySelectorAll('.padd-gallery-thumb-box').length;
+        for (var i = 0; i < input.files.length; i++) {
+            (function(file, idx) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var box = document.createElement('div');
+                    box.className = 'padd-gallery-thumb-box' + (baseIdx === 0 && idx === 0 ? ' is-primary' : '');
+                    var boxIdx = baseIdx + idx;
+                    box.id = 'thumb_box_' + boxIdx;
+                    box.setAttribute('data-idx', boxIdx);
+                    box.onclick = function() { setPrimaryImage(boxIdx); };
+                    box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
+                        '<span class="padd-thumb-main-badge" id="badge_' + boxIdx + '" style="' + (baseIdx === 0 && idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (baseIdx === 0 && idx === 0 ? 'Main' : 'Gallery') + '</span>' +
+                        '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
+                    grid.appendChild(box);
+                };
+                reader.readAsDataURL(file);
+            })(input.files[i], i);
+        }
+    }
+}
+
+function setPrimaryImage(idx) {
+    document.getElementById('primaryImageIndex').value = idx;
+    var allBadges = document.querySelectorAll('#galleryPreviewGrid .padd-thumb-main-badge');
+    allBadges.forEach(function(badge) {
+        badge.textContent = 'Gallery';
+        badge.style.background = 'rgba(0,0,0,0.6)';
+    });
+    var activeBadge = document.getElementById('badge_' + idx);
+    if (activeBadge) {
+        activeBadge.textContent = 'Main';
+        activeBadge.style.background = '#1c140e';
+    }
+    var allBoxes = document.querySelectorAll('#galleryPreviewGrid .padd-gallery-thumb-box');
+    allBoxes.forEach(function(b) { b.classList.remove('is-primary'); });
+    var targetBox = document.getElementById('thumb_box_' + idx);
+    if (targetBox) targetBox.classList.add('is-primary');
+}
+
+function removeThumbBox(btn) {
+    var box = btn.closest('.padd-gallery-thumb-box');
+    if (box) {
+        var badge = box.querySelector('.padd-thumb-main-badge');
+        var wasPrimary = badge && badge.textContent === 'Main';
+        box.remove();
+        if (wasPrimary) {
+            var firstRemaining = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box');
+            if (firstRemaining) {
+                var idx = firstRemaining.getAttribute('data-idx');
+                setPrimaryImage(idx);
+            }
+        }
     }
 }
 

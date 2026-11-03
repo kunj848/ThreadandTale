@@ -69,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
 
         // Process uploaded files
+        $uploadedList = [];
         if (!empty($_FILES['product_images']['tmp_name']) && is_array($_FILES['product_images']['tmp_name'])) {
             for ($i = 0; $i < count($_FILES['product_images']['tmp_name']); $i++) {
                 if (empty($_FILES['product_images']['tmp_name'][$i])) continue;
@@ -81,14 +82,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 ];
                 $upRes = ImageStorageService::uploadProductImage($singleFile);
                 if ($upRes['success']) {
-                    if (empty($imageUrl)) { $imageUrl = $upRes['image_url']; }
-                    $galleryImages[] = [
+                    $uploadedList[] = [
                         'secure_url' => $upRes['image_url'],
-                        'public_id' => $upRes['cloudinary']['public_id'] ?? null,
-                        'is_primary' => (count($galleryImages) === 0)
+                        'public_id' => $upRes['cloudinary']['public_id'] ?? null
                     ];
                 }
             }
+        }
+
+        $chosenPrimary = isset($_POST['primary_image_index']) ? (int)$_POST['primary_image_index'] : 0;
+        foreach ($uploadedList as $uIdx => $uItem) {
+            $isPrimary = ($uIdx === $chosenPrimary);
+            if ($isPrimary || empty($imageUrl)) {
+                $imageUrl = $uItem['secure_url'];
+            }
+            $galleryImages[] = [
+                'secure_url' => $uItem['secure_url'],
+                'public_id' => $uItem['public_id'],
+                'is_primary' => $isPrimary
+            ];
         }
 
         // Fallback default image if none uploaded
@@ -1025,13 +1037,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </div>
                             </div>
                             <input type="file" name="product_images[]" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
+                            <input type="hidden" name="primary_image_index" id="primaryImageIndex" value="0">
 
                             <!-- Gallery Preview Grid matching mockup 2 -->
                             <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
-                                <div class="padd-gallery-thumb-box">
+                                <div class="padd-gallery-thumb-box" data-idx="0" onclick="setPrimaryImage(0)">
                                     <img src="<?= asset('assets/images/women_col.jpg') ?>" alt="Default Preview">
-                                    <span class="padd-thumb-main-badge">Main</span>
-                                    <button type="button" class="padd-thumb-trash-btn" onclick="this.parentElement.remove()"><i class="fas fa-trash-alt"></i></button>
+                                    <span class="padd-thumb-main-badge" id="badge_0">Main</span>
+                                    <button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>
                                 </div>
                             </div>
 
@@ -1361,12 +1374,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     var reader = new FileReader();
                     reader.onload = function(e) {
                         var box = document.createElement('div');
-                        box.className = 'padd-gallery-thumb-box';
-                        box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview"><span class="padd-thumb-main-badge">' + (idx === 0 ? 'Main' : 'Gallery') + '</span><button type="button" class="padd-thumb-trash-btn" onclick="this.parentElement.remove()"><i class="fas fa-trash-alt"></i></button>';
+                        box.className = 'padd-gallery-thumb-box' + (idx === 0 ? ' is-primary' : '');
+                        box.id = 'thumb_box_' + idx;
+                        box.setAttribute('data-idx', idx);
+                        box.onclick = function() { setPrimaryImage(idx); };
+                        box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
+                            '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (idx === 0 ? 'Main' : 'Gallery') + '</span>' +
+                            '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
                         grid.appendChild(box);
                     };
                     reader.readAsDataURL(file);
                 })(input.files[i], i);
+            }
+            document.getElementById('primaryImageIndex').value = '0';
+        }
+    }
+
+    function setPrimaryImage(idx) {
+        document.getElementById('primaryImageIndex').value = idx;
+        var allBadges = document.querySelectorAll('.padd-gallery-preview-grid .padd-thumb-main-badge');
+        allBadges.forEach(function(badge) {
+            badge.textContent = 'Gallery';
+            badge.style.background = 'rgba(0,0,0,0.6)';
+        });
+        var activeBadge = document.getElementById('badge_' + idx);
+        if (activeBadge) {
+            activeBadge.textContent = 'Main';
+            activeBadge.style.background = '#1c140e';
+        }
+        var allBoxes = document.querySelectorAll('.padd-gallery-preview-grid .padd-gallery-thumb-box');
+        allBoxes.forEach(function(b) { b.classList.remove('is-primary'); });
+        var targetBox = document.getElementById('thumb_box_' + idx);
+        if (targetBox) targetBox.classList.add('is-primary');
+    }
+
+    function removeThumbBox(btn) {
+        var box = btn.closest('.padd-gallery-thumb-box');
+        if (box) {
+            var wasPrimary = box.querySelector('.padd-thumb-main-badge').textContent === 'Main';
+            box.remove();
+            if (wasPrimary) {
+                var firstRemaining = document.querySelector('.padd-gallery-preview-grid .padd-gallery-thumb-box');
+                if (firstRemaining) {
+                    var idx = firstRemaining.getAttribute('data-idx');
+                    setPrimaryImage(idx);
+                }
             }
         }
     }

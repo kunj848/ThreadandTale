@@ -59,9 +59,19 @@ $relatedProducts = array_filter($relatedData['products'], fn($p) => ($p['slug'] 
             </div>
 
             <!-- Thumbnail Carousel if gallery available -->
-            <?php if (!empty($product['gallery_images']) && is_array($product['gallery_images'])): ?>
-                <div style="display: flex; gap: 1rem; margin-top: 1.25rem;">
-                    <?php foreach ($product['gallery_images'] as $img): ?>
+            <?php
+                $clientGallery = [];
+                if (!empty($product['gallery_images'])) {
+                    $clientGallery = is_array($product['gallery_images']) ? $product['gallery_images'] : json_decode($product['gallery_images'], true);
+                }
+                // If main image exists and not in gallery, ensure it's first
+                if (empty($clientGallery) && !empty($product['image_url'])) {
+                    $clientGallery = [['secure_url' => $product['image_url'], 'is_primary' => true]];
+                }
+            ?>
+            <?php if (!empty($clientGallery) && is_array($clientGallery) && count($clientGallery) > 1): ?>
+                <div style="display: flex; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap;">
+                    <?php foreach ($clientGallery as $img): ?>
                         <?php $gUrl = is_array($img) ? ($img['secure_url'] ?? '') : $img; ?>
                         <?php if ($gUrl): ?>
                             <img src="<?= asset($gUrl) ?>" alt="Gallery View" onclick="document.getElementById('mainProductImage').src = this.src" style="width: 80px; height: 80px; border-radius: 12px; object-fit: cover; cursor: pointer; border: 1.5px solid var(--card-border); transition: border-color 0.2s ease;">
