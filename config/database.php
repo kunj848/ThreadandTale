@@ -232,6 +232,10 @@ class Database {
         return (int)$this->pdo->lastInsertId();
     }
 
+    public function lastInsertId(): int {
+        return (int)$this->pdo->lastInsertId();
+    }
+
     public function update(string $table, array $data, string $where, array $whereParams = []): int {
         $fields = [];
         $params = [];

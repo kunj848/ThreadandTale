@@ -40,6 +40,19 @@ class MailService {
     }
 
     /**
+     * Generic sendEmail alias to sendMail for easy unified calls
+     */
+    public static function sendEmail(
+        string $toEmail,
+        string $toName,
+        string $subject,
+        string $htmlBody,
+        string $textBody = ''
+    ): array {
+        return self::sendMail($toEmail, $toName, $subject, $htmlBody, $textBody);
+    }
+
+    /**
      * Core SMTP Sender with socket communication
      */
     public static function sendMail(
