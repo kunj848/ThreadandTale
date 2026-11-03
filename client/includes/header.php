@@ -115,7 +115,7 @@ $categories = ProductService::getCategories(true);
                 </a>
 
                 <!-- Profile / Account Button -->
-                <a href="<?= base_url('admin/login.php') ?>" class="user-profile-circle" title="My Profile / Account">
+                <a href="<?= base_url('client/login.php') ?>" class="user-profile-circle" title="My Profile / Account">
                     <i class="fas fa-user"></i>
                 </a>
             </div>

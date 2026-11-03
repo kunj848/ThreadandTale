@@ -924,9 +924,49 @@ function openImageLightbox() {
 
 // Dedicated handler for Add to Bag on product-details page
 function handleAddToBagDetails(btn) {
+    // 1. If CartStore is not yet initialized, initialize directly inline
     if (!window.CartStore) {
-        alert('Cart system is initializing, please try again in a second.');
-        return;
+        window.CartStore = {
+            STORAGE_KEY: 'tt_shopping_cart',
+            getItems: function() {
+                try {
+                    const data = localStorage.getItem(this.STORAGE_KEY);
+                    return data ? JSON.parse(data) : [];
+                } catch (e) { return []; }
+            },
+            saveItems: function(items) {
+                try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items)); } catch(e){}
+                this.updateBadges();
+            },
+            getCount: function() {
+                return this.getItems().reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+            },
+            updateBadges: function() {
+                const count = this.getCount();
+                const hb = document.getElementById('headerCartCount');
+                const bb = document.getElementById('bottomCartCount');
+                [hb, bb].forEach(b => {
+                    if (!b) return;
+                    b.innerText = count;
+                    b.style.display = count > 0 ? 'inline-flex' : 'none';
+                });
+            },
+            addItem: function(item) {
+                let items = this.getItems();
+                const existingIndex = items.findIndex(i => 
+                    String(i.id) === String(item.id) && 
+                    (i.size || '') === (item.size || '') && 
+                    (i.color || '') === (item.color || '')
+                );
+                if (existingIndex > -1) {
+                    return { success: false, duplicate: true, item: items[existingIndex] };
+                } else {
+                    items.push(item);
+                    this.saveItems(items);
+                    return { success: true, duplicate: false, item: item };
+                }
+            }
+        };
     }
 
     const productId = btn.getAttribute('data-id') || '<?= (int)($product['id'] ?? 1) ?>';
@@ -955,30 +995,44 @@ function handleAddToBagDetails(btn) {
         image: imageUrl
     });
 
-    if (result.duplicate) {
-        if (typeof showToast === 'function') {
-            showToast(`"${productName}" (${chosenSize}) is already in your cart!`, 'info');
-        } else {
-            alert(`"${productName}" (${chosenSize}) is already in your cart!`);
-        }
-    } else {
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = '<i class="fas fa-check"></i> Added to Bag';
-        btn.style.background = 'var(--gold-gradient, linear-gradient(135deg, #B68620 0%, #C59B27 100%))';
-        btn.style.color = '#120C08';
+    // Check if user is logged in via API; if not, redirect to registration/login
+    fetch(window.BASE_URL + '/client/api/auth.php?action=check_status')
+        .then(r => r.json())
+        .then(statusData => {
+            if (!statusData.is_logged_in) {
+                // Redirect user to register/login page to secure checkout
+                window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+            } else {
+                if (result.duplicate) {
+                    if (typeof showToast === 'function') {
+                        showToast(`"${productName}" (${chosenSize}) is already in your cart!`, 'info');
+                    } else {
+                        alert(`"${productName}" (${chosenSize}) is already in your cart!`);
+                    }
+                } else {
+                    const originalHtml = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Added to Bag';
+                    btn.style.background = 'var(--gold-gradient, linear-gradient(135deg, #B68620 0%, #C59B27 100%))';
+                    btn.style.color = '#120C08';
 
-        if (typeof showToast === 'function') {
-            showToast('Added to cart successfully');
-        } else {
-            alert('Added to cart successfully');
-        }
+                    if (typeof showToast === 'function') {
+                        showToast('Added to cart successfully');
+                    } else {
+                        alert('Added to cart successfully');
+                    }
 
-        setTimeout(() => {
-            btn.innerHTML = originalHtml;
-            btn.style.background = '';
-            btn.style.color = '';
-        }, 2000);
-    }
+                    setTimeout(() => {
+                        btn.innerHTML = originalHtml;
+                        btn.style.background = '';
+                        btn.style.color = '';
+                    }, 2000);
+                }
+            }
+        })
+        .catch(() => {
+            // Fallback: redirect directly to register/login
+            window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+        });
 }
 </script>
 
