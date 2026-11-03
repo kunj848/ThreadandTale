@@ -82,14 +82,22 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
         <i class="fas fa-home"></i>
         <span>Home</span>
     </a>
-    <a href="<?= base_url('client/category.php?slug=women') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'categories' ? 'active' : '' ?>">
-        <i class="fas fa-th-large"></i>
-        <span>Category</span>
+    <a href="<?= base_url('client/about.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'about' ? 'active' : '' ?>">
+        <i class="fas fa-info-circle"></i>
+        <span>About</span>
     </a>
-    <a href="<?= base_url('client/products.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'shop' ? 'active' : '' ?>">
-        <i class="fas fa-gem"></i>
-        <span>Festive</span>
-    </a>
+    
+    <!-- Collection with Men, Women, Child Dropup -->
+    <div class="bottom-nav-item bottom-collection-item <?= ($activeNav ?? '') === 'collections' ? 'active' : '' ?>" id="bottomCollectionToggle">
+        <i class="fas fa-layer-group"></i>
+        <span>Collection</span>
+        <div class="bottom-collection-popover" id="bottomCollectionPopover">
+            <a href="<?= base_url('client/category.php?slug=men') ?>"><i class="fas fa-male"></i> Men</a>
+            <a href="<?= base_url('client/category.php?slug=women') ?>"><i class="fas fa-female"></i> Women</a>
+            <a href="<?= base_url('client/category.php?slug=child') ?>"><i class="fas fa-child"></i> Child</a>
+        </div>
+    </div>
+
     <a href="<?= base_url('client/cart.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'cart' ? 'active' : '' ?>">
         <div class="bottom-nav-cart-wrap">
             <i class="fas fa-shopping-bag"></i>
@@ -102,6 +110,64 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
         <span>Profile</span>
     </a>
 </nav>
+
+<style>
+.bottom-collection-item {
+    position: relative;
+    cursor: pointer;
+}
+.bottom-collection-popover {
+    display: none;
+    position: absolute;
+    bottom: 120%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #FFFFFF;
+    background: var(--bg-card, #FFFFFF);
+    border: 1px solid var(--border-color, #E8DFD1);
+    border-radius: 14px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    min-width: 130px;
+    padding: 6px 0;
+    z-index: 10005;
+}
+.bottom-collection-popover a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.bottom-collection-popover a:hover {
+    background: var(--bg-soft);
+    color: var(--gold-primary);
+}
+.bottom-collection-popover.show {
+    display: block;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var colToggle = document.getElementById('bottomCollectionToggle');
+    var colPopover = document.getElementById('bottomCollectionPopover');
+    if (colToggle && colPopover) {
+        colToggle.addEventListener('click', function(e) {
+            if (e.target.closest('a')) return;
+            e.stopPropagation();
+            colPopover.classList.toggle('show');
+        });
+        document.addEventListener('click', function(e) {
+            if (!colToggle.contains(e.target)) {
+                colPopover.classList.remove('show');
+            }
+        });
+    }
+});
+</script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 <!-- Lenis Smooth Scroll Engine (Official Lenis.dev bundle) -->

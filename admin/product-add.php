@@ -947,13 +947,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <div style="display: flex; align-items: center; gap: 10px;">
                                     <span style="font-size: 12.5px; font-weight: 600; color: #4a3b2c;">Enable Size Variants</span>
                                     <label class="switch-toggle">
-                                        <input type="checkbox" name="enable_variants" id="enableVariantsToggle" value="1" onchange="toggleVariantsUI(this.checked)">
+                                        <input type="checkbox" name="enable_variants" id="enableVariantsToggle" value="1" checked onchange="toggleVariantsUI(this.checked)">
                                         <span class="switch-slider"></span>
                                     </label>
                                 </div>
                             </div>
 
-                            <div id="variantsContainer" style="display: none;">
+                            <!-- Variant container visible by default with sizes S, M, L, XL, XXL -->
+                            <div id="variantsContainer" style="display: block;">
                                 <div class="size-pills-row">
                                     <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
                                         <label class="size-pill-label">
@@ -969,6 +970,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                                 <!-- Dynamic stock inputs per size -->
                                 <div class="variant-stock-grid" id="variantStockGrid">
+                                    <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
+                                        <div class="variant-stock-item" id="stockBox_<?= $sz ?>" style="display: none;">
+                                            <div class="variant-stock-title">Size <?= $sz ?></div>
+                                            <input type="number" min="0" name="variant_stock[<?= $sz ?>]" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                        </div>
+                                    <?php endforeach; ?>
                                 </div>
                             </div>
 
@@ -1303,8 +1310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     function toggleVariantsUI(enabled) {
         var container = document.getElementById('variantsContainer');
         if (container) {
-            container.style.opacity = enabled ? '1' : '0.4';
-            container.style.pointerEvents = enabled ? 'auto' : 'none';
+            container.style.display = enabled ? 'block' : 'none';
         }
     }
 
@@ -1312,6 +1318,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var box = document.getElementById('stockBox_' + size);
         if (box) {
             box.style.display = checked ? 'block' : 'none';
+        }
+        // Sync active class on parent label
+        var cb = document.querySelector('input[name="sizes[]"][value="' + size + '"]');
+        if (cb && cb.parentElement) {
+            cb.parentElement.classList.toggle('active', checked);
         }
         recalcTotalVariantStock();
     }
