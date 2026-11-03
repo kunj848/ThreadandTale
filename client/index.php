@@ -234,17 +234,19 @@ $dbProducts = $featuredData['products'] ?? [];
                             <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
                                 <h3 class="card-title-text" title="<?= e($title) ?>"><?= e($title) ?></h3>
                             </a>
-                            <span class="card-instock-badge">
-                                <i class="fas fa-cube"></i> In Stock
-                            </span>
                         </div>
 
-                        <!-- SKU & Active Status Pill Row -->
-                        <div class="card-sku-row">
+                        <!-- SKU & Status Badges Row -->
+                        <div class="card-sku-badges-row">
                             <span class="card-sku-text">SKU: <?= e($sku) ?></span>
-                            <span class="card-active-pill">
-                                <i class="fas fa-check-circle"></i> Active
-                            </span>
+                            <div class="card-status-badges-group">
+                                <span class="card-instock-badge">
+                                    <i class="fas fa-cube"></i> In Stock
+                                </span>
+                                <span class="card-active-pill">
+                                    <i class="fas fa-check-circle"></i> Active
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Short Description -->
