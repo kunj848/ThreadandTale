@@ -5,7 +5,7 @@ require_once dirname(__DIR__) . '/services/ImageStorageService.php';
 require_once dirname(__DIR__) . '/services/CloudinaryService.php';
 require_once dirname(__DIR__) . '/services/SkuService.php';
 
-$id = (int)($_GET['id'] ?? 0);
+$id = $_GET['id'] ?? ($_POST['id'] ?? 0);
 $product = ProductService::getProductById($id);
 
 if (!$product) {
@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ProductService::updateProduct($id, $updateData);
                 set_flash('success', "Product \"{$name}\" was successfully updated.");
                 redirect(base_url('admin/products.php'));
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $error = 'Database Error: ' . $e->getMessage();
             }
         }
@@ -485,8 +485,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST" action="<?= base_url('admin/product-edit.php?id=' . urlencode($id)) ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
+            <input type="hidden" name="id" value="<?= e($id) ?>">
 
             <div class="edit-prod-layout">
 
