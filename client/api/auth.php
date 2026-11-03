@@ -104,6 +104,26 @@ switch ($action) {
         echo json_encode($result);
         exit;
 
+    case 'google_auth':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            exit;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $email = trim($input['email'] ?? '');
+        $name = trim($input['name'] ?? '');
+        $googleId = trim($input['google_id'] ?? '');
+
+        if (empty($email)) {
+            echo json_encode(['success' => false, 'message' => 'Google account email is required.']);
+            exit;
+        }
+
+        $result = UserAuthService::loginWithGoogle($email, $name, $googleId);
+        echo json_encode($result);
+        exit;
+
     case 'logout':
         UserAuthService::logout();
         echo json_encode(['success' => true, 'message' => 'Logged out successfully.']);
@@ -113,3 +133,4 @@ switch ($action) {
         echo json_encode(['success' => false, 'message' => 'Invalid action endpoint.']);
         exit;
 }
+

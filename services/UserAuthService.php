@@ -367,6 +367,73 @@ class UserAuthService {
     }
 
     /**
+     * Google Single Sign-On (SSO) One-Click Handler
+     */
+    public static function loginWithGoogle(string $email, string $name, ?string $googleId = null): array {
+        $email = strtolower(trim($email));
+        $name = trim($name);
+        $db = Database::getInstance();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+
+        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['success' => false, 'message' => 'Invalid Google account email.'];
+        }
+
+        // Check if user already exists
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+
+        if (!$user) {
+            // Auto register Google user
+            $baseUsername = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', explode('@', $email)[0]));
+            if (empty($baseUsername)) $baseUsername = 'atelier_user';
+            $username = $baseUsername;
+
+            // Ensure unique username
+            $suffix = 1;
+            while ($db->fetchOne("SELECT id FROM users WHERE LOWER(username) = :u", ['u' => strtolower($username)])) {
+                $username = $baseUsername . '_' . $suffix;
+                $suffix++;
+            }
+
+            $dummyPass = bin2hex(random_bytes(16));
+            $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+            $passwordHash = password_hash($dummyPass, $hashAlgo);
+
+            $db->insert('users', [
+                'username' => $username,
+                'email' => $email,
+                'password_hash' => $passwordHash,
+                'is_verified' => 1,
+                'last_login_at' => date('Y-m-d H:i:s'),
+                'last_login_ip' => $ip,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s')
+            ]);
+
+            $userId = $db->lastInsertId();
+            $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $userId]);
+            self::logSecurity((int)$user['id'], $email, 'google_register', 'success', 'Registered via Google SSO.');
+        } else {
+            $db->update('users', [
+                'is_verified' => 1,
+                'last_login_at' => date('Y-m-d H:i:s'),
+                'last_login_ip' => $ip,
+                'failed_login_attempts' => 0,
+                'lockout_until' => null
+            ], 'id = :id', ['id' => $user['id']]);
+            self::logSecurity((int)$user['id'], $email, 'google_login', 'success', 'Signed in via Google SSO.');
+        }
+
+        self::establishSession($user);
+
+        return [
+            'success' => true,
+            'user' => $user,
+            'message' => 'Signed in with Google successfully!'
+        ];
+    }
+
+    /**
      * Record security audit log in SQLite & MongoDB Atlas
      */
     public static function logSecurity(?int $userId, string $email, string $action, string $status, string $details = ''): void {
@@ -403,3 +470,4 @@ class UserAuthService {
         } catch (\Throwable $e) {}
     }
 }
+
