@@ -162,47 +162,21 @@ $dbProducts = $featuredData['products'] ?? [];
         </div>
 
         <div class="products-cards-grid">
-            <?php 
-                $curatedFallbackImgs = [
-                    'assets/images/prod_anarkali.jpg',
-                    'assets/images/prod_kurta.jpg',
-                    'assets/images/prod_lehenga.jpg',
-                    'assets/images/prod_sharara.jpg'
-                ];
-                $curatedTitles = [
-                    'Embroidered Anarkali Suit',
-                    'Chikankari Kurta Set',
-                    'Designer Lehenga Set',
-                    'Festive Sharara Set'
-                ];
-                $curatedPrices = [2499, 1899, 4999, 2799];
-                $curatedMrps   = [3599, 2799, 7299, 3999];
-
-                // If DB has fewer than 4 products, fill gracefully with matching reference catalog
-                $displayList = !empty($dbProducts) ? $dbProducts : [];
-                $renderCount = max(4, count($displayList));
-            ?>
-
-            <?php for ($idx = 0; $idx < 4; $idx++): ?>
+            <?php foreach ($dbProducts as $idx => $prod): ?>
                 <?php
-                    $prod = $displayList[$idx] ?? null;
-                    $title = !empty($prod['name']) ? $prod['name'] : $curatedTitles[$idx % 4];
-                    $price = !empty($prod['price']) ? $prod['price'] : $curatedPrices[$idx % 4];
+                    $title = $prod['name'];
+                    $price = (float)$prod['price'];
                     $mrp   = !empty($prod['sale_price']) && $prod['sale_price'] > $price 
-                             ? $prod['sale_price'] 
-                             : ($curatedMrps[$idx % 4] ?? round($price * 1.6));
+                             ? (float)$prod['sale_price'] 
+                             : round($price * 1.5);
                     $discPercent = round((($mrp - $price) / $mrp) * 100);
-                    $savedAmount = $mrp - $price;
-                    $stockCount = !empty($prod['stock_quantity']) ? $prod['stock_quantity'] : (8 + ($idx * 4));
-                    $sku = !empty($prod['sku']) ? $prod['sku'] : ('KUR-2026-0000' . ($idx + 1));
                     $shortDesc = !empty($prod['short_description']) 
-                                 ? substr($prod['short_description'], 0, 75) . '...' 
-                                 : 'Celebrate traditional opulence with this bespoke Punjabi ensemble...';
-                    $imgUrl = !empty($prod['image_url']) ? asset($prod['image_url']) : asset($curatedFallbackImgs[$idx % 4]);
+                                 ? substr($prod['short_description'], 0, 80) . '...' 
+                                 : 'Handcrafted luxury ethnic ensemble tailored in premium festive fabric...';
+                    $imgUrl = asset($prod['image_url']);
                     $badges = ['New Arrival', 'Trending', 'Hot Deal', 'Bestseller'];
-                    $badgeText = $badges[$idx % 4];
-                    $fallbackSlugs = ['panjabi-kurti', 'chikankari-kurta-set', 'designer-lehenga-set', 'festive-sharara-set'];
-                    $slug = !empty($prod['slug']) ? $prod['slug'] : $fallbackSlugs[$idx % 4];
+                    $badgeText = $badges[$idx % count($badges)];
+                    $slug = $prod['slug'];
                 ?>
                 <div class="luxury-product-card anim-tilt-card" onclick="if(!event.target.closest('button')) { window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'; }" style="cursor: pointer;">
                     <!-- Media Area with Tag & Floating Actions -->
@@ -237,7 +211,7 @@ $dbProducts = $featuredData['products'] ?? [];
                             </a>
                         </div>
 
-                        <!-- Status Badges Row (SKU removed as requested) -->
+                        <!-- Status Badges Row -->
                         <div class="card-sku-badges-row">
                             <div class="card-status-badges-group">
                                 <span class="card-instock-badge">
@@ -270,15 +244,9 @@ $dbProducts = $featuredData['products'] ?? [];
                                 <i class="far fa-heart"></i>
                             </button>
                         </div>
-                                <i class="fas fa-shopping-cart"></i> Add to Cart
-                            </button>
-                            <button type="button" class="btn-outline-wish" title="Save Item" onclick="this.classList.toggle('active');">
-                                <i class="far fa-heart"></i>
-                            </button>
-                        </div>
                     </div>
                 </div>
-            <?php endfor; ?>
+            <?php endforeach; ?>
         </div>
     </section>
 
