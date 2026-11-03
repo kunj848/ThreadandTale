@@ -1,6 +1,7 @@
 services:
+  # 1. Main Full-Stack Application (PHP 8.2 + Apache + Client + Admin + REST APIs)
   - type: web
-    name: thread-and-tale
+    name: thread-and-tale-web
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
@@ -18,3 +19,21 @@ services:
         value: /var/www/html/database.sqlite
       - key: SESSION_LIFETIME
         value: 1800
+
+  # 2. FastAPI Microservice Backend (Python 3.11 + Uvicorn)
+  - type: web
+    name: thread-and-tale-fastapi
+    runtime: docker
+    dockerContext: ./fastapi_app
+    dockerfilePath: ./fastapi_app/Dockerfile
+    plan: free
+    region: singapore
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: APP_NAME
+        value: "Thread & Tale AI & Catalog Engine"
+      - key: API_V1_PREFIX
+        value: "/api/v1"
+      - key: ALLOWED_ORIGINS
+        value: "*"
