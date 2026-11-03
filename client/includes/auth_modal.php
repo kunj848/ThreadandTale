@@ -202,6 +202,7 @@
     padding: 1.5rem;
     opacity: 0;
     transition: opacity 0.35s ease;
+    overflow-y: auto;
 }
 .atelier-auth-overlay.show {
     display: flex;
@@ -209,12 +210,12 @@
 }
 
 .atelier-auth-backdrop {
-    position: absolute;
+    position: fixed;
     top: 0;
     left: 0;
     right: 0;
     bottom: 0;
-    background: radial-gradient(circle at center, rgba(30, 20, 14, 0.45) 0%, rgba(10, 6, 4, 0.82) 100%);
+    background: radial-gradient(circle at center, rgba(30, 20, 14, 0.5) 0%, rgba(10, 6, 4, 0.88) 100%);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
@@ -224,18 +225,31 @@
     z-index: 2;
     width: 100%;
     max-width: 520px;
-    background: rgba(255, 252, 247, 0.88);
+    max-height: 90vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #D4AC38 transparent;
+    background: rgba(255, 252, 247, 0.94);
     backdrop-filter: blur(30px);
     -webkit-backdrop-filter: blur(30px);
     border: 2px solid rgba(229, 203, 153, 0.7);
     border-radius: 36px;
-    padding: 3rem 2.75rem 2.5rem;
+    padding: 2.5rem 2.5rem 2.25rem;
+    margin: auto;
     box-shadow: 
         0 25px 60px rgba(18, 12, 8, 0.35),
         0 0 50px rgba(212, 172, 56, 0.2),
         inset 0 1px 2px rgba(255, 255, 255, 0.9);
     transform: scale(0.92) translateY(20px);
     transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.atelier-auth-card::-webkit-scrollbar {
+    width: 6px;
+}
+.atelier-auth-card::-webkit-scrollbar-thumb {
+    background: #D4AC38;
+    border-radius: 10px;
 }
 .atelier-auth-overlay.show .atelier-auth-card {
     transform: scale(1) translateY(0);
@@ -267,13 +281,13 @@
 /* Header */
 .atelier-auth-header {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 .atelier-logo-ring {
-    width: 68px;
-    height: 68px;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
-    margin: 0 auto 1rem;
+    margin: 0 auto 0.75rem;
     padding: 3px;
     background: linear-gradient(135deg, #E6C265 0%, #B68620 50%, #E6C265 100%);
     box-shadow: 0 8px 20px rgba(182, 134, 32, 0.3);
@@ -286,10 +300,10 @@
 }
 .atelier-auth-title {
     font-family: 'Cinzel', 'Playfair Display', serif;
-    font-size: 2.1rem;
+    font-size: 1.95rem;
     font-weight: 500;
     color: #1A120B;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
 }
 .atelier-auth-title em {
     font-family: 'Playfair Display', serif;
@@ -302,21 +316,21 @@
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
     color: #C59B27;
     font-size: 0.75rem;
 }
 .atelier-auth-divider::before, .atelier-auth-divider::after {
     content: '';
-    width: 40px;
+    width: 35px;
     height: 1px;
     background: linear-gradient(90deg, transparent, #C59B27, transparent);
 }
 .atelier-auth-subtitle {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     color: #7A6958;
-    line-height: 1.5;
-    max-width: 360px;
+    line-height: 1.45;
+    max-width: 350px;
     margin: 0 auto;
 }
 
