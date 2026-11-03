@@ -379,6 +379,93 @@ class ProductService {
     }
 
     // -------------------------------------------------------------------------
+    // 4b. Update Product (MongoDB Atlas + SQL fallback)
+    // -------------------------------------------------------------------------
+    public static function updateProduct($id, array $data): bool {
+        $mongo = MongoDBService::getInstance();
+
+        $updateFields = [];
+        if (isset($data['name'])) {
+            $updateFields['name'] = trim($data['name']);
+            $updateFields['slug'] = slugify($data['slug'] ?? $data['name']);
+        }
+        if (isset($data['sku'])) $updateFields['sku'] = strtoupper(trim($data['sku']));
+        if (isset($data['category_id'])) $updateFields['category_id'] = !empty($data['category_id']) ? (int)$data['category_id'] : null;
+        if (isset($data['description'])) $updateFields['description'] = $data['description'];
+        if (isset($data['short_description'])) $updateFields['short_description'] = $data['short_description'];
+        if (isset($data['price'])) $updateFields['price'] = (float)$data['price'];
+        if (isset($data['sale_price'])) $updateFields['sale_price'] = !empty($data['sale_price']) ? (float)$data['sale_price'] : null;
+        if (isset($data['stock_quantity'])) {
+            $stock = (int)$data['stock_quantity'];
+            $thresh = (int)($data['low_stock_threshold'] ?? 10);
+            $updateFields['stock_quantity'] = $stock;
+            $updateFields['stock_status'] = $stock <= 0 ? 'out_of_stock' : ($stock <= $thresh ? 'low_stock' : 'in_stock');
+        }
+        if (isset($data['low_stock_threshold'])) $updateFields['low_stock_threshold'] = (int)$data['low_stock_threshold'];
+        if (isset($data['status'])) $updateFields['status'] = $data['status'];
+        if (isset($data['is_featured'])) $updateFields['is_featured'] = !empty($data['is_featured']) ? 1 : 0;
+        if (!empty($data['image_url'])) $updateFields['image_url'] = $data['image_url'];
+        if (isset($data['gallery_images'])) $updateFields['gallery_images'] = $data['gallery_images'];
+        $updateFields['updated_at'] = date('Y-m-d H:i:s');
+
+        $updated = false;
+        if ($mongo->isConnected()) {
+            $product = self::getProductById($id);
+            if ($product) {
+                $filter = [];
+                if (isset($product['_id']['$oid'])) {
+                    $filter['_id'] = new MongoDB\BSON\ObjectId($product['_id']['$oid']);
+                } else {
+                    $filter['sku'] = $product['sku'];
+                }
+                $mongo->updateOne('products', $filter, $updateFields);
+                $updated = true;
+            }
+        }
+
+        // Secondary SQL update
+        try {
+            $db = Database::getInstance();
+            $sqlFields = $updateFields;
+            unset($sqlFields['gallery_images'], $sqlFields['stock_status']);
+            $db->update('products', $sqlFields, 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);
+            $updated = true;
+        } catch (\Throwable $e) {}
+
+        return $updated;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4c. Delete Product (MongoDB Atlas + SQL fallback)
+    // -------------------------------------------------------------------------
+    public static function deleteProduct($id): bool {
+        $mongo = MongoDBService::getInstance();
+        $deleted = false;
+
+        if ($mongo->isConnected()) {
+            $product = self::getProductById($id);
+            if ($product) {
+                $filter = [];
+                if (isset($product['_id']['$oid'])) {
+                    $filter['_id'] = new MongoDB\BSON\ObjectId($product['_id']['$oid']);
+                } else {
+                    $filter['sku'] = $product['sku'];
+                }
+                $mongo->delete('products', $filter, ['limit' => 1]);
+                $deleted = true;
+            }
+        }
+
+        try {
+            $db = Database::getInstance();
+            $db->delete('products', 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);
+            $deleted = true;
+        } catch (\Throwable $e) {}
+
+        return $deleted;
+    }
+
+    // -------------------------------------------------------------------------
     // 5. Dedicated Stock Log Writer (MongoDB Atlas: inventory_logs)
     // -------------------------------------------------------------------------
     public static function logStockMovement(array $data): void {

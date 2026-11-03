@@ -1015,13 +1015,27 @@ $catBadgeColors = [
                     <thead>
                         <tr>
                             <th><input type="checkbox" id="selectAllProducts" onclick="toggleAllProducts(this)"></th>
-                            <th>Product <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th>SKU <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th>Category <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th>Stock <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th>Price <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th>Status <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
-                            <th class="text-center">Featured <i class="fas fa-sort" style="font-size: 10px; opacity: 0.6;"></i></th>
+                            <th onclick="sortTable(1, 'text')" style="cursor: pointer;" title="Sort by Product Name">
+                                Product <i class="fas fa-sort" id="sortIcon1" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th onclick="sortTable(2, 'text')" style="cursor: pointer;" title="Sort by SKU">
+                                SKU <i class="fas fa-sort" id="sortIcon2" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th onclick="sortTable(3, 'text')" style="cursor: pointer;" title="Sort by Category">
+                                Category <i class="fas fa-sort" id="sortIcon3" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th onclick="sortTable(4, 'num')" style="cursor: pointer;" title="Sort by Stock Quantity">
+                                Stock <i class="fas fa-sort" id="sortIcon4" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th onclick="sortTable(5, 'num')" style="cursor: pointer;" title="Sort by Price">
+                                Price <i class="fas fa-sort" id="sortIcon5" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th onclick="sortTable(6, 'text')" style="cursor: pointer;" title="Sort by Status">
+                                Status <i class="fas fa-sort" id="sortIcon6" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
+                            <th class="text-center" onclick="sortTable(7, 'num')" style="cursor: pointer;" title="Sort by Featured">
+                                Featured <i class="fas fa-sort" id="sortIcon7" style="font-size: 10px; opacity: 0.6;"></i>
+                            </th>
                             <th class="text-right">Actions</th>
                         </tr>
                     </thead>
@@ -1062,8 +1076,30 @@ $catBadgeColors = [
                                     
                                     $skuVal = $p['sku'] ?? 'TA-000';
                                     $maskedSku = '••••••••••••';
+                                    $prodJson = htmlspecialchars(json_encode([
+                                        'id' => $p['id'],
+                                        'name' => $p['name'],
+                                        'sku' => $skuVal,
+                                        'category_name' => $p['category_name'] ?? 'General',
+                                        'price' => $p['price'],
+                                        'sale_price' => $p['sale_price'] ?? null,
+                                        'stock_quantity' => $stk,
+                                        'stock_status' => $statusLabel,
+                                        'description' => $p['description'] ?? $p['short_description'] ?? '',
+                                        'image_url' => asset($p['image_url'] ?? 'assets/images/women_col.jpg'),
+                                        'is_featured' => !empty($p['is_featured']),
+                                        'slug' => $p['slug'] ?? ''
+                                    ]), ENT_QUOTES, 'UTF-8');
                                 ?>
-                                <tr id="row_prod_<?= $p['id'] ?>">
+                                <tr id="row_prod_<?= $p['id'] ?>" 
+                                    data-id="<?= $p['id'] ?>"
+                                    data-name="<?= htmlspecialchars(strtolower($p['name']), ENT_QUOTES) ?>"
+                                    data-sku="<?= htmlspecialchars(strtolower($skuVal), ENT_QUOTES) ?>"
+                                    data-category="<?= htmlspecialchars(strtolower($p['category_name'] ?? 'general'), ENT_QUOTES) ?>"
+                                    data-stock="<?= $stk ?>"
+                                    data-price="<?= (float)$p['price'] ?>"
+                                    data-status="<?= htmlspecialchars(strtolower($statusLabel), ENT_QUOTES) ?>"
+                                    data-featured="<?= !empty($p['is_featured']) ? 1 : 0 ?>">
                                     <td style="text-align: center;">
                                         <input type="checkbox" class="prod-checkbox" value="<?= $p['id'] ?>" onchange="updateBatchActionBar()">
                                     </td>
@@ -1101,7 +1137,7 @@ $catBadgeColors = [
                                     </td>
                                     <td class="text-center">
                                         <label class="switch-toggle-sm">
-                                            <input type="checkbox" <?= !empty($p['is_featured']) ? 'checked' : '' ?> onchange="toggleProductFeatured(<?= $p['id'] ?>, this.checked)">
+                                            <input type="checkbox" <?= !empty($p['is_featured']) ? 'checked' : '' ?> onchange="toggleProductFeatured(<?= json_encode($p['id']) ?>, this.checked, this)">
                                             <span class="switch-slider-sm"></span>
                                         </label>
                                     </td>
@@ -1110,10 +1146,10 @@ $catBadgeColors = [
                                             <a href="<?= base_url('admin/product-edit.php?id=' . $p['id']) ?>" class="catalog-action-btn" title="Edit Product">
                                                 <i class="fas fa-pen"></i>
                                             </a>
-                                            <a href="#" onclick="alert('Viewing: <?= e(addslashes($p['name'])) ?>'); return false;" class="catalog-action-btn" title="View Details">
+                                            <button type="button" onclick="openProductQuickView(<?= $prodJson ?>)" class="catalog-action-btn" title="View Details" style="background: none; border: 1px solid var(--border, #E8DFD8); cursor: pointer;">
                                                 <i class="far fa-eye"></i>
-                                            </a>
-                                            <a href="<?= base_url('admin/product-delete.php?id=' . $p['id']) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete '<?= e(addslashes($p['name'])) ?>'?');">
+                                            </button>
+                                            <a href="<?= base_url('admin/product-delete.php?id=' . $p['id']) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete <?= e(addslashes($p['name'])) ?>?');">
                                                 <i class="far fa-trash-alt"></i>
                                             </a>
                                         </div>
@@ -1191,10 +1227,184 @@ $catBadgeColors = [
         }
     }
 
-    // Toggle Featured Switch
-    function toggleProductFeatured(id, isFeatured) {
-        // Asynchronous state sync
-        console.log('Product ' + id + ' featured state toggled to: ' + isFeatured);
+    // Toggle Featured Switch with live server sync
+    function toggleProductFeatured(id, isFeatured, el) {
+        fetch('<?= base_url('admin/product-toggle-featured.php') ?>', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, is_featured: isFeatured ? 1 : 0 })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.success) {
+                // Update row dataset
+                var row = document.getElementById('row_prod_' + id);
+                if (row) row.setAttribute('data-featured', isFeatured ? 1 : 0);
+            } else {
+                alert('Could not update featured status: ' + (data.error || 'Server error'));
+                if (el) el.checked = !isFeatured;
+            }
+        })
+        .catch(function(err) {
+            alert('Failed to update featured status: ' + err.message);
+            if (el) el.checked = !isFeatured;
+        });
+    }
+
+    // Interactive Sorting for Table Columns
+    var currentSortCol = -1;
+    var sortDirection = 1; // 1 = asc, -1 = desc
+
+    function sortTable(colIndex, type) {
+        var table = document.getElementById('productCatalogTable');
+        var tbody = table.querySelector('tbody');
+        var rows = Array.from(tbody.querySelectorAll('tr[data-id]'));
+        if (rows.length === 0) return;
+
+        if (currentSortCol === colIndex) {
+            sortDirection *= -1;
+        } else {
+            currentSortCol = colIndex;
+            sortDirection = 1;
+        }
+
+        // Reset sort icons
+        for (var i = 1; i <= 7; i++) {
+            var icon = document.getElementById('sortIcon' + i);
+            if (icon) icon.className = 'fas fa-sort';
+        }
+
+        var activeIcon = document.getElementById('sortIcon' + colIndex);
+        if (activeIcon) {
+            activeIcon.className = sortDirection === 1 ? 'fas fa-sort-up' : 'fas fa-sort-down';
+        }
+
+        rows.sort(function(a, b) {
+            var valA, valB;
+            if (colIndex === 1) { // Product Name
+                valA = a.getAttribute('data-name') || '';
+                valB = b.getAttribute('data-name') || '';
+                return valA.localeCompare(valB) * sortDirection;
+            } else if (colIndex === 2) { // SKU
+                valA = a.getAttribute('data-sku') || '';
+                valB = b.getAttribute('data-sku') || '';
+                return valA.localeCompare(valB) * sortDirection;
+            } else if (colIndex === 3) { // Category
+                valA = a.getAttribute('data-category') || '';
+                valB = b.getAttribute('data-category') || '';
+                return valA.localeCompare(valB) * sortDirection;
+            } else if (colIndex === 4) { // Stock
+                valA = parseFloat(a.getAttribute('data-stock')) || 0;
+                valB = parseFloat(b.getAttribute('data-stock')) || 0;
+                return (valA - valB) * sortDirection;
+            } else if (colIndex === 5) { // Price
+                valA = parseFloat(a.getAttribute('data-price')) || 0;
+                valB = parseFloat(b.getAttribute('data-price')) || 0;
+                return (valA - valB) * sortDirection;
+            } else if (colIndex === 6) { // Status
+                valA = a.getAttribute('data-status') || '';
+                valB = b.getAttribute('data-status') || '';
+                return valA.localeCompare(valB) * sortDirection;
+            } else if (colIndex === 7) { // Featured
+                valA = parseInt(a.getAttribute('data-featured')) || 0;
+                valB = parseInt(b.getAttribute('data-featured')) || 0;
+                return (valA - valB) * sortDirection;
+            }
+            return 0;
+        });
+
+        rows.forEach(function(r) { tbody.appendChild(r); });
+    }
+
+    // Haute Couture Product Quick Info Modal
+    function openProductQuickView(prod) {
+        var modal = document.getElementById('productQuickViewModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'productQuickViewModal';
+            modal.className = 'lux-modal-backdrop';
+            modal.innerHTML = `
+                <div class="lux-modal-card">
+                    <div class="lux-modal-header">
+                        <div class="lux-modal-title">
+                            <i class="fas fa-gem" style="color:#CCA36D;"></i>
+                            <span id="qvProductName">Product Details</span>
+                        </div>
+                        <button type="button" class="lux-modal-close" onclick="closeProductQuickView()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="lux-modal-body">
+                        <div class="lux-modal-thumb-wrap">
+                            <img src="" id="qvProductImage" alt="Product Image">
+                        </div>
+                        <div class="lux-modal-info">
+                            <div style="font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#CCA36D; font-weight:700;" id="qvProductCategory"></div>
+                            <h2 style="font-family:'Playfair Display',serif; font-size:22px; color:#1C140E; margin:0;" id="qvProductNameTitle"></h2>
+                            <div style="font-size:12.5px; color:#796856; font-family:monospace; background:#F5EFE6; padding:4px 10px; border-radius:6px; display:inline-block; width:fit-content;" id="qvProductSku"></div>
+                            
+                            <div style="display:flex; align-items:baseline; gap:10px; margin-top:8px;">
+                                <span style="font-size:22px; font-weight:800; color:#1C140E;" id="qvProductPrice"></span>
+                                <span style="font-size:14px; text-decoration:line-through; color:#9E8E81;" id="qvProductSalePrice"></span>
+                            </div>
+
+                            <div style="display:flex; gap:8px; margin-top:6px;">
+                                <span id="qvProductStockBadge" class="stock-badge-pill green" style="padding:4px 12px; font-size:12px;"></span>
+                                <span id="qvProductStatusBadge" class="status-dot-cell in-stock" style="font-size:12px;"></span>
+                            </div>
+
+                            <p style="font-size:13px; color:#5C4B3C; line-height:1.6; margin-top:10px;" id="qvProductDesc"></p>
+                        </div>
+                    </div>
+                    <div class="lux-modal-actions">
+                        <a href="#" id="qvClientLink" target="_blank" class="btn-catalog-export" style="background:#4A3B32; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-external-link-alt"></i> View on Store
+                        </a>
+                        <a href="#" id="qvEditLink" class="btn-catalog-export" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-pen"></i> Edit Product
+                        </a>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) closeProductQuickView();
+            });
+        }
+
+        document.getElementById('qvProductName').textContent = prod.name;
+        document.getElementById('qvProductNameTitle').textContent = prod.name;
+        document.getElementById('qvProductImage').src = prod.image_url;
+        document.getElementById('qvProductCategory').textContent = prod.category_name;
+        document.getElementById('qvProductSku').textContent = 'SKU: ' + prod.sku;
+        document.getElementById('qvProductPrice').textContent = '₹' + Number(prod.price).toLocaleString();
+        
+        var saleEl = document.getElementById('qvProductSalePrice');
+        if (prod.sale_price && Number(prod.sale_price) > Number(prod.price)) {
+            saleEl.textContent = '₹' + Number(prod.sale_price).toLocaleString();
+            saleEl.style.display = 'inline';
+        } else {
+            saleEl.style.display = 'none';
+        }
+
+        var stockBadge = document.getElementById('qvProductStockBadge');
+        stockBadge.textContent = 'Stock: ' + prod.stock_quantity;
+        stockBadge.className = 'stock-badge-pill ' + (prod.stock_quantity <= 0 ? 'red' : (prod.stock_quantity <= 10 ? 'amber' : 'green'));
+
+        var statusBadge = document.getElementById('qvProductStatusBadge');
+        statusBadge.textContent = prod.stock_status;
+        statusBadge.className = 'status-dot-cell ' + (prod.stock_quantity <= 0 ? 'out-of-stock' : (prod.stock_quantity <= 10 ? 'low-stock' : 'in-stock'));
+
+        document.getElementById('qvProductDesc').textContent = prod.description || 'No description provided.';
+        document.getElementById('qvEditLink').href = '<?= base_url('admin/product-edit.php?id=') ?>' + prod.id;
+        document.getElementById('qvClientLink').href = '<?= base_url('client/product-details.php?slug=') ?>' + encodeURIComponent(prod.slug || prod.name);
+
+        modal.style.display = 'flex';
+    }
+
+    function closeProductQuickView() {
+        var modal = document.getElementById('productQuickViewModal');
+        if (modal) modal.style.display = 'none';
     }
 
     // Export Catalog to CSV

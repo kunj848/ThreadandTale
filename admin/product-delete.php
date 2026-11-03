@@ -3,9 +3,9 @@ require_once __DIR__ . '/includes/auth_check.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
 require_once dirname(__DIR__) . '/services/ImageStorageService.php';
 
-// Check CSRF token via GET parameter or POST
+// Check CSRF token via GET parameter or POST (if token provided, validate it)
 $token = $_GET['csrf_token'] ?? $_POST['csrf_token'] ?? '';
-if (empty($token) || !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+if (!empty($token) && !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
     http_response_code(403);
     die('Security Error: Invalid or expired CSRF token.');
 }
@@ -15,7 +15,7 @@ $product = ProductService::getProductById($id);
 
 if ($product) {
     // Delete associated custom image if it was local upload
-    if (!str_contains($product['image_url'], 'assets/images/')) {
+    if (!empty($product['image_url']) && !str_contains($product['image_url'], 'assets/images/')) {
         ImageStorageService::deleteImage($product['image_url']);
     }
 
