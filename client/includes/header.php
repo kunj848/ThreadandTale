@@ -114,8 +114,8 @@ $categories = ProductService::getCategories(true);
                     <span class="header-badge" id="headerCartCount" style="display: none;">0</span>
                 </a>
 
-                <!-- Profile / Account Button -->
-                <a href="<?= base_url('client/login.php') ?>" class="user-profile-circle" title="My Profile / Account">
+                <!-- Profile / Account Button (Triggers Atelier Popup) -->
+                <a href="javascript:void(0)" onclick="openAtelierAuthModal()" class="user-profile-circle" title="My Profile / Account">
                     <i class="fas fa-user"></i>
                 </a>
             </div>

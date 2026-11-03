@@ -995,13 +995,17 @@ function handleAddToBagDetails(btn) {
         image: imageUrl
     });
 
-    // Check if user is logged in via API; if not, redirect to registration/login
+    // Check if user is logged in via API; if not, open animated popup modal right on the page!
     fetch(window.BASE_URL + '/client/api/auth.php?action=check_status')
         .then(r => r.json())
         .then(statusData => {
             if (!statusData.is_logged_in) {
-                // Redirect user to register/login page to secure checkout
-                window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+                // Open luxurious animated popup modal without reloading or opening a new full page
+                if (typeof openAtelierAuthModal === 'function') {
+                    openAtelierAuthModal(window.BASE_URL + '/client/cart.php');
+                } else {
+                    window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+                }
             } else {
                 if (result.duplicate) {
                     if (typeof showToast === 'function') {
@@ -1030,8 +1034,11 @@ function handleAddToBagDetails(btn) {
             }
         })
         .catch(() => {
-            // Fallback: redirect directly to register/login
-            window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+            if (typeof openAtelierAuthModal === 'function') {
+                openAtelierAuthModal(window.BASE_URL + '/client/cart.php');
+            } else {
+                window.location.href = window.BASE_URL + '/client/login.php?redirect=' + encodeURIComponent(window.BASE_URL + '/client/cart.php');
+            }
         });
 }
 </script>

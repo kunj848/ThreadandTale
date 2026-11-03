@@ -105,7 +105,7 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
         </div>
         <span>Cart</span>
     </a>
-    <a href="<?= base_url('client/login.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'profile' ? 'active' : '' ?>">
+    <a href="javascript:void(0)" onclick="openAtelierAuthModal()" class="bottom-nav-item <?= ($activeNav ?? '') === 'profile' ? 'active' : '' ?>">
         <i class="fas fa-user"></i>
         <span>Profile</span>
     </a>
@@ -168,6 +168,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+
+<?php require_once __DIR__ . '/auth_modal.php'; ?>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
 <!-- Lenis Smooth Scroll Engine (Official Lenis.dev bundle) -->
