@@ -94,9 +94,9 @@ $total = $subtotal + $shipping;
                 <span style="font-size: 1.45rem; font-weight: 700; color: var(--champagne-gold);"><?= format_price($total) ?></span>
             </div>
 
-            <button class="btn btn-gold" style="width: 100%; padding: 1rem; font-size: 1rem; margin-bottom: 1rem;" onclick="showToast('Proceeding to bespoke checkout...')">
-                Proceed to Checkout <i class="fas fa-lock" style="margin-left: 0.5rem;"></i>
-            </button>
+            <a href="<?= base_url('client/checkout.php') ?>" class="btn btn-gold" style="width: 100%; padding: 1rem; font-size: 1rem; margin-bottom: 1rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none;">
+                Proceed to Checkout <i class="fas fa-lock"></i>
+            </a>
 
             <div style="text-align: center; font-size: 0.78rem; color: var(--text-muted);">
                 <i class="fas fa-shield-alt" style="color:var(--champagne-gold);"></i> 256-Bit SSL Encrypted & Guaranteed Authenticity

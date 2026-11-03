@@ -826,14 +826,14 @@ if (empty($availableColors) || !is_array($availableColors)) {
                 </div>
             </div>
 
-            <!-- Action CTAs: Add to Bag & Buy Now -->
+            <!-- Action CTAs: Add to Bag & Buy Now (Direct to Checkout with Selected Variant) -->
             <div class="pdetail-cta-row">
                 <button type="button" class="btn-gold-add-bag btn-add-bag" data-id="<?= $product['id'] ?? 1 ?>">
                     <i class="fas fa-shopping-bag"></i> Add to Bag
                 </button>
-                <a href="<?= base_url('client/cart.php') ?>" class="btn-buy-now-outline">
+                <button type="button" class="btn-buy-now-outline" onclick="proceedToBuyNow()">
                     <i class="fas fa-bolt"></i> Buy Now
-                </a>
+                </button>
             </div>
 
             <!-- 3 Atelier Guarantees Cards matching Mockup -->
@@ -904,6 +904,24 @@ function cycleGallery(direction) {
 function openImageLightbox() {
     const src = document.getElementById('mainProductImage').src;
     window.open(src, '_blank');
+}
+
+// Direct Buy Now redirection to Checkout with chosen product details
+function proceedToBuyNow() {
+    const activeSizeBtn = document.querySelector('#detailSizePills .pdetail-size-btn.active');
+    const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'M';
+    
+    const activeColorBtn = document.querySelector('#detailColorSwatches .pdetail-color-swatch-btn.active');
+    const chosenColor = activeColorBtn ? activeColorBtn.getAttribute('data-name') : 'Standard';
+    
+    const qtyInput = document.getElementById('productQuantityInput');
+    const qty = qtyInput ? qtyInput.value : 1;
+    
+    const pId = <?= (int)($product['id'] ?? 0) ?>;
+    const pSlug = "<?= urlencode($product['slug'] ?? '') ?>";
+    
+    const checkoutUrl = window.BASE_URL + '/client/checkout.php?slug=' + pSlug + '&product_id=' + pId + '&size=' + encodeURIComponent(chosenSize) + '&color=' + encodeURIComponent(chosenColor) + '&qty=' + qty;
+    window.location.href = checkoutUrl;
 }
 </script>
 
