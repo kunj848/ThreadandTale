@@ -34,6 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($name) || empty($sku) || $price <= 0) {
         $error = 'Please fill in all required fields (Product Name, SKU, and a valid Price).';
     } else {
+        // Handle Colors
+        $colors = [];
+        if (!empty($_POST['colors']) && is_array($_POST['colors'])) {
+            foreach ($_POST['colors'] as $c) {
+                $cName = trim($c['name'] ?? '');
+                $cHex = trim($c['hex'] ?? '#000000');
+                if ($cName !== '') {
+                    $colors[] = ['name' => $cName, 'hex' => $cHex];
+                }
+            }
+        }
+
         $updateData = [
             'name' => $name,
             'sku' => $sku,
@@ -46,7 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'is_featured' => $isFeatured,
             'short_description' => $shortDescription,
             'description' => $description,
-            'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : []
+            'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
+            'colors' => $colors
         ];
 
         // Check SKU uniqueness if changed
@@ -739,6 +752,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $savedSizes = is_array($product['sizes']) ? $product['sizes'] : json_decode($product['sizes'], true);
                         }
                         if (!is_array($savedSizes)) $savedSizes = [];
+
+                        $savedColors = [];
+                        if (!empty($product['colors'])) {
+                            $savedColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
+                        }
+                        if (!is_array($savedColors)) $savedColors = [];
+                        if (empty($savedColors)) {
+                            $savedColors = [
+                                ['name' => 'Royal Navy Blue', 'hex' => '#1E3A8A'],
+                                ['name' => 'Antique Gold', 'hex' => '#B68620']
+                            ];
+                        }
                     ?>
                     <div class="epi-card">
                         <div class="epi-section-head">
@@ -755,6 +780,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     <input type="checkbox" name="sizes[]" value="<?= $sz ?>" <?= in_array($sz, $savedSizes) ? 'checked' : '' ?> onchange="this.parentElement.classList.toggle('active', this.checked)">
                                     <span><?= $sz ?></span>
                                 </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <!-- Colors Card in Edit Page -->
+                    <div class="epi-card">
+                        <div class="epi-section-head" style="display: flex; justify-content: space-between; align-items: center;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="epi-section-icon"><i class="fas fa-palette"></i></div>
+                                <div>
+                                    <div class="epi-section-title">Color Variants</div>
+                                    <div class="epi-section-sub">Add available product shades &amp; swatches</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-custom-size" onclick="addEditColorRow()" style="margin:0; height:34px; font-size:12px;">
+                                <i class="fas fa-plus"></i> Add Color
+                            </button>
+                        </div>
+
+                        <div id="editColorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                            <?php foreach ($savedColors as $cIdx => $col): ?>
+                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
+                                    <input type="color" name="colors[<?= $cIdx ?>][hex]" value="<?= htmlspecialchars($col['hex'] ?? '#000000') ?>" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+                                    <input type="text" name="colors[<?= $cIdx ?>][name]" value="<?= htmlspecialchars($col['name'] ?? '') ?>" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
+                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                                </div>
                             <?php endforeach; ?>
                         </div>
                     </div>
@@ -923,6 +974,20 @@ function handleMultiImageSelect(input) {
             })(input.files[i], i);
         }
     }
+}
+
+function addEditColorRow() {
+    var container = document.getElementById('editColorsContainer');
+    var idx = container.children.length;
+    var div = document.createElement('div');
+    div.className = 'color-variant-row';
+    div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+    div.innerHTML = `
+        <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+        <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
+        <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+    `;
+    container.appendChild(div);
 }
 
 function setPrimaryImage(idx) {

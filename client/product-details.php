@@ -55,6 +55,19 @@ if (empty($availableSizes) && !empty($product['variants'])) {
 if (empty($availableSizes) || !is_array($availableSizes)) {
     $availableSizes = ['S', 'M', 'L', 'XL', 'XXL'];
 }
+
+// Prepare colors
+$availableColors = [];
+if (!empty($product['colors'])) {
+    $availableColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
+}
+if (empty($availableColors) || !is_array($availableColors)) {
+    $availableColors = [
+        ['name' => 'Royal Navy Blue', 'hex' => '#1E3A8A'],
+        ['name' => 'Antique Gold', 'hex' => '#B68620'],
+        ['name' => 'Crimson Red', 'hex' => '#991B1B']
+    ];
+}
 ?>
 
 <style>
@@ -361,6 +374,53 @@ if (empty($availableSizes) || !is_array($availableSizes)) {
     line-height: 1.7;
     color: #5C4B3C;
     margin-bottom: 2rem;
+}
+
+/* Color Swatches Selection */
+.pdetail-color-section {
+    margin-bottom: 1.85rem;
+}
+.pdetail-color-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+}
+.pdetail-color-label {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary, #1A120B);
+}
+.pdetail-color-chosen-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #B68620;
+}
+.pdetail-color-swatches {
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.pdetail-color-swatch-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid #FFFFFF;
+    outline: 2px solid #E5D8C7;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+}
+.pdetail-color-swatch-btn:hover {
+    transform: scale(1.15);
+    outline-color: #C59B27;
+}
+.pdetail-color-swatch-btn.active {
+    outline: 2.5px solid #C59B27 !important;
+    transform: scale(1.18);
+    box-shadow: 0 4px 14px rgba(197, 155, 39, 0.45);
 }
 
 /* Size Selection Box */
@@ -718,6 +778,27 @@ if (empty($availableSizes) || !is_array($availableSizes)) {
                 <?= nl2br(e($product['short_description'] ?? $product['description'] ?? 'Indulge in effortless sophistication with this bespoke ensemble. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.')) ?>
             </p>
 
+            <!-- Color Swatches Selection -->
+            <?php if (!empty($availableColors) && is_array($availableColors)): ?>
+            <div class="pdetail-color-section">
+                <div class="pdetail-color-header">
+                    <span class="pdetail-color-label">Color</span>
+                    <span class="pdetail-color-chosen-name" id="chosenColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Selected Shade') ?></span>
+                </div>
+                <div class="pdetail-color-swatches" id="detailColorSwatches">
+                    <?php foreach ($availableColors as $cIdx => $c): ?>
+                        <button type="button" 
+                                class="pdetail-color-swatch-btn <?= $cIdx === 0 ? 'active' : '' ?>" 
+                                style="background-color: <?= htmlspecialchars($c['hex'] ?? '#000000') ?>;" 
+                                data-name="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
+                                title="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
+                                onclick="selectProductDetailColor(this)">
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <!-- Size Selection Matching Mockup -->
             <div class="pdetail-size-section">
                 <div class="pdetail-size-header">
@@ -786,6 +867,17 @@ function switchProductMainImage(imgUrl, cardEl) {
 function selectProductDetailSize(btn) {
     document.querySelectorAll('#detailSizePills .pdetail-size-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+}
+
+// Color Swatch Selector
+function selectProductDetailColor(btn) {
+    document.querySelectorAll('#detailColorSwatches .pdetail-color-swatch-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const name = btn.getAttribute('data-name');
+    const label = document.getElementById('chosenColorLabel');
+    if (label && name) {
+        label.textContent = name;
+    }
 }
 
 // Quantity selector

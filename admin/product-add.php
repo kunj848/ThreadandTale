@@ -50,6 +50,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    // Color Variants handling
+    $colors = [];
+    if (!empty($_POST['colors']) && is_array($_POST['colors'])) {
+        foreach ($_POST['colors'] as $c) {
+            $cName = trim($c['name'] ?? '');
+            $cHex = trim($c['hex'] ?? '#000000');
+            if ($cName !== '') {
+                $colors[] = [
+                    'name' => $cName,
+                    'hex' => $cHex
+                ];
+            }
+        }
+    }
+
     // Validation
     if (empty($name) || empty($sku) || $sellingPrice <= 0) {
         $error = 'Please fill in all required fields (Product Name, SKU, and valid Price).';
@@ -124,6 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 'description' => $description,
                 'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
                 'variants' => $variants,
+                'colors' => $colors,
                 'gallery_images' => $galleryImages
             ]);
 
@@ -981,6 +997,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                         </div>
 
+                        <!-- 3b. Color Variants Card -->
+                        <div class="padd-card">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon"><i class="fas fa-palette"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Color Variants</h2>
+                                        <p class="padd-card-sub">Add available product colors with preview swatches</p>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-custom-size" onclick="addColorRow()" style="margin-top:0;">
+                                    <i class="fas fa-plus"></i> Add Color
+                                </button>
+                            </div>
+
+                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
+                                    <input type="color" name="colors[0][hex]" value="#1E3A8A" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+                                    <input type="text" name="colors[0][name]" value="Royal Navy Blue" placeholder="Color Name (e.g. Royal Navy Blue)" class="padd-input" style="flex: 1; height: 38px;">
+                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
+                                    <input type="color" name="colors[1][hex]" value="#B68620" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+                                    <input type="text" name="colors[1][name]" value="Antique Gold" placeholder="Color Name (e.g. Antique Gold)" class="padd-input" style="flex: 1; height: 38px;">
+                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- 4. Product Description Card -->
                         <div class="padd-card">
                             <div class="padd-card-header" style="margin-bottom: 14px;">
@@ -1339,6 +1384,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         if (stockInput && total > 0) {
             stockInput.value = total;
         }
+    }
+
+    function addColorRow() {
+        var container = document.getElementById('colorsContainer');
+        var idx = container.children.length;
+        var div = document.createElement('div');
+        div.className = 'color-variant-row';
+        div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+        div.innerHTML = `
+            <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
+            <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name (e.g. Lavender Violet)" class="padd-input" style="flex: 1; height: 38px;">
+            <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+        `;
+        container.appendChild(div);
     }
 
     function addCustomSizePrompt() {

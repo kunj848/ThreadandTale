@@ -137,6 +137,7 @@ class ProductService {
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
                 'sizes'               => json_encode($doc['sizes'] ?? []),
                 'variants'            => json_encode($doc['variants'] ?? []),
+                'colors'              => json_encode($doc['colors'] ?? []),
                 'is_featured'         => !empty($doc['is_featured']) ? 1 : 0,
                 'rating'              => (float)($doc['rating'] ?? 5.0),
                 'review_count'        => (int)($doc['review_count'] ?? 0),
@@ -238,6 +239,7 @@ class ProductService {
             'gallery_images'      => $data['gallery_images'] ?? [],
             'sizes'               => $data['sizes'] ?? [],
             'variants'            => $data['variants'] ?? [],
+            'colors'              => $data['colors'] ?? [],
             'is_featured'         => !empty($data['is_featured']) ? 1 : 0,
             'rating'              => 5.0,
             'review_count'        => 0,
@@ -285,6 +287,7 @@ class ProductService {
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
                 'sizes'               => json_encode($doc['sizes'] ?? []),
                 'variants'            => json_encode($doc['variants'] ?? []),
+                'colors'              => json_encode($doc['colors'] ?? []),
                 'is_featured'         => $doc['is_featured']
             ]);
         } catch (\Throwable $e) {}
@@ -415,6 +418,7 @@ class ProductService {
         if (isset($data['gallery_images'])) $updateFields['gallery_images'] = $data['gallery_images'];
         if (isset($data['sizes'])) $updateFields['sizes'] = $data['sizes'];
         if (isset($data['variants'])) $updateFields['variants'] = $data['variants'];
+        if (isset($data['colors'])) $updateFields['colors'] = $data['colors'];
         $updateFields['updated_at'] = date('Y-m-d H:i:s');
 
         $updated = false;
@@ -444,6 +448,9 @@ class ProductService {
             }
             if (isset($sqlFields['variants'])) {
                 $sqlFields['variants'] = is_array($sqlFields['variants']) ? json_encode($sqlFields['variants']) : $sqlFields['variants'];
+            }
+            if (isset($sqlFields['colors'])) {
+                $sqlFields['colors'] = is_array($sqlFields['colors']) ? json_encode($sqlFields['colors']) : $sqlFields['colors'];
             }
             unset($sqlFields['stock_status']);
             $db->update('products', $sqlFields, 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);
