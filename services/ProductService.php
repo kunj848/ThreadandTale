@@ -278,6 +278,7 @@ class ProductService {
                 'low_stock_threshold' => $doc['low_stock_threshold'],
                 'status'              => $doc['status'],
                 'image_url'           => $doc['image_url'],
+                'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
                 'is_featured'         => $doc['is_featured']
             ]);
         } catch (\Throwable $e) {}
@@ -427,7 +428,10 @@ class ProductService {
         try {
             $db = Database::getInstance();
             $sqlFields = $updateFields;
-            unset($sqlFields['gallery_images'], $sqlFields['stock_status']);
+            if (isset($sqlFields['gallery_images'])) {
+                $sqlFields['gallery_images'] = is_array($sqlFields['gallery_images']) ? json_encode($sqlFields['gallery_images']) : $sqlFields['gallery_images'];
+            }
+            unset($sqlFields['stock_status']);
             $db->update('products', $sqlFields, 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);
             $updated = true;
         } catch (\Throwable $e) {}

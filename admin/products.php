@@ -589,19 +589,63 @@ $catBadgeColors = [
             border-bottom: none;
         }
 
-        /* Product Column with Image Box */
+        /* Product Column with Multi-Image Stack & Thumbnails */
         .prod-cell-wrap {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
+        }
+        .prod-thumbs-cluster {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
         .prod-cell-thumb {
             width: 44px;
             height: 52px;
             border-radius: 8px;
             object-fit: cover;
-            border: 1px solid #E8DCCF;
+            border: 1.5px solid #E8DCCF;
             background: #F7F3EC;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            transition: all 0.2s ease;
+        }
+        .prod-cell-thumb.is-main {
+            border-color: #C5A059;
+            box-shadow: 0 3px 8px rgba(197, 160, 89, 0.25);
+        }
+        .prod-sub-thumb {
+            width: 34px;
+            height: 42px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid #E0D3C3;
+            background: #F7F3EC;
+            flex-shrink: 0;
+            opacity: 0.88;
+            transition: all 0.2s ease;
+        }
+        .prod-sub-thumb:hover {
+            opacity: 1;
+            transform: scale(1.12);
+            z-index: 2;
+            border-color: #C5A059;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        .prod-more-count-badge {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #FAF3EB;
+            border: 1px solid #D8C5B0;
+            color: #9C7228;
+            font-size: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             flex-shrink: 0;
         }
         .prod-cell-name {
@@ -1104,11 +1148,47 @@ $catBadgeColors = [
                                         <input type="checkbox" class="prod-checkbox" value="<?= $p['id'] ?>" onchange="updateBatchActionBar()">
                                     </td>
                                     <td>
+                                        <?php
+                                            // Extract all uploaded gallery images for this product
+                                            $allImgs = [];
+                                            if (!empty($p['image_url'])) {
+                                                $allImgs[] = $p['image_url'];
+                                            }
+                                            if (!empty($p['gallery_images'])) {
+                                                $rawG = is_array($p['gallery_images']) ? $p['gallery_images'] : json_decode($p['gallery_images'], true);
+                                                if (is_array($rawG)) {
+                                                    foreach ($rawG as $gItem) {
+                                                        $gUrl = is_array($gItem) ? ($gItem['secure_url'] ?? '') : $gItem;
+                                                        if (!empty($gUrl) && !in_array($gUrl, $allImgs)) {
+                                                            $allImgs[] = $gUrl;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            $mainImg = !empty($allImgs[0]) ? $allImgs[0] : 'assets/images/women_col.jpg';
+                                        ?>
                                         <div class="prod-cell-wrap">
-                                            <img src="<?= asset($p['image_url'] ?? 'assets/images/women_col.jpg') ?>" alt="<?= e($p['name']) ?>" class="prod-cell-thumb" onerror="this.src='<?= asset('assets/images/women_col.jpg') ?>'">
+                                            <div class="prod-thumbs-cluster">
+                                                <img src="<?= asset($mainImg) ?>" alt="<?= e($p['name']) ?>" class="prod-cell-thumb is-main" onerror="this.src='<?= asset('assets/images/women_col.jpg') ?>'" title="Main Cover Image">
+                                                <?php
+                                                    $extraImgs = array_slice($allImgs, 1, 3);
+                                                    $remainingCount = count($allImgs) - 4;
+                                                ?>
+                                                <?php foreach ($extraImgs as $subImg): ?>
+                                                    <img src="<?= asset($subImg) ?>" alt="Gallery View" class="prod-sub-thumb" onerror="this.src='<?= asset('assets/images/women_col.jpg') ?>'" title="Gallery Image">
+                                                <?php endforeach; ?>
+                                                <?php if ($remainingCount > 0): ?>
+                                                    <span class="prod-more-count-badge" title="<?= $remainingCount ?> more images">+<?= $remainingCount ?></span>
+                                                <?php endif; ?>
+                                            </div>
                                             <div>
                                                 <div class="prod-cell-name"><?= e($p['name']) ?></div>
-                                                <div class="prod-cell-sub"><?= e($p['short_description'] ?: ($p['category_name'] ?? 'Luxury wear')) ?></div>
+                                                <div class="prod-cell-sub">
+                                                    <?= e($p['short_description'] ?: ($p['category_name'] ?? 'Luxury wear')) ?>
+                                                    <?php if (count($allImgs) > 1): ?>
+                                                        <span style="font-size: 10.5px; color: #9C7228; font-weight: 600; margin-left: 4px;">&bull; <?= count($allImgs) ?> Photos</span>
+                                                    <?php endif; ?>
+                                                </div>
                                             </div>
                                         </div>
                                     </td>
