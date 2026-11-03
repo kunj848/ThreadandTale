@@ -101,7 +101,7 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
     <a href="<?= base_url('client/cart.php') ?>" class="bottom-nav-item <?= ($activeNav ?? '') === 'cart' ? 'active' : '' ?>">
         <div class="bottom-nav-cart-wrap">
             <i class="fas fa-shopping-bag"></i>
-            <span class="bottom-cart-badge" id="bottomCartCount">2</span>
+            <span class="bottom-cart-badge" id="bottomCartCount" style="display: none;">0</span>
         </div>
         <span>Cart</span>
     </a>

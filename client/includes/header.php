@@ -111,7 +111,7 @@ $categories = ProductService::getCategories(true);
                 <!-- Cart Button -->
                 <a href="<?= base_url('client/cart.php') ?>" class="header-action-btn" title="Shopping Cart">
                     <i class="fas fa-shopping-cart"></i>
-                    <span class="header-badge" id="headerCartCount">2</span>
+                    <span class="header-badge" id="headerCartCount" style="display: none;">0</span>
                 </a>
 
                 <!-- Profile / Account Button -->

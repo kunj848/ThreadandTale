@@ -117,36 +117,123 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3200);
     };
 
+    // Global Shopping Cart State Management (Synchronized across Header & Bottom Nav)
+    window.CartStore = {
+        STORAGE_KEY: 'tt_shopping_cart',
+        getItems: function() {
+            try {
+                const data = localStorage.getItem(this.STORAGE_KEY);
+                return data ? JSON.parse(data) : [];
+            } catch (e) {
+                return [];
+            }
+        },
+        saveItems: function(items) {
+            try {
+                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
+            } catch (e) {}
+            this.updateBadges();
+        },
+        getCount: function() {
+            const items = this.getItems();
+            return items.reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+        },
+        updateBadges: function() {
+            const count = this.getCount();
+            const headerBadge = document.getElementById('headerCartCount');
+            const bottomBadge = document.getElementById('bottomCartCount');
+            const navCartBadge = document.getElementById('navCartBadge');
+
+            [headerBadge, bottomBadge, navCartBadge].forEach(badge => {
+                if (!badge) return;
+                badge.innerText = count;
+                if (count > 0) {
+                    badge.style.display = 'inline-flex';
+                    badge.style.transform = 'scale(1.25)';
+                    setTimeout(() => badge.style.transform = 'scale(1)', 200);
+                } else {
+                    badge.style.display = 'none';
+                }
+            });
+        },
+        addItem: function(item) {
+            let items = this.getItems();
+            // Check for duplicate: exact same id, size, and color
+            const existingIndex = items.findIndex(i => 
+                String(i.id) === String(item.id) && 
+                (i.size || '') === (item.size || '') && 
+                (i.color || '') === (item.color || '')
+            );
+
+            if (existingIndex > -1) {
+                // Duplicate found: prevent adding duplicate line item
+                return { success: false, duplicate: true, item: items[existingIndex] };
+            } else {
+                items.push(item);
+                this.saveItems(items);
+                return { success: true, duplicate: false, item: item };
+            }
+        }
+    };
+
+    // Initialize Cart Badges on Page Load
+    window.CartStore.updateBadges();
+
     // 5. Add to Bag Interactive Handlers
     const addBagButtons = document.querySelectorAll('.btn-add-bag');
-    const cartBadge = document.getElementById('navCartBadge');
 
     addBagButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
-            const productCard = btn.closest('.product-card');
-            const productName = productCard ? productCard.querySelector('.product-title')?.innerText : 'Piece';
+            
+            // Collect Product Information
+            const productId = btn.getAttribute('data-id') || '1';
+            const productCard = btn.closest('.product-card') || btn.closest('.pdetail-info-col');
+            const productName = productCard ? (productCard.querySelector('.product-title, .pdetail-title')?.innerText || 'Product').trim() : 'Product';
+            
+            // Check active size and color if on details page
+            const activeSizeBtn = document.querySelector('#detailSizePills .pdetail-size-btn.active');
+            const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'M';
 
-            if (cartBadge) {
-                let count = parseInt(cartBadge.innerText || '0', 10);
-                count += 1;
-                cartBadge.innerText = count;
-                cartBadge.style.transform = 'scale(1.35)';
-                setTimeout(() => cartBadge.style.transform = 'scale(1)', 220);
+            const activeColorBtn = document.querySelector('#detailColorSwatches .pdetail-color-swatch-btn.active');
+            const chosenColor = activeColorBtn ? activeColorBtn.getAttribute('data-name') : 'Standard';
+
+            const qtyInput = document.getElementById('productQuantityInput');
+            const quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
+
+            const priceEl = productCard ? productCard.querySelector('.pdetail-current-price, .product-price') : null;
+            const priceText = priceEl ? priceEl.innerText.replace(/[^0-9.]/g, '') : '0';
+            const price = parseFloat(priceText) || 0;
+
+            const imgEl = document.getElementById('mainProductImage') || (productCard ? productCard.querySelector('img') : null);
+            const imageUrl = imgEl ? imgEl.getAttribute('src') : '';
+
+            const result = window.CartStore.addItem({
+                id: productId,
+                name: productName,
+                size: chosenSize,
+                color: chosenColor,
+                quantity: quantity,
+                price: price,
+                image: imageUrl
+            });
+
+            if (result.duplicate) {
+                showToast(`"${productName}" (${chosenSize}) is already in your cart!`, 'info');
+            } else {
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> Added to Bag';
+                btn.style.background = 'var(--gold-gradient)';
+                btn.style.color = '#120C08';
+
+                showToast(`Added to cart successfully`);
+
+                setTimeout(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                }, 2000);
             }
-
-            const originalHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-check"></i> Added to Bag';
-            btn.style.background = 'var(--gold-gradient)';
-            btn.style.color = '#120C08';
-
-            showToast(`Added "${productName}" to your shopping bag.`);
-
-            setTimeout(() => {
-                btn.innerHTML = originalHtml;
-                btn.style.background = '';
-                btn.style.color = '';
-            }, 2200);
         });
     });
 
