@@ -120,7 +120,21 @@ switch ($action) {
             exit;
         }
 
-        $result = UserAuthService::loginWithGoogle($email, $name, $googleId);
+        $result = UserAuthService::initiateGoogleAuth($email, $name, $googleId);
+        echo json_encode($result);
+        exit;
+
+    case 'verify_google_otp':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            exit;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $email = trim($input['email'] ?? '');
+        $otp = trim($input['otp'] ?? '');
+
+        $result = UserAuthService::verifyGoogleOtp($email, $otp);
         echo json_encode($result);
         exit;
 

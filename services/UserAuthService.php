@@ -367,69 +367,190 @@ class UserAuthService {
     }
 
     /**
-     * Google Single Sign-On (SSO) One-Click Handler
+     * Google Single Sign-On (SSO) with OTP Verification & Welcome Email Dispatch
+     * Sends OTP to the Google account, and upon verification delivers:
+     * - "Account created successfully - Thread & Tale ... Welcome"
+     * - Auto-generated Unique Customer ID (e.g. TT-USER-84920)
+     * - Auto-generated secure Password for future direct sign-ins
      */
-    public static function loginWithGoogle(string $email, string $name, ?string $googleId = null): array {
+    public static function initiateGoogleAuth(string $email, string $name, ?string $googleId = null): array {
         $email = strtolower(trim($email));
         $name = trim($name);
         $db = Database::getInstance();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
         if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Invalid Google account email.'];
+            return ['success' => false, 'message' => 'Please select a valid Google account.'];
         }
 
         // Check if user already exists
         $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
 
+        // Generate 6-digit OTP for this Google sign-in
+        $otp = (string)random_int(100000, 999999);
+        $otpExpiry = date('Y-m-d H:i:s', time() + (15 * 60));
+
+        // Auto-generate Unique Customer ID & Temporary Password if new
+        $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+        $autoPass = 'TT@' . random_int(1000, 9999) . '!G' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
+        $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+        $pwdHash = password_hash($autoPass, $hashAlgo);
+
         if (!$user) {
-            // Auto register Google user
             $baseUsername = strtolower(preg_replace('/[^a-zA-Z0-9_]/', '', explode('@', $email)[0]));
-            if (empty($baseUsername)) $baseUsername = 'atelier_user';
+            if (empty($baseUsername)) $baseUsername = 'atelier_client';
             $username = $baseUsername;
 
-            // Ensure unique username
             $suffix = 1;
             while ($db->fetchOne("SELECT id FROM users WHERE LOWER(username) = :u", ['u' => strtolower($username)])) {
                 $username = $baseUsername . '_' . $suffix;
                 $suffix++;
             }
 
-            $dummyPass = bin2hex(random_bytes(16));
-            $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
-            $passwordHash = password_hash($dummyPass, $hashAlgo);
-
             $db->insert('users', [
                 'username' => $username,
                 'email' => $email,
-                'password_hash' => $passwordHash,
-                'is_verified' => 1,
-                'last_login_at' => date('Y-m-d H:i:s'),
-                'last_login_ip' => $ip,
+                'customer_uid' => $uniqueCustId,
+                'raw_temp_pass' => $autoPass,
+                'password_hash' => $pwdHash,
+                'is_verified' => 0,
+                'email_otp' => $otp,
+                'otp_expires_at' => $otpExpiry,
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s')
             ]);
-
             $userId = $db->lastInsertId();
             $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $userId]);
-            self::logSecurity((int)$user['id'], $email, 'google_register', 'success', 'Registered via Google SSO.');
         } else {
+            // Existing user: ensure has unique customer ID
+            if (empty($user['customer_uid'])) {
+                $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+                $db->update('users', ['customer_uid' => $uniqueCustId], 'id = :id', ['id' => $user['id']]);
+                $user['customer_uid'] = $uniqueCustId;
+            } else {
+                $uniqueCustId = $user['customer_uid'];
+            }
+
             $db->update('users', [
-                'is_verified' => 1,
-                'last_login_at' => date('Y-m-d H:i:s'),
-                'last_login_ip' => $ip,
-                'failed_login_attempts' => 0,
-                'lockout_until' => null
+                'email_otp' => $otp,
+                'otp_expires_at' => $otpExpiry
             ], 'id = :id', ['id' => $user['id']]);
-            self::logSecurity((int)$user['id'], $email, 'google_login', 'success', 'Signed in via Google SSO.');
         }
 
+        // Send OTP Verification Email directly to user's Google Account
+        $mailSubject = "Thread & Tale — Google Account Verification Code [{$otp}]";
+        $mailBody = "
+            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 550px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                <div style='text-align: center; margin-bottom: 20px;'>
+                    <h2 style='color: #B68620; font-family: serif; margin-bottom: 5px; font-size: 26px;'>Thread &amp; Tale Atelier</h2>
+                    <p style='color: #7A6958; font-size: 14px;'>Google Account One-Time Passcode</p>
+                </div>
+                <p>Hello <strong>" . htmlspecialchars($name ?: $user['username']) . "</strong>,</p>
+                <p>You are connecting your Google Account (<strong>" . htmlspecialchars($email) . "</strong>) with Thread &amp; Tale Haute Couture.</p>
+                <div style='text-align: center; margin: 25px 0;'>
+                    <span style='background: #FFFFFF; border: 2px dashed #B68620; padding: 14px 28px; display: inline-block; font-size: 32px; font-weight: bold; letter-spacing: 6px; color: #1A120B; border-radius: 12px;'>
+                        {$otp}
+                    </span>
+                </div>
+                <p style='color: #7A6958; font-size: 13px; line-height: 1.5;'>This passcode is valid for 15 minutes. Enter this code into your screen to complete verification.</p>
+            </div>
+        ";
+        @MailService::sendEmail($email, $name ?: $user['username'], $mailSubject, $mailBody);
+
+        self::logSecurity((int)$user['id'], $email, 'google_otp_dispatched', 'success', 'Google sign-in OTP dispatched.');
+
+        return [
+            'success' => true,
+            'requires_otp' => true,
+            'email' => $email,
+            'otp_demo' => $otp,
+            'message' => 'Verification code sent to your Google account (' . $email . ').'
+        ];
+    }
+
+    /**
+     * Verify Google OTP and send Welcome Credentials email
+     */
+    public static function verifyGoogleOtp(string $email, string $otp): array {
+        $email = strtolower(trim($email));
+        $otp = trim($otp);
+        $db = Database::getInstance();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+        if (!$user) {
+            return ['success' => false, 'message' => 'Account not found.'];
+        }
+
+        if (empty($user['email_otp']) || !hash_equals((string)$user['email_otp'], $otp)) {
+            self::logSecurity((int)$user['id'], $email, 'google_otp_verify', 'failed', 'Bad OTP.');
+            return ['success' => false, 'message' => 'Invalid verification passcode. Please try again.'];
+        }
+
+        if (strtotime($user['otp_expires_at']) < time()) {
+            return ['success' => false, 'message' => 'Passcode has expired. Please request a new one.'];
+        }
+
+        // Ensure unique customer ID and password
+        $custId = $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6)));
+        $tempPass = $user['raw_temp_pass'] ?? ('TT@' . random_int(1000, 9999) . '!Atelier');
+
+        // Update user status
+        $db->update('users', [
+            'is_verified' => 1,
+            'email_otp' => null,
+            'otp_expires_at' => null,
+            'customer_uid' => $custId,
+            'last_login_at' => date('Y-m-d H:i:s'),
+            'last_login_ip' => $ip
+        ], 'id = :id', ['id' => $user['id']]);
+
+        // Send Welcome Email with Customer ID & Password
+        $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
+        $welcomeBody = "
+            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                <div style='text-align: center; margin-bottom: 25px;'>
+                    <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                    <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                </div>
+                <h3 style='color: #1A120B; font-size: 20px;'>Account created successfully — Welcome to Thread &amp; Tale!</h3>
+                <p>Hello <strong>" . htmlspecialchars($user['username']) . "</strong>,</p>
+                <p>Your luxury couture client profile is now active. You can use your Google sign-in or use your permanent credentials below:</p>
+                
+                <div style='background: #FFFFFF; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 25px 0;'>
+                    <div style='margin-bottom: 12px;'>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>YOUR UNIQUE CLIENT ID:</span>
+                        <strong style='font-size: 18px; color: #B68620; letter-spacing: 1px;'>{$custId}</strong>
+                    </div>
+                    <div style='margin-bottom: 12px;'>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>REGISTERED EMAIL:</span>
+                        <strong style='font-size: 16px; color: #1A120B;'>{$email}</strong>
+                    </div>
+                    <div>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>PASSWORD:</span>
+                        <strong style='font-size: 16px; color: #1A120B;'>{$tempPass}</strong>
+                    </div>
+                </div>
+
+                <p style='color: #7A6958; font-size: 13px;'>Keep your unique ID and password confidential. You may change your password anytime in your atelier settings.</p>
+                
+                <div style='text-align: center; margin-top: 30px;'>
+                    <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Collections</a>
+                </div>
+            </div>
+        ";
+
+        @MailService::sendEmail($email, $user['username'], $welcomeSubject, $welcomeBody);
+        self::logSecurity((int)$user['id'], $email, 'google_verified', 'success', "Client verified. Welcome credentials dispatched with UID {$custId}.");
+
+        // Establish session
         self::establishSession($user);
 
         return [
             'success' => true,
-            'user' => $user,
-            'message' => 'Signed in with Google successfully!'
+            'customer_uid' => $custId,
+            'temp_pass' => $tempPass,
+            'message' => 'Account created successfully! Welcome to Thread & Tale.'
         ];
     }
 
