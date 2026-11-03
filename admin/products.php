@@ -1120,6 +1120,7 @@ $catBadgeColors = [
                                     
                                     $skuVal = $p['sku'] ?? 'TA-000';
                                     $maskedSku = '••••••••••••';
+                                    $pSizes = !empty($p['sizes']) ? (is_array($p['sizes']) ? $p['sizes'] : json_decode($p['sizes'], true)) : ['S', 'M', 'L', 'XL', 'XXL'];
                                     $prodJson = htmlspecialchars(json_encode([
                                         'id' => $p['id'],
                                         'name' => $p['name'],
@@ -1132,7 +1133,8 @@ $catBadgeColors = [
                                         'description' => $p['description'] ?? $p['short_description'] ?? '',
                                         'image_url' => asset($p['image_url'] ?? 'assets/images/women_col.jpg'),
                                         'is_featured' => !empty($p['is_featured']),
-                                        'slug' => $p['slug'] ?? ''
+                                        'slug' => $p['slug'] ?? '',
+                                        'sizes' => is_array($pSizes) ? array_values($pSizes) : ['S', 'M', 'L', 'XL', 'XXL']
                                     ]), ENT_QUOTES, 'UTF-8');
                                 ?>
                                 <tr id="row_prod_<?= $p['id'] ?>" 
@@ -1433,6 +1435,12 @@ $catBadgeColors = [
                                 <span id="qvProductStatusBadge" class="status-dot-cell in-stock" style="font-size:12px;"></span>
                             </div>
 
+                            <!-- Size Variants in Quick View Modal -->
+                            <div style="margin-top:12px;">
+                                <div style="font-size:11.5px; font-weight:700; color:#8C7662; margin-bottom:6px; letter-spacing:0.04em;">AVAILABLE SIZES:</div>
+                                <div id="qvProductSizes" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                            </div>
+
                             <p style="font-size:13px; color:#5C4B3C; line-height:1.6; margin-top:10px;" id="qvProductDesc"></p>
                         </div>
                     </div>
@@ -1476,6 +1484,25 @@ $catBadgeColors = [
         statusBadge.className = 'status-dot-cell ' + (prod.stock_quantity <= 0 ? 'out-of-stock' : (prod.stock_quantity <= 10 ? 'low-stock' : 'in-stock'));
 
         document.getElementById('qvProductDesc').textContent = prod.description || 'No description provided.';
+
+        // Render Size Pills in Quick View
+        var sizeContainer = document.getElementById('qvProductSizes');
+        sizeContainer.innerHTML = '';
+        var sizesList = prod.sizes || ['S', 'M', 'L', 'XL', 'XXL'];
+        if (typeof sizesList === 'string') {
+            try { sizesList = JSON.parse(sizesList); } catch(e) { sizesList = ['S', 'M', 'L', 'XL', 'XXL']; }
+        }
+        if (Array.isArray(sizesList) && sizesList.length > 0) {
+            sizesList.forEach(function(sz) {
+                var sSpan = document.createElement('span');
+                sSpan.textContent = sz;
+                sSpan.style.cssText = 'padding: 4px 10px; background: #FAF5EE; border: 1px solid #D8C6AF; color: #2B1E12; font-size: 11.5px; font-weight: 700; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);';
+                sizeContainer.appendChild(sSpan);
+            });
+        } else {
+            sizeContainer.innerHTML = '<span style="font-size:12px; color:#9E8E81; font-style:italic;">Standard Free Size</span>';
+        }
+
         document.getElementById('qvEditLink').href = '<?= base_url('admin/product-edit.php?id=') ?>' + prod.id;
         document.getElementById('qvClientLink').href = '<?= base_url('client/product-details.php?slug=') ?>' + encodeURIComponent(prod.slug || prod.name);
 
