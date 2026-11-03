@@ -1,8 +1,16 @@
 <?php
 require_once dirname(__DIR__, 2) . '/config/app.php';
 require_once dirname(__DIR__, 2) . '/services/AuthService.php';
+require_once dirname(__DIR__, 2) . '/services/SecurityService.php';
 
+// Apply Content Security Policy, X-Frame-Options, XSS protection headers
+SecurityService::applySecurityHeaders();
+
+// Require authenticated session
 AuthService::requireAdmin();
+
+// Validate session integrity (Hijacking protection & 30-min auto-logout)
+SecurityService::validateSession();
 
 // Set default profile name to MS. STUTI PATHAK
 if (!empty($_SESSION['admin_logged_in'])) {

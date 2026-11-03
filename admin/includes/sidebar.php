@@ -82,6 +82,14 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
             <span>Reports</span>
         </a>
 
+        <a href="<?= base_url('admin/audit-logs.php') ?>" class="sidebar-link <?= $currentPage === 'audit-logs' ? 'active' : '' ?>">
+            <i class="fas fa-shield-alt"></i>
+            <span>Security Logs</span>
+            <?php if ($currentPage === 'audit-logs'): ?>
+                <i class="fas fa-chevron-right sidebar-chevron"></i>
+            <?php endif; ?>
+        </a>
+
         <a href="<?= base_url('admin/settings.php') ?>" class="sidebar-link <?= $currentPage === 'settings' ? 'active' : '' ?>">
             <i class="fas fa-cog"></i>
             <span>Settings</span>

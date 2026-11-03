@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: thread_tale_app
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      - PORT=80
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - DB_CONNECTION=sqlite
+      - DB_NAME=/var/www/html/database.sqlite
+      - SESSION_LIFETIME=1800
+    volumes:
+      - ./assets/uploads:/var/www/html/assets/uploads
+      - ./storage:/var/www/html/storage
+      - ./logs:/var/www/html/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
