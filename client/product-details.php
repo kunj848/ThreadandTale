@@ -770,7 +770,7 @@ if (empty($availableColors) || !is_array($availableColors)) {
                     </span>
                 <?php endif; ?>
                 <span class="pdetail-instock-pill">
-                    <?= $product['stock_quantity'] > 0 ? 'In Stock' : 'Pre-Order' ?>
+                    <i class="fas fa-check-circle" style="font-size:0.75rem;"></i> In Stock (<?= (int)($product['stock_quantity'] ?? 0) ?> available)
                 </span>
             </div>
 
@@ -817,14 +817,21 @@ if (empty($availableColors) || !is_array($availableColors)) {
                 </div>
             </div>
 
-            <!-- Quantity Selector -->
+            <!-- Quantity Selector with Dynamic Stock Limit -->
+            <?php 
+                $maxStock = (int)($product['stock_quantity'] ?? 0); 
+                if ($maxStock < 1) $maxStock = 1;
+            ?>
             <div class="pdetail-qty-section">
                 <span class="pdetail-qty-label">Quantity</span>
                 <div class="pdetail-qty-picker">
                     <button type="button" class="pdetail-qty-btn" onclick="updateQty(-1)">&minus;</button>
-                    <input type="text" id="productQuantityInput" value="1" readonly class="pdetail-qty-input">
+                    <input type="number" id="productQuantityInput" value="1" min="1" max="<?= $maxStock ?>" readonly class="pdetail-qty-input" data-max-stock="<?= $maxStock ?>">
                     <button type="button" class="pdetail-qty-btn" onclick="updateQty(1)">&plus;</button>
                 </div>
+                <span style="font-size: 0.85rem; color: var(--text-secondary); margin-left: 0.5rem;">
+                    Max: <strong style="color: var(--champagne-gold);"><?= $maxStock ?></strong> in stock
+                </span>
             </div>
 
             <!-- Action CTA: Add to Bag -->
@@ -878,13 +885,24 @@ function selectProductDetailColor(btn) {
     }
 }
 
-// Quantity selector
+// Quantity selector bound to actual database stock
+const MAX_PRODUCT_STOCK = <?= (int)($product['stock_quantity'] ?? 0) ?>;
+
 function updateQty(change) {
     const input = document.getElementById('productQuantityInput');
+    if (!input) return;
+    
+    const maxStock = MAX_PRODUCT_STOCK > 0 ? MAX_PRODUCT_STOCK : 1;
     let val = parseInt(input.value) || 1;
     val += change;
+    
     if (val < 1) val = 1;
-    if (val > 10) val = 10;
+    if (val > maxStock) {
+        val = maxStock;
+        if (typeof showToast === 'function') {
+            showToast(`Maximum available stock in vault is ${maxStock} units.`, 'info');
+        }
+    }
     input.value = val;
 }
 
