@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__, 2) . '/config/app.php';
-require_once dirname(__DIR__, 2) . '/services/ProductService.php';
+require_once dirname(__DIR__) . '/config/app.php';
+require_once dirname(__DIR__) . '/services/ProductService.php';
 
 $query = trim($_GET['q'] ?? '');
 $pageTitle = !empty($query) ? "Search: " . e($query) . " — Thread & Tale" : "Search Collections — Thread & Tale";

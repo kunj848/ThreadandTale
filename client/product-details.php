@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__, 2) . '/config/app.php';
-require_once dirname(__DIR__, 2) . '/services/ProductService.php';
+require_once dirname(__DIR__) . '/config/app.php';
+require_once dirname(__DIR__) . '/services/ProductService.php';
 
 $slug = $_GET['slug'] ?? '';
 $id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
