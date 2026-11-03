@@ -64,13 +64,7 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 
         <!-- Footer Bottom Bar with Copyright & Payment Badges -->
         <div class="footer-bottom-bar">
-            <div>&copy; <?= date('Y') ?> Thread &amp; Tale. All rights reserved. Powered by MongoDB Atlas.</div>
-            <div class="footer-payment-badges">
-                <span class="pay-badge pay-visa">VISA</span>
-                <span class="pay-badge pay-mc"><i class="fab fa-cc-mastercard"></i></span>
-                <span class="pay-badge pay-upi">UPI</span>
-                <span class="pay-badge pay-paytm">Paytm</span>
-                <a href="<?= base_url('admin/login.php') ?>" class="footer-admin-link"><i class="fas fa-lock"></i> Admin Portal</a>
+            <div style=text-align: center; width: 100%; font-size: 0.88rem; color: #A3907C; padding: 1.25rem 0; letter-spacing: 0.3px;>&copy; 2026 Thread &amp; Tale. All rights reserved.</div>
             </div>
         </div>
     </div>
@@ -171,11 +165,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <?php require_once __DIR__ . '/auth_modal.php'; ?>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" defer></script>
 <!-- Lenis Smooth Scroll Engine (Official Lenis.dev bundle) -->
-<script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
-<script src="<?= asset('assets/js/main.js') ?>"></script>
-<script src="<?= asset('assets/js/stylekart-3d.js') ?>"></script>
+<script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js" defer></script>
+<script src="<?= asset('assets/js/main.js') ?>" defer></script>
+<script src="<?= asset('assets/js/stylekart-3d.js') ?>" defer></script>
 <!-- Premium Animation Enhancement Suite (Zero UI Regression) -->
 <script src="<?= asset('assets/js/particles.js') ?>" defer></script>
 <script src="<?= asset('assets/js/animations.js') ?>" defer></script>

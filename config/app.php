@@ -64,11 +64,12 @@ function base_url($path = '') {
     $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
     
-    // Auto-detect if root or subfolder based on current script URL
+    // Auto-detect if root or subfolder based on current script URL or request URI
     $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
+    $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     $projectDirName = basename(ROOT_PATH);
     
-    if (strpos($scriptDir, '/' . $projectDirName) !== false) {
+    if (strpos($scriptDir, '/' . $projectDirName) !== false || strpos($requestUri, '/' . $projectDirName) !== false) {
         $base = $protocol . $host . '/' . $projectDirName;
     } else {
         $base = $protocol . $host;
@@ -80,14 +81,15 @@ function base_url($path = '') {
 // Initialize secure session
 function init_session() {
     if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-        $lifetime = (int)env('SESSION_LIFETIME', 7200);
+        // Set cookie lifetime to 0 so the session cookie expires immediately when browser is closed
+        $lifetime = 0;
         $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         
         @ini_set('session.use_only_cookies', '1');
         @ini_set('session.use_strict_mode', '1');
         
         @session_set_cookie_params([
-            'lifetime' => $lifetime,
+            'lifetime' => 0, // Expire when browser closes
             'path' => '/',
             'domain' => '',
             'secure' => $isSecure,
@@ -97,8 +99,9 @@ function init_session() {
         
         @session_start();
         
-        // Idle session expiration check
-        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > $lifetime)) {
+        // Idle session expiration check (2 hours)
+        $idleLimit = 7200;
+        if (isset($_SESSION['LAST_ACTIVITY']) && (time() - $_SESSION['LAST_ACTIVITY'] > $idleLimit)) {
             session_unset();
             session_destroy();
             @session_start();
@@ -107,13 +110,15 @@ function init_session() {
     }
 }
 
-// Send standard security headers
+// Send standard security headers & Block third-party tracking cookies
 function send_security_headers() {
     if (!headers_sent()) {
         header("X-Content-Type-Options: nosniff");
         header("X-Frame-Options: SAMEORIGIN");
         header("X-XSS-Protection: 1; mode=block");
         header("Referrer-Policy: strict-origin-when-cross-origin");
+        // Enforce strict Permissions-Policy to disable third-party trackers, microphones, cameras & geolocation
+        header("Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()");
     }
 }
 

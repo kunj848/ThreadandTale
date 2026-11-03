@@ -22,57 +22,11 @@
        EFFECT 7: Premium Preloader
        ========================================================================== */
     function initPreloader() {
-        if (prefersReducedMotion) return;
-
-        // Ensure we only show once per session or fast load
-        const preloader = document.createElement('div');
-        preloader.className = 'anim-preloader';
-        preloader.id = 'appPreloader';
-
-        preloader.innerHTML = `
-            <div class="anim-preloader-center">
-                <div class="anim-preloader-logo-wrap">
-                    <img src="${window.BASE_URL || ''}/assets/images/logo.jpg" alt="Thread & Tale" class="anim-preloader-logo" onerror="this.style.display='none'">
-                    <div class="anim-preloader-spinner"></div>
-                </div>
-                <div class="anim-preloader-text">Thread <span>&amp;</span> Tale</div>
-                <div class="anim-preloader-sub">Haute Couture &amp; Modern Style</div>
-                <div class="anim-preloader-bar-bg">
-                    <div class="anim-preloader-bar-fill" id="preloaderBarFill"></div>
-                </div>
-            </div>
-        `;
-
-        document.body.appendChild(preloader);
-
-        const barFill = document.getElementById('preloaderBarFill');
-        let progress = 10;
-        
-        const progressInterval = setInterval(() => {
-            if (progress < 90) {
-                progress += Math.floor(Math.random() * 20) + 10;
-                if (progress > 90) progress = 90;
-                if (barFill) barFill.style.width = progress + '%';
-            }
-        }, 120);
-
-        function hidePreloader() {
-            clearInterval(progressInterval);
-            if (barFill) barFill.style.width = '100%';
-            setTimeout(() => {
-                preloader.classList.add('anim-preloader-done');
-                setTimeout(() => {
-                    preloader.remove();
-                }, 650);
-            }, 300);
-        }
-
-        if (document.readyState === 'complete') {
-            hidePreloader();
-        } else {
-            window.addEventListener('load', hidePreloader, { once: true });
-            // Safety timeout so preloader never traps the user
-            setTimeout(hidePreloader, 3000);
+        // High-performance instant preloader: bypass full blocking simulation for optimal SI and FCP
+        const preloader = document.getElementById('appPreloader');
+        if (preloader) {
+            preloader.classList.add('anim-preloader-done');
+            setTimeout(() => preloader.remove(), 200);
         }
     }
 

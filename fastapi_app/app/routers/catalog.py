@@ -44,3 +44,4 @@ def get_categories(db: Session = Depends(get_db)):
         message="Categories fetched successfully",
         data=[CategoryOut.from_orm(c) for c in cats]
     )
+

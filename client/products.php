@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/header.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
 
 // Fetch all active products
-$allProductsData = ProductService::getProducts(['status' => 'active'], 1, 100);
+$allProductsData = ProductService::getProducts(['status' => 'active', 'in_stock_only' => true], 1, 100);
 $allProducts = $allProductsData['products'] ?? [];
 
 // Category counts
@@ -225,7 +225,7 @@ $totalDisplayCount = count($allProducts);
 /* 2. Main Layout: Left Sidebar + Right Products Grid */
 .balesar-catalog-layout {
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 1fr;
     gap: 2rem;
     align-items: start;
 }
@@ -688,82 +688,7 @@ $totalDisplayCount = count($allProducts);
 
     <!-- 2. MAIN CATALOG LAYOUT (SIDEBAR + PRODUCTS GRID) -->
     <div class="balesar-catalog-layout">
-        <!-- LEFT FILTER SIDEBAR -->
-        <aside class="balesar-sidebar">
-            <div class="balesar-filter-header">
-                <div class="balesar-filter-title">
-                    <i class="fas fa-sliders-h" style="color:#B68620;"></i> Filter Collection
-                </div>
-                <a href="<?= base_url('client/products.php') ?>" class="balesar-filter-clear">Clear All</a>
-            </div>
-
-            <!-- Category Section -->
-            <div class="balesar-filter-section">
-                <div class="balesar-section-title">
-                    <span>Category</span>
-                    <i class="fas fa-chevron-up" style="font-size:0.8rem; color:var(--text-muted);"></i>
-                </div>
-                <label class="balesar-checkbox-item">
-                    <input type="checkbox" checked onchange="filterBalesarProducts()">
-                    <span>Suits <span class="balesar-count-tag">(<?= $categoryCounts['Suits'] ?>)</span></span>
-                </label>
-                <label class="balesar-checkbox-item">
-                    <input type="checkbox" onchange="filterBalesarProducts()">
-                    <span>Blazers <span class="balesar-count-tag">(<?= $categoryCounts['Blazers'] ?>)</span></span>
-                </label>
-                <label class="balesar-checkbox-item">
-                    <input type="checkbox" onchange="filterBalesarProducts()">
-                    <span>Jodhpuri <span class="balesar-count-tag">(<?= $categoryCounts['Jodhpuri'] ?>)</span></span>
-                </label>
-                <label class="balesar-checkbox-item">
-                    <input type="checkbox" onchange="filterBalesarProducts()">
-                    <span>Indo-Western <span class="balesar-count-tag">(<?= $categoryCounts['Indo-Western'] ?>)</span></span>
-                </label>
-            </div>
-
-            <!-- Size Section -->
-            <div class="balesar-filter-section">
-                <div class="balesar-section-title">
-                    <span>Size</span>
-                    <i class="fas fa-chevron-up" style="font-size:0.8rem; color:var(--text-muted);"></i>
-                </div>
-                <div class="balesar-size-grid">
-                    <button type="button" class="balesar-size-filter-btn" onclick="toggleSizeFilter(this, 'S')">S</button>
-                    <button type="button" class="balesar-size-filter-btn active" onclick="toggleSizeFilter(this, 'M')">M</button>
-                    <button type="button" class="balesar-size-filter-btn" onclick="toggleSizeFilter(this, 'L')">L</button>
-                    <button type="button" class="balesar-size-filter-btn" onclick="toggleSizeFilter(this, 'XL')">XL</button>
-                    <button type="button" class="balesar-size-filter-btn" onclick="toggleSizeFilter(this, 'XXL')">XXL</button>
-                </div>
-            </div>
-
-            <!-- Color Swatches -->
-            <div class="balesar-filter-section">
-                <div class="balesar-section-title">
-                    <span>Color</span>
-                    <i class="fas fa-chevron-up" style="font-size:0.8rem; color:var(--text-muted);"></i>
-                </div>
-                <div class="balesar-color-row">
-                    <span class="balesar-color-dot active" style="background:#1E3A8A;" title="Navy Blue"></span>
-                    <span class="balesar-color-dot" style="background:#7F1D1D;" title="Crimson Maroon"></span>
-                    <span class="balesar-color-dot" style="background:#D4AF37;" title="Antique Gold"></span>
-                    <span class="balesar-color-dot" style="background:#0F172A;" title="Black"></span>
-                    <span class="balesar-color-dot" style="background:#F5F5DC;" title="Ivory Cream"></span>
-                    <span class="balesar-color-dot" style="background:linear-gradient(135deg, #FF6B6B, #4ECDC4);" title="Multi"></span>
-                </div>
-            </div>
-
-            <!-- Price Range -->
-            <div class="balesar-filter-section" style="border-bottom:none; margin-bottom:0; padding-bottom:0;">
-                <div class="balesar-section-title">
-                    <span>Price Range</span>
-                </div>
-                <input type="range" class="balesar-range-input" min="0" max="5000" value="5000" id="balesarPriceRange" oninput="updatePriceLabel(this.value)">
-                <div class="balesar-range-labels">
-                    <span>&#8377;0</span>
-                    <span id="balesarCurrentPriceDisplay">&#8377;5,000</span>
-                </div>
-            </div>
-        </aside>
+        <!-- Left sidebar filter removed -->
 
         <!-- RIGHT PRODUCTS SECTION -->
         <main>
@@ -835,9 +760,7 @@ $totalDisplayCount = count($allProducts);
                             <a href="<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>" class="balesar-card-title">
                                 <?= e($p['name']) ?>
                             </a>
-                            <div class="balesar-card-sku">
-                                SKU: <?= e($p['sku'] ?? 'BAL-2026-0000' . ($idx + 1)) ?>
-                            </div>
+                            
 
                             <div class="balesar-rating-row">
                                 <div class="balesar-stars">

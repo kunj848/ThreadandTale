@@ -35,3 +35,4 @@ def decode_access_token(token: str) -> dict:
             detail="Could not validate credentials or token expired",
             headers={"WWW-Authenticate": "Bearer"},
         )
+

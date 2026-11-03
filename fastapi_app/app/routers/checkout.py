@@ -54,3 +54,4 @@ def place_cod_order(order_data: CODCheckout, db: Session = Depends(get_db)):
             "status": new_order.order_status
         }
     )
+

@@ -54,16 +54,14 @@ class Database {
         // 2. Local Fallback Database (SQLite) with clean schema (zero dummy records)
         try {
             $sqliteFile = ROOT_PATH . '/database/local_store.sqlite';
-            $isNew = !file_exists($sqliteFile);
             $this->pdo = new PDO("sqlite:" . $sqliteFile, null, null, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
             ]);
             $this->connectionType = 'Local SQLite Resilience';
 
-            if ($isNew) {
-                $this->initializeLocalSchema();
-            }
+            // Always ensure schema tables exist
+            $this->initializeLocalSchema();
         } catch (PDOException $e) {
             error_log("Local Database Connection Failed: " . $e->getMessage());
             $this->lastError = $e->getMessage();
@@ -171,6 +169,37 @@ class Database {
             key TEXT PRIMARY KEY,
             value TEXT NULL,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            customer_uid TEXT UNIQUE NULL,
+            raw_temp_pass TEXT NULL,
+            password_hash TEXT NOT NULL,
+            phone TEXT NULL,
+            role TEXT DEFAULT 'customer',
+            is_verified INTEGER DEFAULT 0,
+            email_otp TEXT NULL,
+            otp_expires_at DATETIME NULL,
+            failed_login_attempts INTEGER DEFAULT 0,
+            lockout_until DATETIME NULL,
+            remember_token TEXT NULL,
+            last_login_at DATETIME NULL,
+            last_login_ip TEXT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS user_security_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NULL,
+            email TEXT NOT NULL,
+            action TEXT NOT NULL,
+            ip_address TEXT NULL,
+            user_agent TEXT NULL,
+            status TEXT NOT NULL,
+            details TEXT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
         ";
         $this->pdo->exec($schema);

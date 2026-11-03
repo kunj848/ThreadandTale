@@ -50,3 +50,4 @@ class CODCheckout(BaseModel):
     customer_phone: str
     shipping_address: str
     items: List[dict]
+

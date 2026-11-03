@@ -56,3 +56,4 @@ class Order(Base):
     shipping_amount = Column(Float, default=0.0)
     total_amount = Column(Float, default=0.0)
     created_at = Column(DateTime, default=func.now())
+

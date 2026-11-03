@@ -208,6 +208,22 @@ class MongoDBService {
     /**
      * Update documents matching filter
      */
+    public function update(string $collection, array $filter, array $updateData, array $options = []): int {
+        if (!$this->isConnected || !$this->manager) return 0;
+        try {
+            $bulk = new MongoDB\Driver\BulkWrite();
+            $updateOptions = array_merge(['multi' => false, 'upsert' => false], $options);
+            $payload = isset($updateData['$set']) ? $updateData : ['$set' => $updateData];
+            $bulk->update($filter, $payload, $updateOptions);
+            $namespace = "{$this->databaseName}.{$collection}";
+            $result = $this->manager->executeBulkWrite($namespace, $bulk);
+            return $result->getModifiedCount();
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            return 0;
+        }
+    }
+
     public function updateOne(string $collection, array $filter, array $updateData, array $options = []): int {
         if (!$this->isConnected || !$this->manager) return 0;
         try {

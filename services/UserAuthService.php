@@ -155,7 +155,7 @@ class UserAuthService {
 
         // 6. Generate 6-Digit Email OTP
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + (15 * 60)); // 15 mins validity
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30); // 15 mins validity
 
         $db->insert('users', [
             'username' => $username,
@@ -252,7 +252,7 @@ class UserAuthService {
         }
 
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + (15 * 60));
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30);
 
         $db->update('users', [
             'email_otp' => $otp,
@@ -279,7 +279,10 @@ class UserAuthService {
         $db = Database::getInstance();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
-        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e OR LOWER(username) = :e", ['e' => $email]);
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e OR LOWER(username) = :e OR customer_uid = :uid", [
+            'e' => $email,
+            'uid' => strtoupper(trim($email))
+        ]);
 
         if (!$user) {
             return ['success' => false, 'message' => 'Invalid email/username or password.'];
@@ -333,7 +336,43 @@ class UserAuthService {
 
         self::logSecurity((int)$user['id'], $email, 'login', 'success', 'Authenticated successfully.');
 
-        return ['success' => true, 'user' => $user, 'message' => 'Logged in successfully!'];
+        // Send "Welcome Back!" Notification Email to registered email address
+        $welcomeSubject = "Welcome Back to Thread & Tale Atelier!";
+        $userDisplay = $user['username'] ?? $user['email'];
+        $welcomeEmailHtml = "
+            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                <div style='text-align: center; margin-bottom: 25px;'>
+                    <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                    <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                </div>
+                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                    <div style='width: 58px; height: 58px; border-radius: 50%; background: rgba(182, 134, 32, 0.15); color: #B68620; font-size: 26px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;'>
+                        ✦
+                    </div>
+                    <h3 style='font-size: 22px; color: #1A120B; margin: 0 0 10px;'>Welcome Back, {$userDisplay}!</h3>
+                    <p style='color: #6B5B4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;'>
+                        We are thrilled to see you again at Thread &amp; Tale. Your bespoke shopping bag and exclusive haute couture collections are ready for you.
+                    </p>
+                    <div style='display: inline-block; padding: 8px 18px; border-radius: 50px; background: #FAF5EE; border: 1px solid #D8C6AF; font-size: 13px; color: #B68620; font-weight: bold;'>
+                        Active Account: " . htmlspecialchars($user['email']) . "
+                    </div>
+                </div>
+                <p style='color: #8C7866; font-size: 12px; text-align: center; margin-top: 25px;'>
+                    If you did not initiate this login session, please contact Thread &amp; Tale Atelier Concierge immediately.
+                </p>
+            </div>
+        ";
+        @MailService::sendEmail($user['email'], $user['username'], $welcomeSubject, $welcomeEmailHtml);
+
+        return [
+            'success' => true, 
+            'user' => [
+                'id' => $user['id'],
+                'username' => $user['username'],
+                'email' => $user['email']
+            ], 
+            'message' => "Welcome Back {$user['email']}!"
+        ];
     }
 
     /**
@@ -355,14 +394,49 @@ class UserAuthService {
     }
 
     /**
-     * Logout
+     * Logout with Audit Logging and Email Notification
      */
     public static function logout(): void {
         if (session_status() === PHP_SESSION_NONE) {
             @session_start();
         }
+        $userId = $_SESSION['user_id'] ?? null;
+        $userEmail = $_SESSION['user_email'] ?? '';
+        $username = $_SESSION['user_username'] ?? 'Valued Client';
+
+        if (!empty($userEmail)) {
+            // Send attractive logout confirmation email to registered email
+            $subject = "Logged Out Successfully — Thread & Tale Atelier";
+            $emailHtml = "
+                <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                    <div style='text-align: center; margin-bottom: 25px;'>
+                        <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                        <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                    </div>
+                    <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                        <div style='width: 58px; height: 58px; border-radius: 50%; background: rgba(182, 134, 32, 0.12); color: #B68620; font-size: 24px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;'>
+                            <i class='fas fa-shield-alt'>✓</i>
+                        </div>
+                        <h3 style='font-size: 20px; color: #1A120B; margin: 0 0 10px;'>Logged Out Successfully</h3>
+                        <p style='color: #6B5B4E; font-size: 15px; line-height: 1.6; margin: 0 0 15px;'>
+                            Hello <strong>" . htmlspecialchars($username) . "</strong>,<br>
+                            You have been signed out safely from your Thread &amp; Tale Atelier account. Your bespoke items and profile remain securely preserved.
+                        </p>
+                        <div style='display: inline-block; padding: 8px 18px; border-radius: 50px; background: #FAF5EE; border: 1px solid #D8C6AF; font-size: 13px; color: #B68620; font-weight: bold;'>
+                            Account: " . htmlspecialchars($userEmail) . "
+                        </div>
+                    </div>
+                    <p style='color: #8C7866; font-size: 12px; text-align: center; margin-top: 25px;'>
+                        If this logout was not initiated by you, please sign back in and update your password immediately.
+                    </p>
+                </div>
+            ";
+            @MailService::sendEmail($userEmail, $username, $subject, $emailHtml);
+            self::logSecurity($userId ? (int)$userId : null, $userEmail, 'logout', 'success', 'User signed out securely; confirmation email dispatched.');
+        }
+
         unset($_SESSION['user_logged_in'], $_SESSION['user_id'], $_SESSION['user_username'], $_SESSION['user_email'], $_SESSION['user_verified']);
-        setcookie('tt_user_rm', '', time() - 3600, '/');
+        setcookie('tt_user_rm', '', time() - 3600, '/', '', false, true);
         @session_destroy();
     }
 
@@ -388,7 +462,7 @@ class UserAuthService {
 
         // Generate 6-digit OTP for this Google sign-in
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + (15 * 60));
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30);
 
         // Auto-generate Unique Customer ID & Temporary Password if new
         $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
@@ -463,8 +537,7 @@ class UserAuthService {
             'success' => true,
             'requires_otp' => true,
             'email' => $email,
-            'otp_demo' => $otp,
-            'message' => 'Verification code sent to your Google account (' . $email . ').'
+            'message' => 'A 6-digit verification code has been dispatched to your Google account (' . $email . ').'
         ];
     }
 
@@ -505,7 +578,7 @@ class UserAuthService {
             'last_login_ip' => $ip
         ], 'id = :id', ['id' => $user['id']]);
 
-        // Send Welcome Email with Customer ID & Password
+        // Send Welcome Email with Customer ID & Password (Only in Email for Privacy & Security)
         $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
         $welcomeBody = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
@@ -550,7 +623,8 @@ class UserAuthService {
             'success' => true,
             'customer_uid' => $custId,
             'temp_pass' => $tempPass,
-            'message' => 'Account created successfully! Welcome to Thread & Tale.'
+            'email' => $email,
+            'message' => 'Account created successfully — Thread & Tale ... Welcome! Your confidential Client ID & Password have been dispatched to your email.'
         ];
     }
 

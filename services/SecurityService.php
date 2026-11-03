@@ -243,3 +243,4 @@ class SecurityService {
         return ['valid' => true, 'extension' => $ext, 'mime' => $mime];
     }
 }
+

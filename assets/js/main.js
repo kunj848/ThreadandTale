@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         getCount: function() {
             const items = this.getItems();
-            return items.reduce((sum, item) => sum + (parseInt(item.quantity) || 1), 0);
+            return items.length;
         },
         updateBadges: function() {
             const count = this.getCount();
@@ -158,20 +158,22 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         addItem: function(item) {
             let items = this.getItems();
-            // Check for duplicate: exact same id, size, and color
-            const existingIndex = items.findIndex(i => 
-                String(i.id) === String(item.id) && 
-                (i.size || '') === (item.size || '') && 
-                (i.color || '') === (item.color || '')
-            );
+            // Check for existing product by id
+            const existingIndex = items.findIndex(i => String(i.id) === String(item.id));
 
             if (existingIndex > -1) {
-                // Duplicate found: prevent adding duplicate line item
-                return { success: false, duplicate: true, item: items[existingIndex] };
+                // If same product exists, increment its quantity instead of adding a duplicate row
+                const addQty = parseInt(item.quantity) || 1;
+                items[existingIndex].quantity = (parseInt(items[existingIndex].quantity) || 1) + addQty;
+                if (item.size) items[existingIndex].size = item.size;
+                if (item.color) items[existingIndex].color = item.color;
+                this.saveItems(items);
+                return { success: true, duplicate: false, updated: true, item: items[existingIndex] };
             } else {
+                item.quantity = parseInt(item.quantity) || 1;
                 items.push(item);
                 this.saveItems(items);
-                return { success: true, duplicate: false, item: item };
+                return { success: true, duplicate: false, updated: false, item: item };
             }
         }
     };
@@ -404,3 +406,254 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+
+    // -------------------------------------------------------------
+    // Real-Time Out-of-Stock Card Removal Trigger via WebSocket
+    // -------------------------------------------------------------
+    (function initClientStockSync() {
+        if (window.__clientStockSyncInitialized) return;
+        window.__clientStockSyncInitialized = true;
+
+        var clientWs = null;
+        var retryTimer = null;
+
+        function connectWs() {
+            try {
+                var wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.hostname + ':5000/ws';
+                clientWs = new WebSocket(wsUrl);
+
+                clientWs.onopen = function() {
+                    // Connected cleanly, clear any pending reconnection timer
+                    if (retryTimer) {
+                        clearTimeout(retryTimer);
+                        retryTimer = null;
+                    }
+                };
+
+                clientWs.onmessage = function(event) {
+                    try {
+                        var data = JSON.parse(event.data);
+                        if (data.type === 'PRODUCT_OUT_OF_STOCK') {
+                            console.log('⚡ [Live Stock Event] Product went out of stock:', data.name, data.sku);
+                            removeOutOfStockCardFromUI(data.product_id, data.sku);
+                        }
+                    } catch(e) {}
+                };
+
+                clientWs.onclose = function() {
+                    // Don't flood reconnects in a tight loop; back off gracefully
+                    if (!retryTimer) {
+                        retryTimer = setTimeout(function() {
+                            retryTimer = null;
+                            connectWs();
+                        }, 10000);
+                    }
+                };
+
+                clientWs.onerror = function() {
+                    try { clientWs.close(); } catch(e) {}
+                };
+            } catch(e) {}
+        }
+
+        connectWs();
+
+        function removeOutOfStockCardFromUI(prodId, sku) {
+            // Find matching product card in DOM
+            var card = document.getElementById('clientProductCard_' + prodId) || 
+                       document.querySelector('[data-sku="' + sku + '"]') ||
+                       document.querySelector('[data-prodid="' + prodId + '"]');
+
+            if (card) {
+                card.style.transition = 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+                card.style.transform = 'scale(0.85)';
+                card.style.opacity = '0';
+                card.style.pointerEvents = 'none';
+                setTimeout(function() {
+                    if (card.parentElement) {
+                        card.remove();
+                    }
+                }, 650);
+            }
+        }
+    })();
+
+// Search icon click trigger search
+document.addEventListener('DOMContentLoaded', function() {
+    const searchIcons = document.querySelectorAll('.main-header .search-wrapper .search-icon');
+    searchIcons.forEach(function(icon) {
+        icon.addEventListener('click', function() {
+            const form = icon.closest('form');
+            if (form) form.submit();
+        });
+    });
+});
+
+// Disable direct add to bag on category cards and force view product details
+document.addEventListener('DOMContentLoaded', function() {
+    const directAddBtns = document.querySelectorAll('.dept-add-bag-btn, .product-card .btn-add-bag');
+    directAddBtns.forEach(function(btn) {
+        btn.innerHTML = '<i class=" fas fa-eye\></i> View Piece';
+ btn.style.pointerEvents = 'auto';
+ btn.style.display = 'block';
+ btn.classList.remove('btn-add-bag');
+ btn.onclick = function(e) {
+ e.preventDefault();
+ e.stopPropagation();
+ const card = btn.closest('.dept-product-card, .product-card');
+ const link = card ? card.querySelector('a[href*=\product-details.php\]') : null;
+ if (link) {
+ window.location.href = link.href;
+ } else {
+ const slug = btn.getAttribute('data-slug') || '';
+ window.location.href = window.BASE_URL + '/client/products.php';
+ }
+ };
+ });
+});
+
+// Ensure cards are displayed and fallback hidden
+document.addEventListener('DOMContentLoaded', function() {
+    const emptyBox = document.querySelector('.dept-empty-box');
+    if (emptyBox) emptyBox.style.display = 'none';
+    const promo = document.querySelector('.top-promo-bar');
+    if (promo) promo.style.display = 'none';
+    const grid = document.getElementById('departmentCardsGrid');
+    if (grid) grid.style.display = 'grid';
+});
+
+// Completely purge newsletter DOM elements
+document.addEventListener('DOMContentLoaded', function() {
+    const nl = document.querySelector('.newsletter-box');
+    if (nl) nl.remove();
+});
+
+// Strictly refine Shop by Category to Men, Women, and Child with animation
+document.addEventListener('DOMContentLoaded', function() {
+    const grid = document.querySelector('.arch-categories-grid');
+    if (grid) {
+        grid.innerHTML = '<a href="' + window.BASE_URL + '/client/category.php?slug=men" class="arch-cat-card"><div class="arch-cat-img-box"><img src="' + window.BASE_URL + '/assets/images/cat_men.jpg" alt="Men"></div><span class="arch-cat-label">Men</span></a>' +
+                         '<a href="' + window.BASE_URL + '/client/category.php?slug=women" class="arch-cat-card"><div class="arch-cat-img-box"><img src="' + window.BASE_URL + '/assets/images/cat_women.jpg" alt="Women"></div><span class="arch-cat-label">Women</span></a>' +
+                         '<a href="' + window.BASE_URL + '/client/category.php?slug=child" class="arch-cat-card"><div class="arch-cat-img-box"><img src="' + window.BASE_URL + '/assets/images/cat_footwear.jpg" alt="Child"></div><span class="arch-cat-label">Child</span></a>';
+    }
+});
+
+// Completely purge Collection dropdown menu from DOM
+document.addEventListener('DOMContentLoaded', function() {
+    const dropdown = document.querySelector('.nav-dropdown-menu');
+    if (dropdown) dropdown.remove();
+    const arrow = document.querySelector('.nav-arrow');
+    if (arrow) arrow.remove();
+    
+    // Smooth, instant and robust Theme Toggling
+    const toggle = document.getElementById('themeToggleBtn');
+    if (toggle) {
+        toggle.onclick = function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const cur = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = (cur === 'dark') ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('tt_theme', next);
+            
+            const icon = document.getElementById('themeToggleIcon');
+            if (icon) {
+                if (next === 'dark') {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                }
+            }
+        };
+    }
+});
+
+// Handle User Profile Display & Account Dropdown menu
+document.addEventListener('DOMContentLoaded', function() {
+    fetch(window.BASE_URL + '/client/api/auth.php?action=check_status')
+        .then(r => r.json())
+        .then(data => {
+            if (data.is_logged_in && data.user) {
+                const user = data.user;
+                const displayName = user.username || user.name || (user.email ? user.email.split('@')[0] : 'Client');
+                const email = user.email || '';
+                const initial = displayName.charAt(0).toUpperCase();
+
+                const profileBtns = document.querySelectorAll('.user-profile-circle, a[onclick*="openAtelierAuthModal"]');
+                profileBtns.forEach(btn => {
+                    const parent = btn.parentElement;
+                    if (parent && !parent.querySelector('.user-profile-dropdown-wrap')) {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'user-profile-dropdown-wrap';
+                        wrap.style.cssText = 'position: relative; display: inline-block;';
+                        
+                        wrap.innerHTML = `
+                            <button type="button" class="user-profile-circle user-logged-in-pill" style="cursor: pointer;" title="Account: ${displayName}">
+                                <span style="width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem; text-transform: uppercase;">${initial}</span>
+                                <span style="font-size: 0.88rem; font-weight: 700; max-width: 95px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${displayName}</span>
+                                <i class="fas fa-chevron-down" style="font-size: 0.72rem; opacity: 0.85;"></i>
+                            </button>
+                            <div class="user-account-menu" style="display: none;">
+                                <div style="padding: 0.5rem 1.25rem 0.75rem; border-bottom: 1px solid rgba(229, 203, 153, 0.4);">
+                                    <div style="font-size: 0.72rem; color: #A3907C; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Atelier Client</div>
+                                    <div style="font-size: 0.95rem; font-weight: 800; color: var(--text-primary, #1A120B); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${displayName}</div>
+                                    <div style="font-size: 0.78rem; color: var(--text-secondary, #7A6958); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${email}</div>
+                                </div>
+                                <a href="${window.BASE_URL}/client/orders.php" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.25rem; color: var(--text-primary, #1A120B); text-decoration: none; font-size: 0.88rem; font-weight: 600;">
+                                    <i class="fas fa-box-open" style="color: #B68620; width: 16px;"></i> My Orders
+                                </a>
+                                <div style="height: 1px; background: rgba(229, 203, 153, 0.4); margin: 0.35rem 0;"></div>
+                                <a href="${window.BASE_URL}/client/logout.php" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.25rem; color: #DC2626; text-decoration: none; font-size: 0.88rem; font-weight: 700;">
+                                    <i class="fas fa-sign-out-alt" style="width: 16px;"></i> Sign Out
+                                </a>
+                            </div>
+                        `;
+
+                        const pillBtn = wrap.querySelector('.user-logged-in-pill');
+                        const menu = wrap.querySelector('.user-account-menu');
+                        pillBtn.onclick = function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
+                        };
+
+                        document.addEventListener('click', function(ev) {
+                            if (!wrap.contains(ev.target)) menu.style.display = 'none';
+                        });
+
+                        btn.replaceWith(wrap);
+                    }
+                });
+            }
+        })
+        .catch(() => {});
+});
+
+// Open Invoices in a rich professional modal viewer
+window.openLuxuryInvoiceViewer = function(pdfUrl) {
+    let viewer = document.getElementById('luxuryInvoiceModal');
+    if (!viewer) {
+        viewer = document.createElement('div');
+        viewer.id = 'luxuryInvoiceModal';
+        viewer.style.cssText = 'position:fixed;inset:0;background:rgba(18,12,8,0.75);backdrop-filter:blur(8px);z-index:999999;display:flex;align-items:center;justify-content:center;padding:1.5rem;';
+        viewer.innerHTML = `
+            <div style="background:#FAF8F5;border-radius:24px;border:1.5px solid #E8DFD1;width:100%;max-width:920px;height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px rgba(0,0,0,0.4);">
+                <div style="padding:1rem 1.5rem;background:#1A120B;color:#FFF;display:flex;align-items:center;justify-content:space-between;">
+                    <div style="display:flex;align-items:center;gap:0.75rem;">
+                        <span style="color:#C59B27;font-size:1.1rem;font-weight:700;">THREAD & TALE</span>
+                        <span style="font-size:0.85rem;opacity:0.8;">| Official Atelier Tax Invoice</span>
+                    </div>
+                    <button type="button" onclick="document.getElementById('luxuryInvoiceModal').style.display='none'" style="background:none;border:none;color:#FFF;font-size:1.4rem;cursor:pointer;">&times;</button>
+                </div>
+                <iframe id="luxuryInvoiceFrame" src="" style="width:100%;flex:1;border:none;background:#FFF;"></iframe>
+            </div>
+        `;
+        document.body.appendChild(viewer);
+    }
+    document.getElementById('luxuryInvoiceFrame').src = pdfUrl;
+    viewer.style.display = 'flex';
+};
+

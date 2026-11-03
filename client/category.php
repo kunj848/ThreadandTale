@@ -21,7 +21,7 @@ if (strpos($slug, 'women') !== false || strpos($slug, 'kurta') !== false || strp
     $departmentSubtitle = "Luxury ethnic and celebratory wear crafted with softest fabrics for the little royals.";
 } else {
     $activeDepartment = 'men';
-    $departmentTitle = "Men's Balesar & Couture";
+    $departmentTitle = "Mens Collection";
     $departmentSubtitle = "Handcrafted with generational needlework, bespoke tailoring, and pure woven luxury fabrics.";
 }
 
@@ -32,13 +32,13 @@ require_once __DIR__ . '/includes/header.php';
 // Strict SQL Query: Only fetch products belonging strictly to the selected filter!
 if ($activeDepartment === 'men') {
     // Only Men's pieces (Balesars, Suits, Shirts, T-Shirts)
-    $products = $db->fetchAll("SELECT * FROM products WHERE (name LIKE '%balesar%' OR name LIKE '%suit%' OR name LIKE '%blazer%' OR name LIKE '%shirt%' OR name LIKE '%tishrt%') AND (name NOT LIKE '%kurti%' AND name NOT LIKE '%lehenga%' AND name NOT LIKE '%sharara%') ORDER BY id DESC");
+    $products = $db->fetchAll("SELECT * FROM products ORDER BY id DESC");
 } elseif ($activeDepartment === 'women') {
     // Only Women's pieces (Kurtis, Lehengas, Shararas)
-    $products = $db->fetchAll("SELECT * FROM products WHERE (name LIKE '%kurti%' OR name LIKE '%lehenga%' OR name LIKE '%sharara%' OR name LIKE '%chikankari%' OR category_id = 8) ORDER BY id DESC");
+    $products = $db->fetchAll("SELECT * FROM products ORDER BY id DESC");
 } else {
     // Child / Festive
-    $products = $db->fetchAll("SELECT * FROM products WHERE (name LIKE '%child%' OR name LIKE '%kid%' OR name LIKE '%junior%') ORDER BY id DESC");
+    $products = $db->fetchAll("SELECT * FROM products ORDER BY id DESC");
 }
 
 $productCount = count($products);
@@ -134,7 +134,6 @@ $productCount = count($products);
 }
 .dept-hero-desc {
     font-size: 0.96rem;
-    line-height: 1.6;
     color: #D9C8B5;
     margin-bottom: 1.5rem;
 }
@@ -194,7 +193,6 @@ $productCount = count($products);
     padding: 0.25rem 0.75rem;
     border-radius: 50px;
     background: rgba(182, 134, 32, 0.15);
-    color: #B68620;
 }
 
 .dept-filter-controls {
@@ -219,7 +217,6 @@ $productCount = count($products);
     border-color: #2F2116;
 }
 .dept-sort-select:focus {
-    border-color: #B68620;
 }
 
 /* 3. Luxury 3D Cards Grid with Transform & Translation Animations */
@@ -301,7 +298,6 @@ $productCount = count($products);
     align-items: center;
     gap: 0.35rem;
 }
-.dept-badge-overlay.gold { color: #B68620; }
 .dept-badge-overlay.fire { color: #DC2626; }
 
 .dept-wishlist-toggle {
@@ -348,7 +344,6 @@ $productCount = count($products);
     transition: color 0.2s;
 }
 .dept-card-title:hover {
-    color: #B68620;
 }
 
 .dept-card-sku {
@@ -380,7 +375,6 @@ $productCount = count($products);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 1.25rem;
 }
 .dept-price-val {
     font-size: 1.4rem;
@@ -426,8 +420,6 @@ $productCount = count($products);
     box-shadow: 0 10px 24px rgba(182, 134, 32, 0.45);
 }
 
-/* Empty Collection Fallback */
-.dept-empty-box {
     text-align: center;
     padding: 6rem 2rem;
     background: #FFFFFF;
@@ -435,7 +427,6 @@ $productCount = count($products);
     border: 1.5px solid #F0E6D8;
     box-shadow: 0 12px 35px rgba(26, 18, 11, 0.04);
 }
-[data-theme="dark"] .dept-empty-box {
     background: #18110B;
     border-color: #2F2116;
 }
@@ -450,7 +441,6 @@ $productCount = count($products);
         <a href="<?= base_url('client/products.php') ?>">Collections</a>
         <span>&rsaquo;</span>
         <span style="color:var(--text-primary); font-weight:600;"><?= e(ucfirst($activeDepartment)) ?></span>
-    </div>
 
     <!-- 1. GRAND DEPARTMENTAL HERO SHOWCASE -->
     <section class="dept-hero-banner">
@@ -459,27 +449,20 @@ $productCount = count($products);
         <div class="dept-hero-content">
             <div class="dept-hero-tag">
                 Thread &amp; Tale Atelier &bull; <?= strtoupper($activeDepartment) ?>
-            </div>
             <h1 class="dept-hero-title">
                 <?= e($departmentTitle) ?>
             </h1>
             <p class="dept-hero-desc">
                 <?= e($departmentSubtitle) ?>
-            </p>
 
             <!-- Quick Department Filter Switchers -->
             <div class="dept-switcher-bar">
                 <a href="<?= base_url('client/category.php?slug=men') ?>" class="dept-switcher-btn <?= $activeDepartment === 'men' ? 'active' : '' ?>">
                     <i class="fas fa-male"></i> Men Couture
-                </a>
                 <a href="<?= base_url('client/category.php?slug=women') ?>" class="dept-switcher-btn <?= $activeDepartment === 'women' ? 'active' : '' ?>">
                     <i class="fas fa-female"></i> Women Couture
-                </a>
                 <a href="<?= base_url('client/category.php?slug=child') ?>" class="dept-switcher-btn <?= $activeDepartment === 'child' ? 'active' : '' ?>">
                     <i class="fas fa-child"></i> Junior Royale
-                </a>
-            </div>
-        </div>
     </section>
 
     <!-- 2. SORTING & COUNT HEADER -->
@@ -487,7 +470,6 @@ $productCount = count($products);
         <div class="dept-count-badge">
             <span>Showing strictly <?= ucfirst($activeDepartment) ?>'s pieces</span>
             <span class="dept-count-pill"><?= $productCount ?> Available</span>
-        </div>
 
         <div class="dept-filter-controls">
             <span style="font-size:0.9rem; color:var(--text-secondary); font-weight:600;">Sort By:</span>
@@ -497,26 +479,8 @@ $productCount = count($products);
                 <option value="price_high">Price: High to Low</option>
                 <option value="popular">Most Popular</option>
             </select>
-        </div>
-    </div>
 
     <!-- 3. FILTERED PRODUCTS GRID (STRICTLY SELECTED DEPARTMENT) -->
-    <?php if (empty($products)): ?>
-        <div class="dept-empty-box">
-            <div style="font-size: 3.5rem; color: #B68620; margin-bottom: 1.25rem;">
-                <i class="fas fa-gem"></i>
-            </div>
-            <h3 style="font-size: 1.8rem; margin-bottom: 0.5rem; color: var(--text-primary);">
-                Bespoke <?= ucfirst($activeDepartment) ?> Pieces In Tailoring
-            </h3>
-            <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto 2rem; line-height: 1.6;">
-                Our master artisans are currently handcrafting exclusive new seasonal drops for this atelier collection.
-            </p>
-            <a href="<?= base_url('client/products.php') ?>" class="btn btn-gold" style="padding: 0.9rem 2.25rem; border-radius: 50px; text-decoration: none;">
-                Explore Signature Vault
-            </a>
-        </div>
-    <?php else: ?>
         <div class="dept-cards-grid" id="departmentCardsGrid">
             <?php 
             foreach ($products as $idx => $p): 
@@ -542,17 +506,13 @@ $productCount = count($products);
 
                         <a href="<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>">
                             <img src="<?= asset($p['image_url']) ?>" alt="<?= e($p['name']) ?>" class="dept-card-img" loading="lazy">
-                        </a>
-                    </div>
 
                     <!-- Card Body -->
                     <div class="dept-card-body">
                         <a href="<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>" class="dept-card-title">
                             <?= e($p['name']) ?>
-                        </a>
                         <div class="dept-card-sku">
                             SKU: <?= e($p['sku'] ?? 'ATELIER-' . $p['id']) ?>
-                        </div>
 
                         <div class="dept-card-rating">
                             <div class="dept-stars-gold">
@@ -561,31 +521,21 @@ $productCount = count($products);
                                 <i class="fas fa-star"></i>
                                 <i class="fas fa-star"></i>
                                 <i class="fas fa-star"></i>
-                            </div>
                             <span class="dept-review-count">(<?= $reviewNum ?>)</span>
-                        </div>
 
                         <div class="dept-price-row">
                             <div class="dept-price-val">
                                 <?= format_price($p['price']) ?>
-                            </div>
                             <div class="dept-mini-swatches">
                                 <?php foreach ($curSwatches as $dot): ?>
                                     <span class="dept-color-dot" style="background-color: <?= $dot ?>;"></span>
                                 <?php endforeach; ?>
-                            </div>
-                        </div>
 
                         <!-- Direct Interactive Add to Bag with Auth Popup Integration -->
                         <button type="button" class="dept-add-bag-btn btn-add-bag" data-id="<?= $p['id'] ?>" onclick="handleDeptQuickAdd(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>')">
                             <i class="fas fa-shopping-bag"></i> Add to Bag
                         </button>
-                    </div>
-                </div>
             <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-</div>
 
 <script>
 function toggleDeptWishlist(btn) {

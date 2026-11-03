@@ -49,3 +49,4 @@ def login_user(data: UserLogin, db: Session = Depends(get_db)):
             }
         }
     )
+

@@ -274,8 +274,11 @@ if (empty($categories)) {
                                                     <?= !empty($cat['is_active']) ? 'Active' : 'Inactive' ?>
                                                 </span>
                                             </td>
-                                            <td style="text-align: right;">
-                                                <a href="<?= base_url('admin/categories.php?action=delete&id=' . urlencode($cat['id'])) ?>" onclick="return confirm('Are you sure you want to delete \'<?= e(addslashes($cat['name'])) ?>\'?');" class="cat-icon-btn" style="width: 30px; height: 30px; font-size: 11px; color: #dc2626;">
+                                            <td style="text-align: right; white-space: nowrap;">
+                                                <button type="button" class="cat-icon-btn" style="width: 30px; height: 30px; font-size: 11px; color: #b5832e; margin-right: 4px;" title="Edit Category" onclick="openEditCategoryModal(<?= htmlspecialchars(json_encode($cat), ENT_QUOTES, 'UTF-8') ?>)">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <a href="<?= base_url('admin/categories.php?action=delete&id=' . urlencode($cat['id'])) ?>" onclick="return confirm('Are you sure you want to delete \'<?= e(addslashes($cat['name'])) ?>\'?');" class="cat-icon-btn" style="width: 30px; height: 30px; font-size: 11px; color: #dc2626;" title="Delete Category">
                                                     <i class="fas fa-trash-alt"></i>
                                                 </a>
                                             </td>
@@ -444,7 +447,167 @@ if (empty($categories)) {
         var checkboxes = document.querySelectorAll('.cat-checkbox');
         checkboxes.forEach(function(c) { c.checked = source.checked; });
     }
+
+    // Modal Edit Category Handlers
+    function openEditCategoryModal(cat) {
+        document.getElementById('editCatId').value = cat.id || '';
+        document.getElementById('editCatName').value = cat.name || '';
+        document.getElementById('editCatSlug').value = cat.slug || '';
+        document.getElementById('editCatDesc').value = cat.description || '';
+        document.getElementById('editCatActive').checked = (parseInt(cat.is_active) === 1);
+        
+        // Show current image preview in edit modal
+        var previewImg = document.getElementById('editCatImgPreview');
+        if (previewImg) {
+            previewImg.src = cat.image_url ? (window.BASE_URL + '/' + cat.image_url.replace(/^\/+/, '')) : (window.BASE_URL + '/assets/images/women_col.jpg');
+        }
+        var fileLabel = document.getElementById('editCatFileChosenName');
+        if (fileLabel) fileLabel.textContent = 'No file chosen';
+
+        document.getElementById('editCatModal').style.display = 'flex';
+    }
+
+    function closeEditCategoryModal() {
+        document.getElementById('editCatModal').style.display = 'none';
+    }
+
+    function previewEditCatFile(input) {
+        var fileLabel = document.getElementById('editCatFileChosenName');
+        var previewImg = document.getElementById('editCatImgPreview');
+        if (input.files && input.files[0]) {
+            if (fileLabel) fileLabel.textContent = input.files[0].name;
+            if (previewImg) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+    }
+
+    function handleEditCategorySubmit(e) {
+        e.preventDefault();
+        var form = document.getElementById('editCategoryForm');
+        var submitBtn = document.getElementById('saveEditCatBtn');
+        var originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating in Database...';
+        submitBtn.disabled = true;
+
+        var formData = new FormData(form);
+
+        fetch('<?= base_url("api/v1/categories/update.php") ?>', {
+            method: 'POST',
+            body: formData
+        })
+        .then(function(r) { 
+            return r.text().then(function(text) {
+                try {
+                    return JSON.parse(text.trim());
+                } catch(e) {
+                    console.error('Server response:', text);
+                    // If JSON parse failed, check if success message is present inside text
+                    if (text.indexOf('"success":true') !== -1) {
+                        return { success: true, message: 'Category updated successfully!' };
+                    }
+                    throw new Error(text.substring(0, 120));
+                }
+            });
+        })
+        .then(function(data) {
+            if (data.success) {
+                submitBtn.innerHTML = '<i class="fas fa-check"></i> Updated!';
+                setTimeout(function() {
+                    window.location.reload();
+                }, 700);
+            } else {
+                alert('Update failed: ' + (data.message || 'Error'));
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        })
+        .catch(function(err) {
+            alert('Error updating category: ' + (err.message || 'Network error'));
+            submitBtn.innerHTML = originalText;
+            submitBtn.disabled = false;
+        });
+    }
 </script>
+
+<!-- Luxury Edit Category Modal -->
+<div id="editCatModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(18, 12, 8, 0.7); backdrop-filter: blur(8px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #FFFFFF; border-radius: 24px; border: 1.5px solid #E8DFD1; width: 100%; max-width: 520px; padding: 30px; box-shadow: 0 25px 60px rgba(0,0,0,0.3); position: relative;">
+        <button type="button" onclick="closeEditCategoryModal()" style="position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 18px; color: #796856; cursor: pointer;">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+            <div class="cat-header-icon-box" style="margin: 0;"><i class="fas fa-edit"></i></div>
+            <div>
+                <h3 style="font-family: 'Playfair Display', serif; font-size: 20px; margin: 0; color: #1A120B;">Edit Category</h3>
+                <p style="margin: 2px 0 0; font-size: 12.5px; color: #796856;">Modify category details, slug and visibility</p>
+            </div>
+        </div>
+
+        <form id="editCategoryForm" onsubmit="handleEditCategorySubmit(event)">
+            <input type="hidden" name="id" id="editCatId">
+
+            <div class="cat-form-group">
+                <label class="cat-form-label">Category Name <span class="req">*</span></label>
+                <div class="cat-input-wrap">
+                    <i class="fas fa-tag field-icon"></i>
+                    <input type="text" name="name" id="editCatName" required class="padd-input" style="width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px; border: 1px solid #D6C2AA;">
+                </div>
+            </div>
+
+            <div class="cat-form-group">
+                <label class="cat-form-label">URL Slug <span class="req">*</span></label>
+                <div class="cat-input-wrap">
+                    <i class="fas fa-link field-icon"></i>
+                    <input type="text" name="slug" id="editCatSlug" required class="padd-input" style="width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px; border: 1px solid #D6C2AA;">
+                </div>
+            </div>
+
+            <div class="cat-form-group">
+                <label class="cat-form-label">Description</label>
+                <div class="cat-input-wrap">
+                    <i class="fas fa-file-alt field-icon"></i>
+                    <textarea name="description" id="editCatDesc" style="width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px; border: 1px solid #D6C2AA; font-family: inherit; font-size: 13px;" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="cat-form-group">
+                <label class="cat-form-label">Category Image</label>
+                <div style="display: flex; align-items: center; gap: 14px; background: #FAF7F2; padding: 12px; border-radius: 14px; border: 1.5px dashed #D6C2AA;">
+                    <img id="editCatImgPreview" src="<?= asset('assets/images/women_col.jpg') ?>" alt="Preview" style="width: 58px; height: 58px; border-radius: 10px; object-fit: cover; border: 1.5px solid #E8DFD1; box-shadow: 0 4px 10px rgba(0,0,0,0.06);">
+                    <div style="flex: 1;">
+                        <input type="file" name="category_image" id="editCatImageFile" accept="image/*" style="display: none;" onchange="previewEditCatFile(this)">
+                        <button type="button" onclick="document.getElementById('editCatImageFile').click()" style="padding: 6px 14px; border-radius: 8px; border: 1px solid #C59B27; background: #FFFFFF; color: #B68620; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                            <i class="fas fa-upload"></i> Choose New Image
+                        </button>
+                        <div id="editCatFileChosenName" style="font-size: 11.5px; color: #8C7866; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px;">No file chosen</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cat-toggle-row" style="margin-bottom: 22px;">
+                <div class="cat-toggle-left">
+                    <i class="far fa-eye"></i>
+                    <span>Active Status</span>
+                </div>
+                <label class="switch-toggle">
+                    <input type="checkbox" name="is_active" id="editCatActive" value="1">
+                    <span class="switch-slider"></span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button type="button" onclick="closeEditCategoryModal()" style="padding: 10px 20px; border-radius: 12px; border: 1px solid #D6C2AA; background: transparent; color: #4a3b2c; font-weight: 600; cursor: pointer;">Cancel</button>
+                <button type="submit" id="saveEditCatBtn" style="padding: 10px 24px; border-radius: 12px; border: none; background: linear-gradient(135deg, #B68620 0%, #C59B27 100%); color: #FFFFFF; font-weight: 700; cursor: pointer;">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 </body>
 </html>

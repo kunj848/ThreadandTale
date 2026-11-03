@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ];
 
         // Check SKU uniqueness if changed
-        if ($sku !== $product['sku'] && SkuService::skuExists($sku, $id)) {
+        if ($sku !== $product['sku'] && SkuService::skuExists($sku, $product['id'] ?? $id)) {
             $error = "SKU \"{$sku}\" is already used by another product.";
         }
 
@@ -952,6 +952,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script>
 // ── Multiple Image Dropzone & Preview Handler ──
 function handleMultiImageSelect(input) {
+    if (input.files && input.files.length > 0) {
+        var firstFile = input.files[0];
+        if (firstFile && firstFile.name) {
+            var rawName = firstFile.name.replace(/\.[^/.]+$/, "");
+            var cleanName = rawName.replace(/[-_.]+/g, " ").trim();
+            cleanName = cleanName.replace(/\b\w/g, function(l){ return l.toUpperCase(); });
+            
+            var nameInput = document.querySelector('input[name="name"]');
+            if (nameInput) {
+                nameInput.value = cleanName;
+                nameInput.style.transition = 'all 0.3s ease';
+                nameInput.style.borderColor = '#10B981';
+                nameInput.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.25)';
+                setTimeout(function() {
+                    nameInput.style.borderColor = '';
+                    nameInput.style.boxShadow = '';
+                }, 1500);
+            }
+        }
+    }
     var grid = document.getElementById('galleryPreviewGrid');
     if (input.files && input.files.length > 0) {
         var baseIdx = grid.querySelectorAll('.padd-gallery-thumb-box').length;

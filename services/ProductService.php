@@ -30,6 +30,10 @@ class ProductService {
             $conditions[] = "p.status = :status";
             $params['status'] = $filters['status'];
         }
+        // AUTOMATIC OUT OF STOCK FILTER FOR CLIENT-SIDE
+        if (!empty($filters['in_stock_only'])) {
+            $conditions[] = "p.stock_quantity > 0 AND p.stock_status != 'out_of_stock'";
+        }
         if (!empty($filters['category_id'])) {
             $conditions[] = "p.category_id = :category_id";
             $params['category_id'] = (int)$filters['category_id'];
@@ -72,6 +76,11 @@ class ProductService {
 
         if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
             $queryFilter['status'] = $filters['status'];
+        }
+        // AUTOMATIC OUT OF STOCK TRIGGER & FILTER FOR CLIENT-SIDE
+        if (!empty($filters['in_stock_only'])) {
+            $queryFilter['stock_quantity'] = ['$gt' => 0];
+            $queryFilter['stock_status'] = ['$ne' => 'out_of_stock'];
         }
         if (!empty($filters['category_id'])) {
             $queryFilter['category_id'] = (int)$filters['category_id'];
@@ -338,6 +347,27 @@ class ProductService {
                     'last_restocked_at' => date('Y-m-d H:i:s'),
                     'updated_at'        => date('Y-m-d H:i:s')
                 ]);
+
+                // Auto Trigger: If product reaches 0 stock, broadcast real-time OUT_OF_STOCK event
+                if ($newStock <= 0) {
+                    try {
+                        $wsPayload = [
+                            'type' => 'PRODUCT_OUT_OF_STOCK',
+                            'product_id' => $product['_id']['$oid'] ?? (string)$productId,
+                            'sku' => $product['sku'] ?? '',
+                            'name' => $product['name'] ?? '',
+                            'timestamp' => date('Y-m-d H:i:s')
+                        ];
+                        $ch = curl_init('http://localhost:5000/api/admin/broadcast-order');
+                        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                        curl_setopt($ch, CURLOPT_POST, true);
+                        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($wsPayload));
+                        curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+                        curl_setopt($ch, CURLOPT_TIMEOUT_MS, 600);
+                        @curl_exec($ch);
+                        @curl_close($ch);
+                    } catch (\Throwable $e) {}
+                }
 
                 // Insert into dedicated MongoDB Atlas inventory_logs collection
                 self::logStockMovement([
