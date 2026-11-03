@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: thread-and-tale
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    envVars:
+      - key: PORT
+        value: 80
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: DB_CONNECTION
+        value: sqlite
+      - key: DB_NAME
+        value: /var/www/html/database.sqlite
+      - key: SESSION_LIFETIME
+        value: 1800
