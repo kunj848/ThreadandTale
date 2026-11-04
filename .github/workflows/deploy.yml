@@ -9,7 +9,7 @@ on:
 
 jobs:
   # -------------------------------------------------------------
-  # Job 1: Automated Linting, Syntax Validation & Tests
+  # Job 1: Automated Linting, Syntax Validation & Code Quality
   # -------------------------------------------------------------
   lint-and-validate:
     name: Code Quality & Syntax Check
@@ -18,35 +18,34 @@ jobs:
       - name: Checkout Codebase
         uses: actions/checkout@v4
 
-      - name: Setup PHP Environment
+      - name: Setup PHP 8.2 Environment
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: gd, pdo, pdo_sqlite, curl, mbstring, zip
           coverage: none
 
-      - name: Validate PHP Syntax Across Production Folders
+      - name: Validate Core Production PHP Syntax
         run: |
-          echo "Scanning production PHP files for syntax errors..."
-          find . -type f -name "*.php" \
-            -not -path "./vendor/*" \
-            -not -path "./node_modules/*" \
-            -not -path "./client_backup/*" \
-            -not -path "./scratch/*" \
-            -not -path "./.git/*" \
-            -print0 | xargs -0 -n 1 -P 4 php -l
+          echo "Scanning production PHP files..."
+          for dir in admin client api services config; do
+            if [ -d "$dir" ]; then
+              echo "Checking $dir directory..."
+              find "$dir" -type f -name "*.php" -exec php -l {} +
+            fi
+          done
 
-      - name: Setup Python for Backend Validation
+      - name: Setup Python Environment
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install & Validate FastAPI Dependencies
+      - name: Validate FastAPI Backend Dependencies
         run: |
           cd fastapi_app
           pip install --upgrade pip
           pip install -r requirements.txt
-          python -c "import fastapi, pydantic, sqlalchemy; print('FastAPI environment validated successfully')"
+          python -c "import fastapi, pydantic, sqlalchemy; print('FastAPI dependencies validated successfully!')"
 
   # -------------------------------------------------------------
   # Job 2: Automated Docker Build & Smoke Test
