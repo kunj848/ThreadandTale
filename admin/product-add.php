@@ -1511,33 +1511,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     });
 
     function handleMultiImageSelect(input) {
-    if (input.files && input.files.length > 0) {
-        var firstFile = input.files[0];
-        if (firstFile && firstFile.name) {
-            // Strip file extension
-            var rawName = firstFile.name.replace(/\.[^/.]+$/, "");
-            // Clean up separators and special symbols
-            var cleanName = rawName.replace(/[-_.]+/g, " ").trim();
-            // Title case formatting
-            cleanName = cleanName.replace(/\b\w/g, function(l){ return l.toUpperCase(); });
-            
-            var nameInput = document.querySelector('input[name="name"]');
-            if (nameInput) {
-                nameInput.value = cleanName;
-                nameInput.style.transition = 'all 0.3s ease';
-                nameInput.style.borderColor = '#10B981';
-                nameInput.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.25)';
-                setTimeout(function() {
-                    nameInput.style.borderColor = '';
-                    nameInput.style.boxShadow = '';
-                }, 1500);
-            }
-        }
-    }
         var grid = document.getElementById('galleryPreviewGrid');
+        if (!grid || !input || !input.files) return;
+
         if (input.files && input.files.length > 0) {
             grid.innerHTML = '';
-            var firstFile = input.files[0];
 
             for (var i = 0; i < input.files.length; i++) {
                 (function(file, idx) {
@@ -1556,93 +1534,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     reader.readAsDataURL(file);
                 })(input.files[i], i);
             }
-            document.getElementById('primaryImageIndex').value = '0';
+            var pIdx = document.getElementById('primaryImageIndex');
+            if (pIdx) pIdx.value = '0';
         }
-    }
-
-    // AI Vision Product Name & Metadata Detection (Disabled from auto-triggering on image upload)
-    function runAiProductVisionDetection(filename, base64Data) {
-        // Disabled: User enters product name manually without auto-override
-        return;
-    }
-        var nameInput = document.getElementById('pName');
-        if (!nameInput) return;
-
-        // Visual indicator that AI is reading the image
-        var originalPlaceholder = nameInput.placeholder;
-        nameInput.placeholder = '✨ AI analyzing image & generating product name...';
-        nameInput.style.borderColor = '#B68620';
-        nameInput.style.background = '#FAF7EE';
-        nameInput.style.boxShadow = '0 0 12px rgba(182, 134, 32, 0.35)';
-
-        // Pass clean filename and sample image base64
-        var payload = {
-            filename: filename || '',
-            image_base64: base64Data ? base64Data.slice(0, 4000) : ''
-        };
-
-        fetch('<?= base_url("api/v1/ai/detect_product_name.php") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        })
-        .then(function(res) { 
-            return res.text().then(function(text) {
-                try {
-                    return JSON.parse(text.trim());
-                } catch(e) {
-                    console.error('AI API response was not JSON:', text);
-                    return { success: false };
-                }
-            });
-        })
-        .then(function(data) {
-            if (data && data.success && data.product_name) {
-                // Instantly auto-type or populate the detected product name
-                nameInput.value = data.product_name;
-                nameInput.style.borderColor = '#10B981';
-                nameInput.style.background = '#F0FDF4';
-                nameInput.style.boxShadow = '0 0 14px rgba(16, 185, 129, 0.4)';
-
-                // Trigger change event so any listeners update
-                nameInput.dispatchEvent(new Event('input', { bubbles: true }));
-
-                setTimeout(function() {
-                    nameInput.style.borderColor = '';
-                    nameInput.style.background = '';
-                    nameInput.style.boxShadow = '';
-                }, 2000);
-
-                // Auto-match category dropdown if available
-                var catSelect = document.getElementById('pCategory');
-                if (catSelect && data.category) {
-                    for (var c = 0; c < catSelect.options.length; c++) {
-                        var optText = catSelect.options[c].text.toUpperCase();
-                        if (optText.includes(data.category.toUpperCase()) || data.category.toUpperCase().includes(optText)) {
-                            catSelect.selectedIndex = c;
-                            if (typeof handleCategorySelect === 'function') {
-                                handleCategorySelect(catSelect);
-                            }
-                            break;
-                        }
-                    }
-                }
-
-                // Auto-fill Highlights summary
-                var summaryInput = document.getElementById('pSummary');
-                var counter = document.getElementById('summaryCounter');
-                if (summaryInput && data.summary && (!summaryInput.value || summaryInput.value.length < 5)) {
-                    summaryInput.value = data.summary;
-                    if (counter) counter.textContent = data.summary.length + '/150';
-                }
-            }
-        })
-        .catch(function(err) {
-            console.error('AI Product Name recognition error:', err);
-        })
-        .finally(function() {
-            nameInput.placeholder = originalPlaceholder;
-        });
     }
 
     function setPrimaryImage(idx) {
