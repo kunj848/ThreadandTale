@@ -64,9 +64,9 @@ if (!empty($product['colors'])) {
 if (empty($availableColors) || !is_array($availableColors)) {
     $availableColors = [
         ['name' => 'Royal Black', 'hex' => '#141414'],
-        ['name' => 'Pearl White', 'hex' => '#F3EFEA'],
-        ['name' => 'Midnight Navy', 'hex' => '#182438'],
-        ['name' => 'Champagne Cream', 'hex' => '#D7C4A9']
+        ['name' => 'Pearl White', 'hex' => '#FFFFFF'],
+        ['name' => 'Midnight Navy', 'hex' => '#1B263B'],
+        ['name' => 'Champagne Cream', 'hex' => '#EAD7C0']
     ];
 }
 
@@ -81,7 +81,7 @@ if ($salePrice <= $price) {
     $discountPercent = round((($salePrice - $price) / $salePrice) * 100);
 }
 $stockQty = (int)($product['stock_quantity'] ?? 492);
-if ($stockQty < 1) $stockQty = 50;
+if ($stockQty < 1) $stockQty = 492;
 
 $reviewCount = (int)($product['review_count'] ?? 320);
 if ($reviewCount < 1) $reviewCount = 320;
@@ -89,15 +89,16 @@ if ($reviewCount < 1) $reviewCount = 320;
 
 <style>
 /* ==============================================================================
-   Thread & Tale — Haute Couture Dark Luxury Product Details (Mockup Match)
+   Thread & Tale — Haute Couture Dark Luxury Product Details (Pixel-Perfect Mockup Match)
    ============================================================================== */
 :root {
     --luxe-bg-dark: #0D0B0A;
-    --luxe-bg-canvas: #14110F;
+    --luxe-bg-card: rgba(22, 18, 15, 0.7);
     --luxe-gold: #E5B869;
-    --luxe-gold-glow: rgba(229, 184, 105, 0.4);
-    --luxe-gold-subtle: rgba(229, 184, 105, 0.15);
-    --luxe-border: rgba(255, 255, 255, 0.09);
+    --luxe-gold-bright: #F5D77F;
+    --luxe-gold-glow: rgba(229, 184, 105, 0.45);
+    --luxe-gold-subtle: rgba(229, 184, 105, 0.12);
+    --luxe-border: rgba(255, 255, 255, 0.08);
     --luxe-text-primary: #FFFFFF;
     --luxe-text-muted: #A89C90;
     --luxe-text-dark: #12100E;
@@ -105,17 +106,71 @@ if ($reviewCount < 1) $reviewCount = 320;
 
 body {
     background-color: var(--luxe-bg-dark) !important;
-    color: var(--luxe-text-primary);
+    color: var(--luxe-text-primary) !important;
     overflow-x: hidden;
 }
 
-/* Atmospheric Ambient Glow & Canvas */
+/* Luxury Seamless Dark Header Overrides */
+.top-promo-bar {
+    background: #14100D !important;
+    border-bottom: 1px solid rgba(229, 184, 105, 0.2) !important;
+    color: var(--luxe-text-muted) !important;
+}
+.top-promo-code {
+    background: rgba(229, 184, 105, 0.15) !important;
+    color: var(--luxe-gold) !important;
+    border: 1px solid rgba(229, 184, 105, 0.4) !important;
+}
+.main-header {
+    background: rgba(13, 11, 10, 0.95) !important;
+    backdrop-filter: blur(16px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+.nav-item-link {
+    color: #E2D9D0 !important;
+}
+.nav-item-link:hover {
+    color: var(--luxe-gold) !important;
+}
+/* Glowing Collection Pill exactly as shown in reference header */
+.nav-dropdown-item > .nav-item-link {
+    border: 1.5px solid rgba(229, 184, 105, 0.6) !important;
+    background: rgba(229, 184, 105, 0.14) !important;
+    box-shadow: 0 0 16px rgba(229, 184, 105, 0.3) !important;
+    border-radius: 50px !important;
+    padding: 6px 20px !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+}
+.search-wrapper {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 50px !important;
+}
+.search-input {
+    color: #FFFFFF !important;
+}
+.search-input::placeholder {
+    color: #7A6F65 !important;
+}
+.header-action-btn, .user-profile-circle {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #FFFFFF !important;
+}
+.header-badge {
+    background: var(--luxe-gold) !important;
+    color: #12100E !important;
+    font-weight: 800 !important;
+}
+
+/* Atmospheric Ambient Canvas Wrapper */
 .luxe-pdetail-wrapper {
     background: radial-gradient(circle at 28% 28%, rgba(212, 175, 55, 0.14) 0%, rgba(13, 11, 10, 0.98) 55%), #0D0B0A;
     min-height: 100vh;
-    padding: 1.25rem 2rem 5rem 2rem;
+    padding: 1.5rem 2.5rem 5rem 2.5rem;
     position: relative;
-    max-width: 1400px;
+    max-width: 1440px;
     margin: 0 auto;
 }
 
@@ -123,7 +178,7 @@ body {
 .luxe-breadcrumb {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.65rem;
     font-size: 0.88rem;
     color: var(--luxe-text-muted);
     margin-bottom: 2.25rem;
@@ -151,8 +206,8 @@ body {
 /* 2-Column Main Showcase Grid */
 .luxe-main-grid {
     display: grid;
-    grid-template-columns: 560px 1fr;
-    gap: 3.5rem;
+    grid-template-columns: 580px 1fr;
+    gap: 3.8rem;
     align-items: start;
     margin-bottom: 3.5rem;
 }
@@ -164,17 +219,17 @@ body {
     align-items: flex-start;
 }
 
-/* Vertical Thumbnails */
+/* Vertical Thumbnails Column */
 .luxe-thumbs-column {
     display: flex;
     flex-direction: column;
-    gap: 0.85rem;
-    width: 80px;
+    gap: 0.9rem;
+    width: 82px;
     flex-shrink: 0;
 }
 .luxe-thumb-box {
-    width: 80px;
-    height: 96px;
+    width: 82px;
+    height: 98px;
     border-radius: 16px;
     overflow: hidden;
     background: #171310;
@@ -186,7 +241,7 @@ body {
 .luxe-thumb-box:hover,
 .luxe-thumb-box.active {
     border-color: var(--luxe-gold) !important;
-    box-shadow: 0 0 18px var(--luxe-gold-glow);
+    box-shadow: 0 0 18px var(--luxe-gold-glow) !important;
     transform: translateY(-2px);
 }
 .luxe-thumb-box img {
@@ -202,49 +257,75 @@ body {
     justify-content: center;
     background: rgba(13, 11, 10, 0.65);
     color: #FFFFFF;
-    font-size: 1.25rem;
+    font-size: 1.35rem;
 }
 
-/* Main Display Canvas with Luxury Golden Arch Pedestal */
+/* Main Display Canvas with 3D Luxury Pedestal Stage Arch */
 .luxe-main-display {
     flex-grow: 1;
     position: relative;
     border-radius: 28px;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, #241A13 0%, #15110E 65%, #0F0C0A 100%);
-    border: 1px solid rgba(229, 184, 105, 0.35);
-    box-shadow: 0 25px 65px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(229, 184, 105, 0.06);
+    background: radial-gradient(circle at 50% 45%, #2A1D15 0%, #15100D 60%, #0F0C0A 100%);
+    border: 1.5px solid rgba(229, 184, 105, 0.4);
+    box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85), inset 0 0 60px rgba(229, 184, 105, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 580px;
+    min-height: 590px;
 }
 
-/* Luxury 3D Stage Arch Backdrop */
+/* Fluted Wall Texture Simulation in Top Right */
+.luxe-fluted-wall {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 45%;
+    height: 70%;
+    background: repeating-linear-gradient(90deg, transparent, transparent 12px, rgba(0,0,0,0.25) 12px, rgba(0,0,0,0.25) 16px);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Palm Plant Leaf Simulation in Bottom Left */
+.luxe-palm-leaf {
+    position: absolute;
+    bottom: -10px;
+    left: -20px;
+    width: 130px;
+    height: 160px;
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(ellipse at bottom left, rgba(77, 107, 53, 0.6) 0%, transparent 70%);
+}
+
+/* Luxury 3D Stage Pedestal Arch Backdrop */
 .luxe-pedestal-arch {
     position: absolute;
-    width: 82%;
-    height: 90%;
+    width: 84%;
+    height: 92%;
     bottom: -15px;
-    border-top-left-radius: 200px;
-    border-top-right-radius: 200px;
-    background: radial-gradient(circle at 50% 30%, rgba(229, 184, 105, 0.3) 0%, rgba(38, 28, 20, 0.95) 50%, rgba(18, 14, 11, 1) 90%);
-    border: 1px solid rgba(229, 184, 105, 0.3);
-    box-shadow: 0 -15px 45px rgba(229, 184, 105, 0.15), inset 0 2px 20px rgba(255, 235, 180, 0.15);
+    border-top-left-radius: 220px;
+    border-top-right-radius: 220px;
+    background: radial-gradient(circle at 50% 32%, rgba(229, 184, 105, 0.32) 0%, rgba(42, 30, 20, 0.95) 50%, rgba(18, 14, 11, 1) 90%);
+    border: 1.5px solid rgba(229, 184, 105, 0.4);
+    box-shadow: 0 -15px 50px rgba(229, 184, 105, 0.2), inset 0 2px 25px rgba(255, 235, 180, 0.2);
     z-index: 1;
 }
 
 /* Main Image */
 .luxe-main-image {
     width: 90%;
-    height: 540px;
+    height: 550px;
     object-fit: contain;
     position: relative;
     z-index: 2;
     transition: transform 0.35s ease, filter 0.4s ease;
 }
 
-/* Circular Floating Control Buttons */
+/* Floating Controls */
 .luxe-float-btn {
     position: absolute;
     width: 44px;
@@ -269,7 +350,7 @@ body {
     transform: scale(1.1);
 }
 
-.luxe-float-wish { top: 1.25rem; right: 1.25rem; }
+.luxe-float-wish { top: 1.25rem; right: 1.25rem; font-size: 1.15rem; }
 .luxe-nav-arrow.prev { left: 1.25rem; top: 50%; transform: translateY(-50%); }
 .luxe-nav-arrow.next { right: 1.25rem; top: 50%; transform: translateY(-50%); }
 .luxe-expand-btn {
@@ -314,7 +395,7 @@ body {
     align-items: center;
     gap: 7px;
     background: rgba(229, 184, 105, 0.12);
-    border: 1px solid rgba(229, 184, 105, 0.4);
+    border: 1px solid rgba(229, 184, 105, 0.45);
     color: var(--luxe-gold);
     font-size: 0.82rem;
     font-weight: 700;
@@ -344,11 +425,11 @@ body {
 /* Product Title */
 .luxe-product-title {
     font-family: "Playfair Display", Georgia, serif;
-    font-size: 2.85rem;
+    font-size: 3rem;
     font-weight: 700;
     color: #FFFFFF;
-    line-height: 1.18;
-    margin: 0.6rem 0 0.8rem 0;
+    line-height: 1.15;
+    margin: 0.6rem 0 0.85rem 0;
     letter-spacing: -0.01em;
 }
 
@@ -361,12 +442,12 @@ body {
 }
 .luxe-stars {
     color: #F59E0B;
-    font-size: 0.98rem;
+    font-size: 1rem;
     display: flex;
     gap: 3px;
 }
 .luxe-review-count {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     color: var(--luxe-text-muted);
 }
 
@@ -379,23 +460,23 @@ body {
     flex-wrap: wrap;
 }
 .luxe-price-current {
-    font-size: 2.85rem;
+    font-size: 2.9rem;
     font-weight: 800;
     color: var(--luxe-gold);
     letter-spacing: -0.02em;
     text-shadow: 0 2px 14px rgba(229, 184, 105, 0.35);
 }
 .luxe-price-strike {
-    font-size: 1.45rem;
+    font-size: 1.5rem;
     color: #7A6F65;
     text-decoration: line-through;
     font-weight: 500;
 }
 .luxe-pill-discount {
     background: rgba(229, 184, 105, 0.12);
-    border: 1px solid rgba(229, 184, 105, 0.38);
+    border: 1px solid rgba(229, 184, 105, 0.4);
     color: var(--luxe-gold);
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 800;
     padding: 4px 14px;
     border-radius: 50px;
@@ -404,7 +485,7 @@ body {
     background: rgba(16, 185, 129, 0.12);
     border: 1px solid rgba(16, 185, 129, 0.35);
     color: #34D399;
-    font-size: 0.84rem;
+    font-size: 0.85rem;
     font-weight: 700;
     padding: 4px 14px;
     border-radius: 50px;
@@ -415,7 +496,7 @@ body {
 
 /* Description Text */
 .luxe-description-text {
-    font-size: 0.96rem;
+    font-size: 0.98rem;
     line-height: 1.7;
     color: var(--luxe-text-muted);
     margin-bottom: 1.85rem;
@@ -527,96 +608,76 @@ body {
     transform: translateY(-2px);
 }
 
-/* Stepper + Buy Now Action Row */
+/* Action Row: Stepper + Add to Cart (in place of Buy Now) */
 .luxe-actions-row {
     display: flex;
     gap: 1.15rem;
     align-items: center;
     margin-bottom: 2.25rem;
-    flex-wrap: wrap;
 }
+
+/* Stepper [ -  1  + ] */
 .luxe-qty-stepper {
     display: inline-flex;
     align-items: center;
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 50px;
     background: rgba(255, 255, 255, 0.05);
-    height: 52px;
-    padding: 0 8px;
+    height: 54px;
+    width: 145px;
+    justify-content: space-between;
+    padding: 0 12px;
 }
 .luxe-qty-btn {
-    width: 38px;
-    height: 100%;
     border: none;
     background: transparent;
     color: #FFFFFF;
-    font-size: 1.25rem;
+    font-size: 1.35rem;
     font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: color 0.2s;
+    line-height: 1;
 }
 .luxe-qty-btn:hover {
     color: var(--luxe-gold);
 }
 .luxe-qty-num {
     width: 44px;
-    height: 100%;
     border: none;
     text-align: center;
-    font-size: 1.05rem;
+    font-size: 1.1rem;
     font-weight: 700;
     color: #FFFFFF;
     background: transparent;
 }
 
-/* Glowing Gold Buy Now Button */
-.btn-luxe-buy-now {
+/* Glowing Gold Add to Cart Button (Seam-to-seam match to Buy Now position in mockup) */
+.btn-luxe-add-to-cart-hero {
     flex: 1;
-    min-width: 200px;
-    height: 52px;
+    height: 54px;
     border-radius: 50px;
     border: none;
     background: linear-gradient(135deg, #FDE68A 0%, #E5B869 45%, #C99632 100%);
     color: #12100E;
-    font-size: 1.05rem;
+    font-size: 1.12rem;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 8px 25px rgba(229, 184, 105, 0.45);
+    box-shadow: 0 8px 30px rgba(229, 184, 105, 0.45);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.65rem;
     transition: all 0.25s ease;
     text-decoration: none;
+    letter-spacing: 0.02em;
 }
-.btn-luxe-buy-now:hover {
+.btn-luxe-add-to-cart-hero:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 32px rgba(229, 184, 105, 0.6);
+    box-shadow: 0 12px 36px rgba(229, 184, 105, 0.65);
     background: linear-gradient(135deg, #FFF0B3 0%, #E5B869 100%);
-}
-
-.btn-luxe-cart {
-    height: 52px;
-    padding: 0 20px;
-    border-radius: 50px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    color: #FFFFFF;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    transition: all 0.22s;
-}
-.btn-luxe-cart:hover {
-    border-color: var(--luxe-gold);
-    color: var(--luxe-gold);
-    background: rgba(229, 184, 105, 0.1);
 }
 
 /* Bottom Split: Tabs on Left, Trust Cards on Right */
@@ -643,9 +704,9 @@ body {
 .luxe-tab-pill {
     flex: 1;
     text-align: center;
-    padding: 9px 16px;
+    padding: 10px 18px;
     border-radius: 50px;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: var(--luxe-text-muted);
     border: none;
@@ -653,6 +714,10 @@ body {
     cursor: pointer;
     transition: all 0.22s ease;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
 }
 .luxe-tab-pill:hover {
     color: #FFFFFF;
@@ -667,7 +732,7 @@ body {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 20px;
-    padding: 1.75rem 2rem;
+    padding: 1.85rem 2rem;
     color: var(--luxe-text-muted);
     line-height: 1.8;
 }
@@ -694,13 +759,13 @@ body {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
-    padding: 1.4rem 0.8rem;
+    padding: 1.5rem 0.8rem;
     text-align: center;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
     transition: all 0.25s ease;
 }
 .luxe-trust-card:hover {
@@ -709,18 +774,18 @@ body {
     transform: translateY(-3px);
 }
 .luxe-trust-icon {
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     color: var(--luxe-gold);
     margin-bottom: 2px;
 }
 .luxe-trust-title {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 700;
     color: #FFFFFF;
     line-height: 1.25;
 }
 .luxe-trust-sub {
-    font-size: 0.74rem;
+    font-size: 0.76rem;
     color: var(--luxe-text-muted);
 }
 
@@ -751,6 +816,16 @@ body {
     .luxe-product-title {
         font-size: 2.1rem;
     }
+    .luxe-actions-row {
+        flex-direction: column;
+        width: 100%;
+    }
+    .luxe-qty-stepper {
+        width: 100%;
+    }
+    .btn-luxe-add-to-cart-hero {
+        width: 100%;
+    }
     .luxe-trust-cards-grid {
         grid-template-columns: 1fr 1fr;
     }
@@ -759,13 +834,13 @@ body {
 
 <main class="luxe-pdetail-wrapper">
 
-    <!-- Breadcrumb -->
+    <!-- Breadcrumb: Home › Collection › Category › Product -->
     <div class="luxe-breadcrumb">
         <a href="<?= base_url('client/index.php') ?>"><i class="fas fa-home"></i></a>
         <span class="crumb-sep">&rsaquo;</span>
         <a href="<?= base_url('client/products.php') ?>">Collection</a>
         <span class="crumb-sep">&rsaquo;</span>
-        <a href="<?= base_url('client/products.php?category=' . urlencode($product['category_name'] ?? '')) ?>"><?= e($product['category_name'] ?? 'Apparel') ?></a>
+        <a href="<?= base_url('client/products.php?category=' . urlencode($product['category_name'] ?? '')) ?>"><?= e($product['category_name'] ?? 'T-Shirts') ?></a>
         <span class="crumb-sep">&rsaquo;</span>
         <span class="crumb-current"><?= e($product['name']) ?></span>
     </div>
@@ -799,7 +874,14 @@ body {
 
                 <!-- Main Display Canvas with Archway Background -->
                 <div class="luxe-main-display">
+                    <!-- Fluted Wall Texture in Top Right -->
+                    <div class="luxe-fluted-wall"></div>
+                    <!-- Ambient Palm Shadow in Bottom Left -->
+                    <div class="luxe-palm-leaf"></div>
+                    <!-- Glowing 3D Pedestal Arch Stage -->
                     <div class="luxe-pedestal-arch"></div>
+
+                    <!-- Main Showcase Image -->
                     <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="luxeMainProductImg" class="luxe-main-image">
 
                     <!-- Wishlist Floating Button -->
@@ -870,7 +952,7 @@ body {
 
             <!-- Short Description -->
             <p class="luxe-description-text">
-                <?= nl2br(e($product['short_description'] ?? $product['description'] ?? 'Artisanal luxury meticulously tailored with premium fabric, delicate accents, and timeless couture styling.')) ?>
+                <?= nl2br(e($product['short_description'] ?? $product['description'] ?? 'Artisanal luxury Royal Black Tishrt meticulously tailored with premium fabric, delicate accents, and timeless couture styling.')) ?>
             </p>
 
             <!-- Color Swatches with Active Checkmark -->
@@ -912,42 +994,40 @@ body {
                 </div>
             </div>
 
-            <!-- Stepper + Buy Now & Add to Cart -->
+            <!-- Action Row: Stepper + Add to Cart (In Place of Buy Now as Requested) -->
             <div class="luxe-actions-row">
+                <!-- Stepper: [ -  1  + ] -->
                 <div class="luxe-qty-stepper">
                     <button type="button" class="luxe-qty-btn" onclick="updateLuxeQty(-1)">&minus;</button>
                     <input type="number" id="luxeQtyInput" value="1" min="1" max="<?= $stockQty ?>" readonly class="luxe-qty-num">
                     <button type="button" class="luxe-qty-btn" onclick="updateLuxeQty(1)">&plus;</button>
                 </div>
 
-                <button type="button" class="btn-luxe-buy-now" onclick="handleLuxeBuyNow()">
-                    <i class="fas fa-bolt"></i> Buy Now
-                </button>
-
-                <button type="button" class="btn-luxe-cart" data-id="<?= $product['id'] ?? 1 ?>" onclick="handleLuxeAddToCart(this)" title="Add to Bag">
-                    <i class="fas fa-shopping-bag"></i> Add
+                <!-- Glowing Gold Add to Cart Hero Button in exact place of Buy Now -->
+                <button type="button" class="btn-luxe-add-to-cart-hero" data-id="<?= $product['id'] ?? 1 ?>" onclick="handleLuxeAddToCart(this)">
+                    <i class="fas fa-bolt"></i> Add to Cart
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Bottom Layout: Tabs on Left, 4 Trust Badges on Right -->
+    <!-- Bottom Layout: Tabs on Left, 4 Trust Badges on Right (Seam-to-seam match) -->
     <div class="luxe-bottom-grid">
         
         <!-- Left: Pill Tabs Navigation & Content -->
         <div>
             <div class="luxe-tabs-bar">
-                <button type="button" class="luxe-tab-pill active" onclick="switchLuxeTab('description', this)"><i class="fas fa-file-alt" style="margin-right:5px;"></i> Description</button>
-                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('specifications', this)"><i class="fas fa-list-ul" style="margin-right:5px;"></i> Specifications</button>
-                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('reviews', this)"><i class="fas fa-star" style="margin-right:5px;"></i> Reviews (<?= $reviewCount ?>)</button>
-                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('care', this)"><i class="fas fa-tshirt" style="margin-right:5px;"></i> Care &amp; Wash</button>
+                <button type="button" class="luxe-tab-pill active" onclick="switchLuxeTab('description', this)"><i class="fas fa-file-alt"></i> Description</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('specifications', this)"><i class="fas fa-list-ul"></i> Specifications</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('reviews', this)"><i class="fas fa-star"></i> Reviews (<?= $reviewCount ?>)</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('care', this)"><i class="fas fa-tshirt"></i> Care &amp; Wash</button>
             </div>
 
             <div class="luxe-tab-panel">
                 <!-- 1. Description Tab -->
                 <div id="tab-description" class="luxe-tab-pane active">
                     <p style="margin-bottom:1rem; color:#D4C7BA;">
-                        <?= nl2br(e($product['description'] ?? 'A premium handcrafted piece designed for a modern, refined look. Crafted with high-quality fabric, it offers superior comfort, durability, and a timeless style suitable for any occasion.')) ?>
+                        <?= nl2br(e($product['description'] ?? 'A premium Royal Black Tisht designed for a modern, refined look. Crafted with high-quality fabric, it offers superior comfort, durability, and a timeless style suitable for any occasion.')) ?>
                     </p>
                     <p style="color:#A89C90; font-size:0.92rem;">
                         Every Thread &amp; Tale creation is crafted with relentless precision. Designed for celebrations, luxury evenings, and effortless daily comfort, weaving classic artisanal heritage with modern silhouettes.
@@ -956,7 +1036,7 @@ body {
 
                 <!-- 2. Specifications Tab -->
                 <div id="tab-specifications" class="luxe-tab-pane">
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.15rem;">
                         <div><strong style="color:#FFFFFF;">Fabric:</strong> <span style="color:#A89C90;">100% Combed Compact Cotton</span></div>
                         <div><strong style="color:#FFFFFF;">Fit:</strong> <span style="color:#A89C90;">Tailored Regular Fit</span></div>
                         <div><strong style="color:#FFFFFF;">Pattern:</strong> <span style="color:#A89C90;">Solid with Couture Accents</span></div>
@@ -1123,7 +1203,7 @@ function switchLuxeTab(tabKey, btnEl) {
     if (panel) panel.classList.add('active');
 }
 
-// Cart Store Handler
+// Add to Cart Logic (Hero Button)
 function handleLuxeAddToCart(btn) {
     if (!window.CartStore) {
         window.CartStore = {
@@ -1193,9 +1273,8 @@ function handleLuxeAddToCart(btn) {
     });
 
     const origHtml = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check"></i> Added';
-    btn.style.borderColor = '#10B981';
-    btn.style.color = '#34D399';
+    btn.innerHTML = '<i class="fas fa-check"></i> Added to Cart!';
+    btn.style.boxShadow = '0 0 25px rgba(52, 211, 153, 0.7)';
 
     if (typeof showToast === 'function') {
         showToast('Added ' + quantity + ' item(s) to your bag successfully', 'success');
@@ -1203,24 +1282,8 @@ function handleLuxeAddToCart(btn) {
 
     setTimeout(() => {
         btn.innerHTML = origHtml;
-        btn.style.borderColor = '';
-        btn.style.color = '';
-    }, 2000);
-}
-
-// Buy Now Direct Flow
-function handleLuxeBuyNow() {
-    const activeSizeBtn = document.querySelector('#luxeSizeGroup .luxe-size-pill.active');
-    const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'L';
-
-    const activeColorCircle = document.querySelector('#luxeColorGroup .luxe-color-circle.active');
-    const chosenColor = activeColorCircle ? activeColorCircle.getAttribute('data-name') : 'Royal Black';
-
-    const qtyInput = document.getElementById('luxeQtyInput');
-    const quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
-
-    const checkoutUrl = window.BASE_URL + '/client/checkout.php?product_id=<?= (int)($product['id'] ?? 1) ?>&size=' + encodeURIComponent(chosenSize) + '&color=' + encodeURIComponent(chosenColor) + '&quantity=' + quantity;
-    window.location.href = checkoutUrl;
+        btn.style.boxShadow = '';
+    }, 2200);
 }
 </script>
 
