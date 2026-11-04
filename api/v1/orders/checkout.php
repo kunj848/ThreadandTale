@@ -18,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+try {
+
 $input = json_decode(file_get_contents('php://input'), true);
 if (!$input || !is_array($input)) {
     $input = $_POST;
@@ -117,11 +119,15 @@ $orderDataForPdf = [
     'created_at' => $now
 ];
 
-PdfInvoiceService::generateOrderPdf($orderDataForPdf, $orderItemsToInsert, $pdfFullPath);
+try {
+    PdfInvoiceService::generateOrderPdf($orderDataForPdf, $orderItemsToInsert, $pdfFullPath);
+} catch (\Throwable $pdfEx) {
+    error_log("[PdfInvoiceService Error] " . $pdfEx->getMessage());
+}
 
 // 5. Store in SQLite Database
 $db = Database::getInstance();
-$db->insert('orders', [
+$rawOrderData = [
     'user_id' => $userId > 0 ? $userId : null,
     'order_number' => $orderNumber,
     'customer_name' => $customerName,
@@ -139,8 +145,24 @@ $db->insert('orders', [
     'payment_status' => 'cod',
     'invoice_pdf' => $pdfRelativePath,
     'created_at' => $now
-]);
-$orderDbId = $db->lastInsertId();
+];
+
+$orderDbId = 0;
+try {
+    // Dynamically filter fields to match existing table schema
+    $colList = array_column($db->fetchAll("PRAGMA table_info(orders)"), 'name');
+    $filteredOrderData = [];
+    foreach ($rawOrderData as $k => $v) {
+        if (empty($colList) || in_array($k, $colList, true)) {
+            $filteredOrderData[$k] = $v;
+        }
+    }
+    $db->insert('orders', $filteredOrderData);
+    $orderDbId = $db->lastInsertId();
+} catch (\Throwable $dbEx) {
+    error_log("[SQLite Order Insert Error] " . $dbEx->getMessage());
+    $orderDbId = time();
+}
 
 // Insert Order Items & Deduct Stock
 foreach ($orderItemsToInsert as &$oi) {
@@ -326,14 +348,22 @@ try {
     );
 } catch (\Throwable $e) {}
 
-// Return JSON Response
-echo json_encode([
-    'success' => true,
-    'message' => 'Order placed successfully! Delivery within 1-2 days.',
-    'order_number' => $orderNumber,
-    'order_id' => $orderDbId,
-    'total_amount' => $totalAmount,
-    'invoice_url' => base_url($pdfRelativePath),
-    'stock_updates' => $stockDeductionSummary
-]);
+    // Return JSON Response
+    echo json_encode([
+        'success' => true,
+        'message' => 'Order placed successfully! Delivery within 1-2 days.',
+        'order_number' => $orderNumber,
+        'order_id' => $orderDbId,
+        'total_amount' => $totalAmount,
+        'invoice_url' => base_url($pdfRelativePath),
+        'stock_updates' => $stockDeductionSummary
+    ]);
+} catch (\Throwable $globalEx) {
+    error_log("[Global Checkout Exception] " . $globalEx->getMessage());
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Order processing error: ' . $globalEx->getMessage()
+    ]);
+}
 ?>

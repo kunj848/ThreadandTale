@@ -149,16 +149,22 @@ class Database {
         );
         CREATE TABLE IF NOT EXISTS orders (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NULL,
             order_number TEXT UNIQUE NOT NULL,
             customer_name TEXT NOT NULL,
             customer_email TEXT NOT NULL,
             customer_phone TEXT NOT NULL,
             shipping_address TEXT NOT NULL,
+            permanent_address TEXT NULL,
             city TEXT NULL,
+            state TEXT NULL,
+            district TEXT NULL,
+            taluka TEXT NULL,
             postal_code TEXT NULL,
             total_amount REAL NOT NULL DEFAULT 0.00,
-            status TEXT NOT NULL DEFAULT 'pending',
-            payment_status TEXT NOT NULL DEFAULT 'paid',
+            status TEXT NOT NULL DEFAULT 'confirmed',
+            payment_status TEXT NOT NULL DEFAULT 'cod',
+            invoice_pdf TEXT NULL,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS order_items (
@@ -208,6 +214,30 @@ class Database {
         );
         ";
         $this->pdo->exec($schema);
+
+        // Auto-migrate orders table schema for existing SQLite databases
+        try {
+            $stmt = $this->pdo->query("PRAGMA table_info(orders)");
+            $existingCols = [];
+            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                $existingCols[] = $row['name'];
+            }
+            $colsToAdd = [
+                'user_id' => 'INTEGER NULL',
+                'permanent_address' => 'TEXT NULL',
+                'state' => 'TEXT NULL',
+                'district' => 'TEXT NULL',
+                'taluka' => 'TEXT NULL',
+                'invoice_pdf' => 'TEXT NULL'
+            ];
+            foreach ($colsToAdd as $cName => $cDef) {
+                if (!in_array($cName, $existingCols, true)) {
+                    $this->pdo->exec("ALTER TABLE orders ADD COLUMN {$cName} {$cDef}");
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log("[Database Schema Migration Error] " . $e->getMessage());
+        }
 
         // Seed initial admin if needed
         $adminHash = password_hash('Admin@123456', PASSWORD_DEFAULT);

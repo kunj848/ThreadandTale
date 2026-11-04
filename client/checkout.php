@@ -902,13 +902,20 @@ function attachFormHandler() {
             const apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/api/v1/orders/checkout.php';
             const res = await fetch(apiUrl, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
-            const data = await res.json();
+            let data;
+            const textResponse = await res.text();
+            try {
+                data = JSON.parse(textResponse);
+            } catch (jsonParseErr) {
+                console.error("Non-JSON Checkout API response:", textResponse);
+                throw new Error("Server returned: " + textResponse.substring(0, 150));
+            }
 
-            if (data.success) {
+            if (data && data.success) {
                 if (window.CartStore) {
                     window.CartStore.saveItems([]);
                     window.CartStore.updateBadges();
@@ -919,12 +926,13 @@ function attachFormHandler() {
                 const modal = document.getElementById('orderSuccessCelebrationModal');
                 modal.style.display = 'flex';
             } else {
-                alert('Order Error: ' + (data.message || 'Unable to place order.'));
+                alert('Order Error: ' + ((data && data.message) || 'Unable to place order.'));
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fas fa-lock"></i> Complete Cash On Delivery Order';
             }
         } catch (err) {
-            alert('Network Error connecting to Checkout REST API.');
+            console.error("Checkout Exception:", err);
+            alert('Order Error: ' + (err.message || 'Network Error connecting to Checkout REST API.'));
             btn.disabled = false;
             btn.innerHTML = '<i class="fas fa-lock"></i> Complete Cash On Delivery Order';
         }
