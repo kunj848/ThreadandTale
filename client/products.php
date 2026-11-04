@@ -606,31 +606,42 @@ $totalDisplayCount = count($allProducts);
     box-shadow: 0 0 0 1px #D9C8B5;
 }
 
-/* Full Width Golden Add to Bag Button */
-.balesar-btn-add-bag {
+/* Luxury Wishlist Button (Replaces Add to Bag) */
+.balesar-btn-wishlist {
     width: 100%;
-    padding: 0.85rem;
-    background: #1A120B;
-    color: #FFFFFF !important;
-    border: none;
+    padding: 0.85rem 1rem;
+    background: #FAF8F5;
+    color: #23180F !important;
+    border: 1.5px solid #E5D5C5;
     border-radius: 14px;
     font-weight: 700;
-    font-size: 0.95rem;
-    display: flex;
+    font-size: 0.92rem;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.55rem;
     cursor: pointer;
-    box-shadow: 0 6px 16px rgba(26, 18, 11, 0.2);
+    box-shadow: 0 4px 12px rgba(26, 18, 11, 0.04);
     transition: all 0.25s ease;
     text-decoration: none;
     margin-top: auto;
 }
-.balesar-btn-add-bag:hover {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #120C08 !important;
+.balesar-btn-wishlist:hover {
+    background: #23180F;
+    border-color: #23180F;
+    color: #FFFFFF !important;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(182, 134, 32, 0.4);
+    box-shadow: 0 8px 20px rgba(26, 18, 11, 0.2);
+}
+.balesar-btn-wishlist.active {
+    background: #FFF1F2 !important;
+    border-color: #FDA4AF !important;
+    color: #E11D48 !important;
+    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.15) !important;
+}
+.balesar-btn-wishlist.active i {
+    color: #E11D48;
+    transform: scale(1.15);
 }
 </style>
 
@@ -746,7 +757,7 @@ $totalDisplayCount = count($allProducts);
                             </span>
 
                             <!-- Wishlist Circle -->
-                            <button type="button" class="balesar-wishlist-circle" onclick="toggleBalesarWishlist(this)" title="Wishlist">
+                            <button type="button" class="balesar-wishlist-circle" onclick="handleBalesarWishlist(this, <?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>', '<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>')" title="Wishlist">
                                 <i class="far fa-heart"></i>
                             </button>
 
@@ -784,8 +795,9 @@ $totalDisplayCount = count($allProducts);
                                 </div>
                             </div>
 
-                            <button type="button" class="balesar-btn-add-bag btn-add-bag" data-id="<?= $p['id'] ?>" onclick="handleBalesarQuickAdd(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>')">
-                                <i class="fas fa-shopping-bag"></i> Add to Bag
+                            <!-- Dedicated Luxury Wishlist Action Button with Registered Client Email Trigger -->
+                            <button type="button" class="balesar-btn-wishlist" onclick="handleBalesarWishlist(this, <?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>', '<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>')">
+                                <i class="far fa-heart"></i> Add to Wishlist
                             </button>
                         </div>
                     </div>
@@ -796,6 +808,79 @@ $totalDisplayCount = count($allProducts);
 </div>
 
 <script>
+function handleBalesarWishlist(btn, productId, productName, productPrice, productImage, productUrl) {
+    var icon = btn.querySelector('i');
+    var isAdding = !btn.classList.contains('active');
+
+    // Smooth UI toggle
+    btn.classList.toggle('active');
+    if (icon) {
+        if (isAdding) {
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+            icon.style.color = '#E11D48';
+            if (btn.classList.contains('balesar-btn-wishlist')) {
+                btn.innerHTML = '<i class="fas fa-heart" style="color:#E11D48;"></i> Saved in Wishlist';
+            }
+        } else {
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+            icon.style.color = '';
+            if (btn.classList.contains('balesar-btn-wishlist')) {
+                btn.innerHTML = '<i class="far fa-heart"></i> Add to Wishlist';
+            }
+            if (typeof showToast === 'function') showToast('Removed from wishlist', 'info');
+            return;
+        }
+    }
+
+    // Call server API to store wishlist & send email to registered client
+    var apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/client/api/wishlist.php';
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            product_id: productId,
+            product_name: productName,
+            product_price: productPrice,
+            product_image: productImage,
+            product_url: productUrl
+        })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && data.need_auth) {
+            // Revert state if not signed in
+            btn.classList.remove('active');
+            if (icon) {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+            }
+            if (btn.classList.contains('balesar-btn-wishlist')) {
+                btn.innerHTML = '<i class="far fa-heart"></i> Add to Wishlist';
+            }
+            // Trigger login modal
+            if (typeof openAtelierAuthModal === 'function') {
+                openAtelierAuthModal();
+            }
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Please sign in to save this item to your wishlist!', 'info');
+            } else {
+                alert(data.message || 'Please sign in to save this item to your wishlist!');
+            }
+        } else if (data && data.success) {
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Saved to your Wishlist! An email has been sent to your account.', 'success');
+            } else {
+                alert(data.message || 'Saved to your Wishlist! An email has been sent to your account.');
+            }
+        }
+    })
+    .catch(function(e) {
+        console.error('Wishlist error:', e);
+    });
+}
 function updatePriceLabel(val) {
     document.getElementById('balesarCurrentPriceDisplay').innerText = '₹' + parseInt(val).toLocaleString('en-IN');
     filterBalesarProducts();

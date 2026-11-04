@@ -393,25 +393,37 @@ $productCount = count($products);
     box-shadow: 0 0 0 1px #D9C8B5;
 }
 
-/* 3D Gold Add to Bag Action Button */
-.dept-add-bag-btn {
+/* Luxury Wishlist Action Button */
+.dept-wishlist-btn {
     width: 100%;
-    padding: 0.95rem;
-    background: #1A120B;
-    color: #FFFFFF !important;
-    border: none;
+    padding: 0.85rem 1rem;
+    background: #FAF8F5;
+    color: #23180F !important;
+    border: 1.5px solid #E5D5C5;
     border-radius: 14px;
     font-weight: 700;
-    font-size: 0.95rem;
-    display: flex;
+    font-size: 0.92rem;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
     cursor: pointer;
-    box-shadow: 0 6px 18px rgba(26, 18, 11, 0.2);
-    transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+    box-shadow: 0 4px 12px rgba(26, 18, 11, 0.04);
+    transition: all 0.25s ease;
     text-decoration: none;
     margin-top: auto;
+}
+.dept-wishlist-btn:hover {
+    background: #23180F;
+    border-color: #23180F;
+    color: #FFFFFF !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(26, 18, 11, 0.2);
+}
+.dept-wishlist-btn.active {
+    background: #FFF1F2 !important;
+    border-color: #FDA4AF !important;
+    color: #E11D48 !important;
 }
 .dept-add-bag-btn:hover {
     background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
@@ -531,13 +543,80 @@ $productCount = count($products);
                                     <span class="dept-color-dot" style="background-color: <?= $dot ?>;"></span>
                                 <?php endforeach; ?>
 
-                        <!-- Direct Interactive Add to Bag with Auth Popup Integration -->
-                        <button type="button" class="dept-add-bag-btn btn-add-bag" data-id="<?= $p['id'] ?>" onclick="handleDeptQuickAdd(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>')">
-                            <i class="fas fa-shopping-bag"></i> Add to Bag
+                        <!-- Dedicated Luxury Wishlist Action Button with Email Trigger -->
+                        <button type="button" class="dept-wishlist-btn" onclick="handleDeptWishlist(this, <?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>', '<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>')">
+                            <i class="far fa-heart"></i> Add to Wishlist
                         </button>
             <?php endforeach; ?>
 
 <script>
+function handleDeptWishlist(btn, productId, productName, productPrice, productImage, productUrl) {
+    var icon = btn.querySelector('i');
+    var isAdding = !btn.classList.contains('active');
+
+    btn.classList.toggle('active');
+    if (icon) {
+        if (isAdding) {
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+            icon.style.color = '#E11D48';
+            if (btn.classList.contains('dept-wishlist-btn')) {
+                btn.innerHTML = '<i class="fas fa-heart" style="color:#E11D48;"></i> Saved in Wishlist';
+            }
+        } else {
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+            icon.style.color = '';
+            if (btn.classList.contains('dept-wishlist-btn')) {
+                btn.innerHTML = '<i class="far fa-heart"></i> Add to Wishlist';
+            }
+            if (typeof showToast === 'function') showToast('Removed from wishlist', 'info');
+            return;
+        }
+    }
+
+    var apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/client/api/wishlist.php';
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            product_id: productId,
+            product_name: productName,
+            product_price: productPrice,
+            product_image: productImage,
+            product_url: productUrl
+        })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data && data.need_auth) {
+            btn.classList.remove('active');
+            if (icon) {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+            }
+            if (btn.classList.contains('dept-wishlist-btn')) {
+                btn.innerHTML = '<i class="far fa-heart"></i> Add to Wishlist';
+            }
+            if (typeof openAtelierAuthModal === 'function') openAtelierAuthModal();
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Please sign in to save items to your wishlist!', 'info');
+            } else {
+                alert(data.message || 'Please sign in to save items to your wishlist!');
+            }
+        } else if (data && data.success) {
+            if (typeof showToast === 'function') {
+                showToast(data.message || 'Saved to your Wishlist! Email sent.', 'success');
+            } else {
+                alert(data.message || 'Saved to your Wishlist! Email sent.');
+            }
+        }
+    })
+    .catch(function(e) {
+        console.error('Wishlist error:', e);
+    });
+}
 function toggleDeptWishlist(btn) {
     btn.classList.toggle('active');
     const icon = btn.querySelector('i');

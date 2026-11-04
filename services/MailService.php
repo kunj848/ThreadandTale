@@ -619,6 +619,129 @@ HTML;
     /**
      * Audit log helper for emails
      */
+    /**
+     * Send a luxury Wishlist Notification email with Product Image, Name, and Price
+     */
+    public static function sendWishlistEmail(
+        string $recipientEmail,
+        string $recipientName,
+        array $product
+    ): array {
+        $productName = $product['name'] ?? 'Luxury Apparel';
+        $productPrice = (float)($product['price'] ?? 0);
+        $productImage = $product['image'] ?? ($product['image_url'] ?? '');
+        $productUrl = $product['url'] ?? (base_url('client/products.php'));
+
+        $subject = "✨ Saved to your Wishlist: {$productName} — Thread & Tale";
+        $htmlBody = self::buildWishlistEmailHtml($recipientName, $productName, $productPrice, $productImage, $productUrl);
+        $plainText = "Hello {$recipientName},\n\nYou have added {$productName} (₹" . number_format($productPrice) . ") to your Thread & Tale Wishlist.\n\nView piece: {$productUrl}\n\nThread & Tale Luxury Atelier";
+
+        return self::sendMail($recipientEmail, $recipientName, $subject, $htmlBody, $plainText);
+    }
+
+    /**
+     * Build rich HTML template for Wishlist Email with Product Image, Name & Price
+     */
+    private static function buildWishlistEmailHtml(
+        string $recipientName,
+        string $productName,
+        float $productPrice,
+        string $productImage,
+        string $productUrl
+    ): string {
+        $year = date('Y');
+        $formattedPrice = '₹' . number_format($productPrice);
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saved to Wishlist — Thread & Tale</title>
+</head>
+<body style="margin:0; padding:0; background-color:#FAF8F5; font-family:'Helvetica Neue', Arial, sans-serif; color:#23180F;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAF8F5; padding:30px 10px;">
+    <tr>
+      <td align="center">
+        <!-- Main Card -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px; background:#FFFFFF; border-radius:18px; overflow:hidden; border:1px solid #EADBCC; box-shadow:0 10px 30px rgba(35,24,15,0.06);">
+          
+          <!-- Header Banner -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #23180F 0%, #3D291A 100%); padding:28px 24px; text-align:center;">
+              <h1 style="margin:0; font-family:'Georgia', serif; font-size:24px; font-weight:700; color:#E5B869; letter-spacing:0.08em; text-transform:uppercase;">
+                Thread &amp; Tale
+              </h1>
+              <p style="margin:4px 0 0 0; font-size:11px; color:#D4C4B5; letter-spacing:0.18em; text-transform:uppercase;">
+                Fashion Stories For Every You
+              </p>
+            </td>
+          </tr>
+
+          <!-- Content Body -->
+          <tr>
+            <td style="padding:32px 28px;">
+              <div style="text-align:center; margin-bottom:20px;">
+                <span style="display:inline-block; background:#FAF4E8; border:1px solid #E5D5B8; border-radius:50px; padding:6px 16px; font-size:12px; font-weight:700; color:#B68620;">
+                  ♥ WISHLIST CURATION
+                </span>
+              </div>
+
+              <h2 style="font-family:'Georgia', serif; font-size:22px; color:#23180F; text-align:center; margin:0 0 12px 0;">
+                Saved to Your Personal Wishlist
+              </h2>
+              <p style="font-size:14px; line-height:1.6; color:#6B5A4D; text-align:center; margin:0 0 24px 0;">
+                Hello <strong>{$recipientName}</strong>, you have curated an exquisite masterpiece into your Thread &amp; Tale Haute Couture wishlist:
+              </p>
+
+              <!-- Product Feature Box -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#FAF8F5; border:1px solid #EADBCC; border-radius:14px; overflow:hidden; margin-bottom:26px;">
+                <tr>
+                  <td align="center" style="padding:20px 20px 10px 20px;">
+                    <img src="{$productImage}" alt="{$productName}" width="220" style="max-width:220px; width:100%; height:auto; border-radius:12px; display:block; box-shadow:0 6px 18px rgba(0,0,0,0.08); object-fit:cover;">
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 20px 20px 20px; text-align:center;">
+                    <h3 style="font-family:'Georgia', serif; font-size:18px; font-weight:700; color:#23180F; margin:8px 0 6px 0;">
+                      {$productName}
+                    </h3>
+                    <div style="font-size:20px; font-weight:800; color:#B68620; margin-bottom:14px;">
+                      {$formattedPrice}
+                    </div>
+                    <div>
+                      <a href="{$productUrl}" target="_blank" style="display:inline-block; background:linear-gradient(135deg, #23180F 0%, #3D291A 100%); color:#E5B869; font-size:13px; font-weight:700; text-decoration:none; padding:11px 26px; border-radius:50px; border:1px solid #C59B27; box-shadow:0 4px 12px rgba(35,24,15,0.2);">
+                        View Piece in Atelier &rarr;
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="font-size:12.5px; line-height:1.6; color:#8C7B6E; text-align:center; margin:0;">
+                We will keep this piece safe in your wishlist and notify you if sizes run low or special private promotions become available.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#FAF8F5; border-top:1px solid #EADBCC; padding:20px 24px; text-align:center; font-size:11.5px; color:#8C7B6E;">
+              <p style="margin:0 0 6px 0; font-weight:600; color:#23180F;">Thread &amp; Tale Luxury Management Suite</p>
+              <p style="margin:0;">&copy; {$year} Thread &amp; Tale. All rights reserved.</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+HTML;
+    }
+
     private static function logMailActivity(string $recipient, string $subject, string $status, string $message): void {
         $logLine = sprintf(
             "[%s] [%s] TO: %s | SUBJ: %s | MSG: %s\n",
