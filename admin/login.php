@@ -1394,7 +1394,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
 
             try {
-                const apiUrl = '<?= base_url("api/v1/auth/login.php") ?>';
+                const apiUrl = '../api/v1/auth/login.php';
                 const res = await fetch(apiUrl, {
                     method: 'POST',
                     credentials: 'same-origin',
@@ -1509,7 +1509,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             verifyBtnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Passcode...';
 
             try {
-                const verifyUrl = '<?= base_url("api/v1/auth/verify-otp.php") ?>';
+                const verifyUrl = '../api/v1/auth/verify-otp.php';
                 const email = document.getElementById('otpEmailInput')?.value || 
                               document.getElementById('adminEmail')?.value || 
                               document.getElementById('loginEmail')?.value || 
@@ -1603,7 +1603,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending new code...';
 
             try {
-                const resendUrl = '<?= base_url("api/v1/auth/resend-otp.php") ?>';
+                const resendUrl = '../api/v1/auth/resend-otp.php';
                 const currentEmail = document.getElementById('loginEmail')?.value || '<?= e($pendingDetails['email'] ?? 'admin@threadandtale.com') ?>';
                 const res = await fetch(resendUrl, {
                     method: 'POST',
