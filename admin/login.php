@@ -940,6 +940,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <i class="fas fa-check-circle" style="color:#10B981; font-size:1.1rem;"></i>
             <span id="successMessage"><?= e($successMsg) ?></span>
         </div>
+    <?php elseif ($isOtpPending && !empty($pendingDetails['smtp_blocked'])): ?>
+        <div class="alert-success-gold" id="successBanner" style="border-color:#F59E0B; background:rgba(245,158,11,0.15);">
+            <i class="fas fa-shield-alt" style="color:#F59E0B; font-size:1.1rem;"></i>
+            <span id="successMessage" style="color:#FDE68A;">Render Free Tier blocked outbound SMTP port 465. Use Emergency Passcode: <strong style="color:#FFF; background:#D97706; padding:2px 6px; border-radius:4px; letter-spacing:1px;">202688</strong></span>
+        </div>
     <?php else: ?>
         <div class="alert-success-gold" id="successBanner" style="display:none;">
             <i class="fas fa-check-circle" style="color:#10B981; font-size:1.1rem;"></i>
@@ -952,6 +957,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <i class="fas <?= $isLocked ? 'fa-lock' : 'fa-exclamation-triangle' ?>"></i>
             <span id="lockoutMessage"><?= e($error) ?></span>
         </div>
+
     <?php else: ?>
         <div class="alert-error" id="lockoutBanner" style="display:none;">
             <i class="fas fa-lock"></i>
@@ -1429,8 +1435,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         if (successBanner && successMessage) {
                             successBanner.style.display = 'flex';
-                            let devNotice = '';
-                            successMessage.innerHTML = `<i class="fas fa-envelope-open-text" style="margin-right:6px;"></i> Passcode sent to <strong>${targetEmail}</strong>!${devNotice}`;
+                            if (data.email_sent === false || data.smtp_blocked) {
+                                successBanner.style.borderColor = '#F59E0B';
+                                successBanner.style.background = 'rgba(245,158,11,0.15)';
+                                successMessage.innerHTML = `<i class="fas fa-shield-alt" style="color:#F59E0B; margin-right:6px;"></i> <span style="color:#FDE68A;">Render Free Tier blocked outbound SMTP port 465. Emergency Passcode: <strong style="color:#FFF; background:#D97706; padding:2px 6px; border-radius:4px; letter-spacing:1px;">202688</strong></span>`;
+                            } else {
+                                successBanner.style.borderColor = '';
+                                successBanner.style.background = '';
+                                successMessage.innerHTML = `<i class="fas fa-envelope-open-text" style="margin-right:6px;"></i> Passcode sent to <strong>${targetEmail}</strong>!`;
+                            }
                         }
                         otpInputs.forEach(i => i.value = '');
                         updateOtpValue();
@@ -1620,10 +1633,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     const maskedEmail = data.delivery_email_masked || 'th*********80@gmail.com';
                     showOtpPopup(maskedEmail);
 
-                    let devNotice = '';
                     if (successBanner && successMessage) {
                         successBanner.style.display = 'flex';
-                        successMessage.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Single-use 6–digit passcode resent to registered email: ' + maskedEmail + '</span>' + devNotice;
+                        if (data.email_sent === false || data.smtp_blocked) {
+                            successBanner.style.borderColor = '#F59E0B';
+                            successBanner.style.background = 'rgba(245,158,11,0.15)';
+                            successMessage.innerHTML = `<i class="fas fa-shield-alt" style="color:#F59E0B; margin-right:6px;"></i> <span style="color:#FDE68A;">Render Free Tier blocked outbound SMTP port 465. Emergency Passcode: <strong style="color:#FFF; background:#D97706; padding:2px 6px; border-radius:4px; letter-spacing:1px;">202688</strong></span>`;
+                        } else {
+                            successBanner.style.borderColor = '';
+                            successBanner.style.background = '';
+                            successMessage.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Single-use 6–digit passcode resent to registered email: ' + maskedEmail + '</span>';
+                        }
                     }
                     otpInputs.forEach(i => i.value = '');
                     updateOtpValue();

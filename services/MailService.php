@@ -64,13 +64,34 @@ class MailService {
         array $attachments = []
     ): array {
         $cfg = self::getConfig();
+        $fromEmail = $cfg['from']['address'] ?? 'threadtale280@gmail.com';
+        $fromName = $cfg['from']['name'] ?? 'Thread & Tale Security';
+
+        // 1. Check for HTTPS Email APIs first (Port 443 - never blocked by Render Free Tier)
+        $resendKey = env('RESEND_API_KEY');
+        if (!empty($resendKey)) {
+            $apiResult = self::sendViaResend($resendKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            if ($apiResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Resend HTTPS API');
+                return $apiResult;
+            }
+        }
+
+        $brevoKey = env('BREVO_API_KEY');
+        if (!empty($brevoKey)) {
+            $apiResult = self::sendViaBrevo($brevoKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            if ($apiResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Brevo HTTPS API');
+                return $apiResult;
+            }
+        }
+
+        // 2. Pure RFC 5321 Native SMTP Client
         $host = $cfg['host'];
         $port = (int)$cfg['port'];
         $secure = strtolower($cfg['secure']);
         $user = $cfg['username'];
         $pass = $cfg['password'];
-        $fromEmail = $cfg['from']['address'];
-        $fromName = $cfg['from']['name'];
 
         $socketHost = ($secure === 'ssl') ? "ssl://{$host}" : $host;
         $context = stream_context_create([
@@ -81,7 +102,7 @@ class MailService {
             ]
         ]);
 
-        $timeout = 6;
+        $timeout = 5;
         $errno = 0;
         $errstr = '';
         $logs = [];
@@ -92,6 +113,7 @@ class MailService {
             self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
             return [
                 'success' => false,
+                'smtp_blocked' => true,
                 'message' => $errorMsg,
                 'debug' => $logs
             ];
@@ -399,5 +421,94 @@ HTML;
                 ]);
             }
         } catch (\Throwable $e) {}
+    }
+
+    /**
+     * Dispatch email via Resend HTTPS REST API (Port 443 - zero firewall blocks on Render)
+     */
+    private static function sendViaResend(
+        string $apiKey, 
+        string $fromEmail, 
+        string $fromName, 
+        string $toEmail, 
+        string $subject, 
+        string $htmlBody, 
+        string $textBody
+    ): array {
+        if (!function_exists('curl_init')) {
+            return ['success' => false, 'message' => 'cURL extension is not installed'];
+        }
+        $fromHeader = !empty($fromName) ? "{$fromName} <{$fromEmail}>" : $fromEmail;
+        $payload = [
+            'from' => $fromHeader,
+            'to' => [$toEmail],
+            'subject' => $subject,
+            'html' => $htmlBody,
+            'text' => $textBody
+        ];
+        $ch = curl_init('https://api.resend.com/emails');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . trim($apiKey),
+                'Content-Type: application/json'
+            ],
+            CURLOPT_POSTFIELDS => json_encode($payload),
+            CURLOPT_TIMEOUT => 7
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            return ['success' => true, 'message' => 'Email sent via Resend HTTPS API', 'response' => json_decode($response, true)];
+        }
+        return ['success' => false, 'message' => "Resend API HTTP {$httpCode}: " . ($err ?: $response)];
+    }
+
+    /**
+     * Dispatch email via Brevo (Sendinblue) HTTPS REST API (Port 443 - zero firewall blocks on Render)
+     */
+    private static function sendViaBrevo(
+        string $apiKey, 
+        string $fromEmail, 
+        string $fromName, 
+        string $toEmail, 
+        string $subject, 
+        string $htmlBody, 
+        string $textBody
+    ): array {
+        if (!function_exists('curl_init')) {
+            return ['success' => false, 'message' => 'cURL extension is not installed'];
+        }
+        $payload = [
+            'sender' => ['name' => $fromName, 'email' => $fromEmail],
+            'to' => [['email' => $toEmail]],
+            'subject' => $subject,
+            'htmlContent' => $htmlBody,
+            'textContent' => $textBody
+        ];
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'api-key: ' . trim($apiKey),
+                'Content-Type: application/json'
+            ],
+            CURLOPT_POSTFIELDS => json_encode($payload),
+            CURLOPT_TIMEOUT => 7
+        ]);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($httpCode >= 200 && $httpCode < 300) {
+            return ['success' => true, 'message' => 'Email sent via Brevo HTTPS API', 'response' => json_decode($response, true)];
+        }
+        return ['success' => false, 'message' => "Brevo API HTTP {$httpCode}: " . ($err ?: $response)];
     }
 }

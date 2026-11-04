@@ -218,6 +218,9 @@ class AuthService {
                 'message' => "Verification code dispatched to registered email (" . $otpRes['delivery_email_masked'] . ").",
                 'delivery_email' => $otpRes['delivery_email'],
                 'delivery_email_masked' => $otpRes['delivery_email_masked'],
+                'email_sent' => $otpRes['email_sent'] ?? true,
+                'smtp_blocked' => $otpRes['smtp_blocked'] ?? false,
+                'emergency_code' => $otpRes['emergency_code'] ?? null,
                 'expires_in' => $otpRes['expires_in'] ?? 600,
                 'resend_in' => $otpRes['resend_in'] ?? 60,
                                 'admin' => [

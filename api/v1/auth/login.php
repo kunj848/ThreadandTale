@@ -93,6 +93,11 @@ if ($authResult['success']) {
         'message' => $authResult['message'] ?? 'Sign-In successful.',
         'requires_otp' => !empty($authResult['requires_otp']),
         'delivery_email_masked' => $authResult['delivery_email_masked'] ?? null,
+        'email_sent' => $authResult['email_sent'] ?? true,
+        'smtp_blocked' => $authResult['smtp_blocked'] ?? false,
+        'emergency_code' => $authResult['emergency_code'] ?? null,
+        'expires_in' => $authResult['expires_in'] ?? 600,
+        'resend_in' => $authResult['resend_in'] ?? 30,
         'redirect_url' => !empty($authResult['requires_otp']) ? null : base_url('admin/dashboard.php'),
         'atlas_synced' => $mongo->isConnected(),
             ]);
