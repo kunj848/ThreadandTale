@@ -1352,9 +1352,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     const lockoutMessage = document.getElementById('lockoutMessage');
 
     if (loginForm) {
-        loginForm.addEventListener('submit', function(e) {
+        loginForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+
             if (window.isNetworkJammed) {
-                e.preventDefault();
                 if (lockoutBanner) {
                     lockoutBanner.style.display = 'flex';
                     lockoutBanner.className = 'alert-jammer';
@@ -1372,12 +1373,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const btnText = document.getElementById('btnText');
             const emailInput = document.getElementById('adminEmail');
             const passwordInput = document.getElementById('adminPassword');
+            const csrfInput = loginForm.querySelector('input[name="csrf_token"]');
 
             const email = emailInput ? emailInput.value.trim() : '';
             const password = passwordInput ? passwordInput.value : '';
+            const csrfToken = csrfInput ? csrfInput.value : '';
 
             if (!email || !password) {
-                e.preventDefault();
                 if (lockoutBanner && lockoutMessage) {
                     lockoutBanner.style.display = 'flex';
                     lockoutMessage.innerText = 'Sorry !!! Please enter both your email and password.';
@@ -1385,12 +1387,98 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return;
             }
 
-            // Visual Loading Feedback - form submits naturally without JavaScript blocking
-            if (submitBtn) {
-                submitBtn.style.opacity = '0.75';
-            }
-            if (btnText) {
-                btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
+            // Visual Loading State
+            submitBtn.disabled = true;
+            submitBtn.style.opacity = '0.75';
+            submitBtn.style.cursor = 'wait';
+            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
+
+            try {
+                const apiUrl = '<?= base_url("api/v1/auth/login.php") ?>';
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                        csrf_token: csrfToken
+                    })
+                });
+
+                const data = await res.json();
+
+                if (res.status === 200 && data.success) {
+                    if (data.requires_otp) {
+                        // Smoothly transition to Step 2: OTP Verification Card
+                        if (loginForm) loginForm.style.display = 'none';
+                        if (otpForm) otpForm.style.display = 'block';
+
+                        const targetEmail = data.delivery_email_masked || 'threadtale280@gmail.com';
+                        const maskedSpan = document.getElementById('maskedEmailSpan');
+                        if (maskedSpan) {
+                            maskedSpan.textContent = targetEmail;
+                        }
+
+                        // Trigger Luxury Phone Push Notification Popup
+                        showOtpPopup(targetEmail);
+
+                        if (successBanner && successMessage) {
+                            successBanner.style.display = 'flex';
+                            let devNotice = data.dev_otp ? ` <br><span style="color:#F59E0B;font-weight:bold;font-size:13px;">[Dev/Offline OTP: ${data.dev_otp}]</span>` : '';
+                            successMessage.innerHTML = `<i class="fas fa-envelope-open-text" style="margin-right:6px;"></i> Passcode sent to <strong>${targetEmail}</strong>!${devNotice}`;
+                        }
+                        if (data.dev_otp && otpInputs && otpInputs.length === 6) {
+                            String(data.dev_otp).split('').forEach((ch, idx) => {
+                                if (otpInputs[idx]) otpInputs[idx].value = ch;
+                            });
+                        }
+
+                        if (lockoutBanner) lockoutBanner.style.display = 'none';
+
+                        otpExpiresSeconds = data.expires_in || 600;
+                        resendCooldownSeconds = data.resend_in || 30;
+                        startOtpTimers();
+
+                        setTimeout(() => {
+                            if (otpInputs[0]) {
+                                otpInputs[0].focus();
+                                otpInputs[0].select();
+                            }
+                        }, 100);
+
+                    } else {
+                        // Direct dashboard access if no OTP required
+                        btnText.innerHTML = '<i class="fas fa-check-circle"></i> Authenticated!';
+                        submitBtn.style.background = 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
+                        window.location.href = data.redirect || 'dashboard.php';
+                    }
+
+                } else {
+                    if (data.locked) {
+                        startCooldown(data.remaining_seconds || 30);
+                    } else {
+                        submitBtn.disabled = false;
+                        submitBtn.style.opacity = '1';
+                        submitBtn.style.cursor = 'pointer';
+                        btnText.innerHTML = 'Secure Sign In &rarr;';
+
+                        if (lockoutBanner && lockoutMessage) {
+                            lockoutBanner.style.display = 'flex';
+                            lockoutBanner.style.background = 'rgba(220,38,38,0.25)';
+                            lockoutBanner.style.borderColor = '#EF4444';
+                            lockoutBanner.style.color = '#FCA5A5';
+                            lockoutMessage.innerText = data.message || 'Sorry !!! Authentication failed. Please verify credentials.';
+                        }
+                    }
+                }
+            } catch (netErr) {
+                console.warn('REST API failed, falling back to standard secure form submission:', netErr);
+                // Graceful fallback: If async REST API fails, submit standard HTTP form directly
+                loginForm.submit();
             }
         });
     }
