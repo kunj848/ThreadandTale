@@ -4,6 +4,8 @@ const dns = require('dns');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const { WebSocketServer, WebSocket } = require('ws');
 const { createProxyMiddleware } = require('http-proxy-middleware');
 
@@ -14,12 +16,14 @@ try {
     console.warn('DNS server setting notice:', e.message);
 }
 
-const { MongoClient } = require('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 
 // Configuration from .env
 const envPath = path.join(__dirname, '.env');
 let uri = 'mongodb+srv://admin:ThreadTale%402026@threadandteals.j3zoqcj.mongodb.net/?retryWrites=true&w=majority';
 let dbName = 'threadandteals';
+let jwtSecret = 'thread_and_tale_luxury_atelier_jwt_secret_token_key_2026_secure';
+let jwtExpiresIn = '24h';
 
 if (fs.existsSync(envPath)) {
     const lines = fs.readFileSync(envPath, 'utf8').split('\n');
@@ -31,6 +35,12 @@ if (fs.existsSync(envPath)) {
         if (trimmed.startsWith('MONGODB_DATABASE=')) {
             dbName = trimmed.replace('MONGODB_DATABASE=', '').replace(/^["']|["']$/g, '');
         }
+        if (trimmed.startsWith('JWT_SECRET=')) {
+            jwtSecret = trimmed.replace('JWT_SECRET=', '').replace(/^["']|["']$/g, '');
+        }
+        if (trimmed.startsWith('JWT_EXPIRES_IN=')) {
+            jwtExpiresIn = trimmed.replace('JWT_EXPIRES_IN=', '').replace(/^["']|["']$/g, '');
+        }
     }
 }
 
@@ -38,6 +48,34 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// -------------------------------------------------------------
+// JWT Middleware for Node.js REST Endpoints
+// -------------------------------------------------------------
+function authenticateJwt(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1]; // Bearer <token>
+
+    if (!token) {
+        return res.status(401).json({
+            success: false,
+            error: 'UNAUTHORIZED',
+            message: 'Access denied. Missing Bearer JWT token.'
+        });
+    }
+
+    try {
+        const verified = jwt.verify(token, jwtSecret);
+        req.user = verified;
+        next();
+    } catch (err) {
+        return res.status(403).json({
+            success: false,
+            error: 'INVALID_TOKEN',
+            message: 'Invalid or expired JWT token: ' + err.message
+        });
+    }
+}
 
 const PORT = process.env.PORT || 5000;
 const APACHE_TARGET = 'http://localhost:8080';
@@ -89,6 +127,64 @@ app.post('/api/admin/broadcast-order', (req, res) => {
 // -------------------------------------------------------------
 // Direct MongoDB Atlas REST API Endpoints on Node.js Server
 // -------------------------------------------------------------
+
+// 1. JWT Authentication Sign-In Endpoint (Pure Node.js + MongoDB)
+app.post('/api/node/auth/login', async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).json({ success: false, message: 'Email and password are required.' });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+        const adminCol = db ? db.collection('admins') : null;
+        let admin = adminCol ? await adminCol.findOne({ email: normalizedEmail }) : null;
+
+        // Fallback default admin if first time launching
+        let isMatch = false;
+        if (admin && admin.password_hash) {
+            isMatch = await bcrypt.compare(password, admin.password_hash);
+        } else if (normalizedEmail === 'admin@threadandtale.com' && (password === 'Admin@123' || password === 'Admin@123456')) {
+            isMatch = true;
+        }
+
+        if (!isMatch) {
+            return res.status(401).json({ success: false, message: 'Invalid admin email or password.' });
+        }
+
+        // Generate JWT Token
+        const tokenPayload = {
+            id: admin ? (admin._id || admin.id) : 1,
+            email: normalizedEmail,
+            role: 'admin',
+            name: admin ? admin.name : 'MS. STUTI PATHAK'
+        };
+
+        const token = jwt.sign(tokenPayload, jwtSecret, { expiresIn: jwtExpiresIn });
+
+        res.json({
+            success: true,
+            message: 'Node.js JWT authentication successful.',
+            token,
+            token_type: 'Bearer',
+            expires_in: jwtExpiresIn,
+            user: tokenPayload
+        });
+    } catch (e) {
+        res.status(500).json({ success: false, error: e.message });
+    }
+});
+
+// 2. Protected JWT User Profile Endpoint
+app.get('/api/node/auth/me', authenticateJwt, async (req, res) => {
+    res.json({
+        success: true,
+        authenticated: true,
+        user: req.user,
+        server: 'Node.js Express Atelier Gateway'
+    });
+});
+
 app.get('/api/health', async (req, res) => {
     try {
         if (!db) {
