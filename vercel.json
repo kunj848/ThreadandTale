@@ -1,109 +1,19 @@
 {
   "version": 2,
-  "functions": {
-    "api/**/*.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/index.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/about.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/cart.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/category.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/checkout.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/login.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/orders.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/product-details.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/products.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "client/search.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/login.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/dashboard.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/orders.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/products.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/categories.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/settings.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/reports.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/inventory.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/audit-logs.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/logout.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/product-add.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/product-edit.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "admin/product-delete.php": {
-      "runtime": "vercel-php@0.7.3"
-    },
-    "index.php": {
-      "runtime": "vercel-php@0.7.3"
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node"
     }
-  },
+  ],
   "routes": [
     {
       "src": "/assets/(.*)",
       "dest": "/assets/$1"
     },
     {
-      "src": "/admin/(.*)",
-      "dest": "/admin/$1"
-    },
-    {
-      "src": "/client/(.*)",
-      "dest": "/client/$1"
-    },
-    {
-      "src": "/api/(.*)",
-      "dest": "/api/$1"
-    },
-    {
-      "src": "/",
-      "dest": "/client/index.php"
+      "src": "/(.*)",
+      "dest": "/server.js"
     }
-  ],
-  "env": {
-    "APP_ENV": "production",
-    "APP_DEBUG": "false",
-    "DB_PRIMARY": "mongodb",
-    "MONGODB_URI": "mongodb+srv://admin:ThreadTale%402026@threadandteals.j3zoqcj.mongodb.net/?retryWrites=true&w=majority",
-    "MONGODB_DATABASE": "threadandteals"
-  }
+  ]
 }
