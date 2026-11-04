@@ -856,7 +856,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                     </label>
                                     <div class="padd-input-wrap">
                                         <i class="fas fa-barcode field-icon"></i>
-                                        <input type="text" name="sku" id="pSku" placeholder="e.g. WK-001" required>
+                                        <input type="text" name="sku" id="pSku" placeholder="Select category to generate 12-digit SKU" required>
                                     </div>
                                 </div>
 
@@ -1301,65 +1301,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             });
     }
 
-    // Automatic Category & Product-Based Unique SKU Generation
+    // Automatic Category-Based 12-Character Unique SKU Generation
+    // Triggered ONLY when a Category is selected (not on typing product name)
     function handleCategorySelect(sel) {
         if (!sel) sel = document.getElementById('pCategory');
         if (!sel) return;
 
         var opt = sel.options ? sel.options[sel.selectedIndex] : null;
         var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
-        if (catName.includes('Select')) catName = '';
-
-        var nameInput = document.getElementById('pName');
-        var prodName = nameInput ? nameInput.value.trim() : '';
-
+        var catVal = sel.value || '';
         var skuInput = document.getElementById('pSku');
         if (!skuInput) return;
 
-        var prodLower = prodName.toLowerCase();
-        var catLower  = catName.toLowerCase();
+        // If no category selected, do not show any SKU code
+        if (!catVal || catName.includes('Select') || catName.trim() === '') {
+            skuInput.value = '';
+            skuInput.placeholder = 'Select category to generate 12-digit SKU';
+            if (sel && sel.tagName === 'SELECT') {
+                sel.focus();
+                sel.style.borderColor = '#C59B27';
+                setTimeout(function() { sel.style.borderColor = ''; }, 1200);
+            }
+            return;
+        }
+
+        var catLower = catName.toLowerCase().trim();
         var prefix = '';
 
-        // 1. Check Product Name first for specific garment type
-        if (prodLower.includes('blazer') || prodLower.includes('balesar') || prodLower.includes('coat')) prefix = 'BLZ';
-        else if (prodLower.includes('kurti') || prodLower.includes('kurta')) prefix = 'KUR';
-        else if (prodLower.includes('tishrt') || prodLower.includes('t-shirt') || prodLower.includes('tshirt') || prodLower.includes('polo') || prodLower.includes('tee')) prefix = 'TSH';
-        else if (prodLower.includes('saree') || prodLower.includes('sari')) prefix = 'SAR';
-        else if (prodLower.includes('lehenga') || prodLower.includes('choli') || prodLower.includes('ghagra')) prefix = 'LEH';
-        else if (prodLower.includes('shirt')) prefix = 'SHT';
-        else if (prodLower.includes('dress') || prodLower.includes('gown') || prodLower.includes('frock')) prefix = 'DRS';
-        else if (prodLower.includes('suit') || prodLower.includes('tuxedo')) prefix = 'SUT';
-        else if (prodLower.includes('tradition') || prodLower.includes('ethnic') || prodLower.includes('sherwani')) prefix = 'TRA';
-        else if (prodLower.includes('shoe') || prodLower.includes('jooti') || prodLower.includes('mojari') || prodLower.includes('footwear')) prefix = 'SHO';
-        else if (prodLower.includes('bag') || prodLower.includes('purse') || prodLower.includes('clutch')) prefix = 'BAG';
-
-        // 2. Check Category Name
-        if (!prefix) {
-            if (catLower.includes('blazer') || catLower.includes('balesar') || catLower.includes('coat')) prefix = 'BLZ';
-            else if (catLower.includes('kurti') || catLower.includes('kurta')) prefix = 'KUR';
-            else if (catLower.includes('tishrt') || catLower.includes('t-shirt') || catLower.includes('tshirt') || catLower.includes('polo')) prefix = 'TSH';
-            else if (catLower.includes('saree') || catLower.includes('sari')) prefix = 'SAR';
-            else if (catLower.includes('lehenga') || catLower.includes('choli')) prefix = 'LEH';
-            else if (catLower.includes('shirt')) prefix = 'SHT';
-            else if (catLower.includes('dress') || catLower.includes('gown')) prefix = 'DRS';
-            else if (catLower.includes('suit')) prefix = 'SUT';
-            else if (catLower.includes('tradition') || catLower.includes('ethnic')) prefix = 'TRA';
-            else if (catLower.includes('shoe') || catLower.includes('footwear')) prefix = 'SHO';
-            else if (catLower.includes('bag') || catLower.includes('purse')) prefix = 'BAG';
-            else if (catLower.includes('kid') || catLower.includes('child')) prefix = 'KID';
-            else if (catLower.includes('women')) prefix = 'WOM';
-            else if (catLower.includes('men')) prefix = 'MEN';
-        }
-
-        // 3. Fallbacks
-        if (!prefix && catName) {
+        // Detect 3-letter prefix solely from selected Category
+        if (catLower.includes('blazer') || catLower.includes('balesar') || catLower.includes('coat')) prefix = 'BLZ';
+        else if (catLower.includes('kurti') || catLower.includes('kurta')) prefix = 'KUR';
+        else if (catLower.includes('tishrt') || catLower.includes('t-shirt') || catLower.includes('tshirt') || catLower.includes('polo')) prefix = 'TSH';
+        else if (catLower.includes('saree') || catLower.includes('sari')) prefix = 'SAR';
+        else if (catLower.includes('lehenga') || catLower.includes('choli')) prefix = 'LEH';
+        else if (catLower.includes('shirt')) prefix = 'SHT';
+        else if (catLower.includes('dress') || catLower.includes('gown')) prefix = 'DRS';
+        else if (catLower.includes('suit')) prefix = 'SUT';
+        else if (catLower.includes('tradition') || catLower.includes('ethnic')) prefix = 'TRA';
+        else if (catLower.includes('shoe') || catLower.includes('footwear') || catLower.includes('jooti')) prefix = 'SHO';
+        else if (catLower.includes('bag') || catLower.includes('purse') || catLower.includes('clutch')) prefix = 'BAG';
+        else if (catLower.includes('kid') || catLower.includes('child')) prefix = 'KID';
+        else if (catLower.includes('women') || catLower.includes('woman')) prefix = 'WOM';
+        else if (catLower.includes('men') || catLower.includes('man')) prefix = 'MEN';
+        else {
             var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
-            if (cleanCat.length >= 3) prefix = cleanCat.substring(0, 3);
+            prefix = cleanCat.substring(0, 3);
         }
-        if (!prefix && prodName) {
-            var cleanProd = prodName.replace(/[^a-zA-Z]/g, '').toUpperCase();
-            if (cleanProd.length >= 3) prefix = cleanProd.substring(0, 3);
-        }
+
         if (!prefix || prefix.length < 3) {
             prefix = ((prefix || 'TTX') + 'XXX').substring(0, 3);
         }
@@ -1367,11 +1355,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         var year = new Date().getFullYear();
 
-        // Show subtle visual hint while querying unique database sequence
+        // Visual loading feedback
         skuInput.style.borderColor = '#C59B27';
         skuInput.style.background = '#FAF7EE';
 
-        // Query Server for Exact Database-Verified Sequential SKU
+        // Query server for exact 12-character unique sequence (e.g. BLZ-2026-003)
         var apiEndpoints = [
             '../api/v1/sku/generate.php',
             '/api/v1/sku/generate.php',
@@ -1380,10 +1368,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         function tryFetchSku(idx) {
             if (idx >= apiEndpoints.length) {
-                // Offline fallback: keep existing or use 00001
-                if (!skuInput.value || skuInput.value.includes('-' + year + '-')) {
-                    skuInput.value = prefix + '-' + year + '-00001';
-                }
+                // Offline fallback: exactly 12 characters (3 + 1 + 4 + 1 + 3 = 12)
+                skuInput.value = prefix + '-' + year + '-001';
                 skuInput.style.borderColor = '';
                 skuInput.style.background = '';
                 return;
@@ -1392,7 +1378,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             if (!endpoint) return tryFetchSku(idx + 1);
 
             var queryParams = '?category_name=' + encodeURIComponent(catName) +
-                              '&product_name=' + encodeURIComponent(prodName) +
                               '&prefix=' + encodeURIComponent(prefix) +
                               '&t=' + Date.now();
 
@@ -1420,30 +1405,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         tryFetchSku(0);
     }
 
-    // Attach automated category and input event listeners
+    // Attach automated category event listeners ONLY (never on typing product name)
     document.addEventListener('DOMContentLoaded', function() {
         var catSel = document.getElementById('pCategory');
         if (catSel) {
             catSel.addEventListener('change', function() { handleCategorySelect(this); });
-            catSel.addEventListener('input', function() { handleCategorySelect(this); });
+            // Only trigger if an actual category is already pre-selected
             if (catSel.value && catSel.selectedIndex > 0) {
                 handleCategorySelect(catSel);
             }
-        }
-
-        var pNameInp = document.getElementById('pName');
-        if (pNameInp) {
-            var skuNameTimer = null;
-            pNameInp.addEventListener('input', function() {
-                clearTimeout(skuNameTimer);
-                skuNameTimer = setTimeout(function() {
-                    var sInput = document.getElementById('pSku');
-                    var currYear = new Date().getFullYear();
-                    if (!sInput.value || sInput.value.includes('-' + currYear + '-')) {
-                        handleCategorySelect();
-                    }
-                }, 500);
-            });
         }
     });
 
