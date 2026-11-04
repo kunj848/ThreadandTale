@@ -72,9 +72,12 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
             <span>Suppliers</span>
         </a>
 
-        <a href="#" class="sidebar-link" onclick="alert('Customer CRM module synchronized with MongoDB Atlas.'); return false;">
+        <a href="<?= base_url('admin/customers.php') ?>" class="sidebar-link <?= ($currentPage ?? '') === 'customers' ? 'active' : '' ?>">
             <i class="fas fa-user-friends"></i>
             <span>Customers</span>
+            <?php if (($currentPage ?? '') === 'customers'): ?>
+                <i class="fas fa-chevron-right sidebar-chevron"></i>
+            <?php endif; ?>
         </a>
 
         <a href="#" class="sidebar-link" onclick="alert('Analytics & Reports generated from MongoDB Atlas orders.'); return false;">

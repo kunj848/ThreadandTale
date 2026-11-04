@@ -2861,27 +2861,41 @@ html, body {
     gap: 1.25rem !important;
 }
 
-.main-header .nav-menu {
-    display: flex !important;
-    align-items: center !important;
-    gap: 1.5rem !important;
-    list-style: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    flex-shrink: 0 !important;
+@media (min-width: 993px) {
+    .main-header .nav-menu {
+        display: flex !important;
+        align-items: center !important;
+        gap: 1.5rem !important;
+        list-style: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        flex-shrink: 0 !important;
+    }
+    .main-header .search-wrapper {
+        display: flex !important;
+        flex: 1 !important;
+        max-width: 420px !important;
+        min-width: 200px !important;
+        margin: 0 1rem !important;
+    }
 }
 
-.main-header .search-wrapper {
-    flex: 1 !important;
-    max-width: 420px !important;
-    min-width: 200px !important;
-    margin: 0 1rem !important;
+@media (max-width: 992px) {
+    .main-header .nav-menu {
+        display: none !important;
+    }
+    .main-header .search-wrapper {
+        display: none !important;
+    }
+    .mobile-search-btn {
+        display: inline-flex !important;
+    }
 }
 
 .main-header .header-actions {
     display: flex !important;
     align-items: center !important;
-    gap: 0.85rem !important;
+    gap: 0.65rem !important;
     flex-shrink: 0 !important;
 }
 
@@ -3254,4 +3268,171 @@ html, body {
 
 [data-theme="dark"] .user-account-menu a:hover {
     background: rgba(197, 155, 39, 0.15) !important;
+}
+
+/* ==============================================================================
+   UNIVERSAL RESPONSIVE ARCHITECTURE MATRIX
+   Flawless cross-device rendering: Mobile, Tablet, Desktop, Laptop, TV, 
+   Foldables (Galaxy Fold / Flip - Horizontal & Vertical fold states)
+   ============================================================================== */
+
+/* 1. Foldable / Flip Phones & Compact Screens (<= 360px) */
+@media (max-width: 360px) {
+    .container {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+    }
+    .brand-logo-img {
+        width: 34px !important;
+        height: 34px !important;
+    }
+    .brand-name {
+        font-size: 0.98rem !important;
+    }
+    .brand-tagline {
+        display: none !important;
+    }
+    .header-actions {
+        gap: 0.35rem !important;
+    }
+    .header-action-btn {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 0.85rem !important;
+    }
+    .user-logged-in-pill {
+        padding: 0 !important;
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 50% !important;
+    }
+    .user-logged-in-pill span:nth-child(2),
+    .user-logged-in-pill i.fa-chevron-down {
+        display: none !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+    .hero-main-title,
+    .editorial-title {
+        font-size: 1.85rem !important;
+    }
+    .editorial-hero-box,
+    .hero-box {
+        padding: 1.25rem 1rem !important;
+        border-radius: 18px !important;
+    }
+    .checkout-card {
+        padding: 1rem 0.85rem !important;
+        border-radius: 14px !important;
+    }
+}
+
+/* 2. Standard Mobile Phones (361px to 480px) */
+@media (min-width: 361px) and (max-width: 480px) {
+    .container {
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+    }
+    .brand-logo-img {
+        width: 38px !important;
+        height: 38px !important;
+    }
+    .brand-name {
+        font-size: 1.1rem !important;
+    }
+    .brand-tagline {
+        font-size: 0.62rem !important;
+    }
+    .user-logged-in-pill {
+        padding: 0 !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 50% !important;
+    }
+    .user-logged-in-pill span:nth-child(2),
+    .user-logged-in-pill i.fa-chevron-down {
+        display: none !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.25rem !important;
+    }
+}
+
+/* 3. Phablets & Small Tablets / Unfolded Flip (481px to 768px) */
+@media (min-width: 481px) and (max-width: 768px) {
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+    .user-logged-in-pill span:nth-child(2) {
+        max-width: 70px !important;
+    }
+}
+
+/* 4. Tablets & Foldables Horizontal Mode (769px to 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1.5rem !important;
+    }
+    .checkout-grid {
+        grid-template-columns: 1.2fr 1fr !important;
+        gap: 1.75rem !important;
+    }
+}
+
+/* 5. Laptops & Standard Desktops (1025px to 1440px) */
+@media (min-width: 1025px) and (max-width: 1440px) {
+    .container {
+        max-width: 1240px !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 1.75rem !important;
+    }
+}
+
+/* 6. High-Resolution Displays, 4K & Smart TVs (>= 1441px) */
+@media (min-width: 1441px) {
+    .container {
+        max-width: 1400px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 2.25rem !important;
+    }
+    .hero-main-title,
+    .editorial-title {
+        font-size: 3.8rem !important;
+    }
+}
+
+/* 7. Horizontal Flip & Landscape Viewport Optimization (Foldables & Phones in Landscape) */
+@media (max-height: 520px) and (orientation: landscape) {
+    .main-header {
+        position: relative !important;
+    }
+    .atelier-auth-modal .atelier-auth-card {
+        max-height: 94vh !important;
+        overflow-y: auto !important;
+        padding: 1.25rem !important;
+    }
+    .editorial-hero-box,
+    .hero-box {
+        padding: 1.5rem !important;
+    }
+    .mobile-bottom-nav {
+        height: 52px !important;
+    }
 }

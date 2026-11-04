@@ -73,7 +73,44 @@ $total = $subtotal + $shipping;
 .checkout-item-price { font-weight: 700; font-size: 1.05rem; color: #1A120B; white-space: nowrap; }
 .btn-place-order { width: 100%; height: 54px; border-radius: 14px; background: linear-gradient(135deg, #B68620 0%, #C59B27 100%); color: #FFFFFF; font-size: 1.05rem; font-weight: 700; border: none; cursor: pointer; box-shadow: 0 8px 24px rgba(182, 134, 32, 0.3); transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 0.65rem; }
 .btn-place-order:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(182, 134, 32, 0.4); }
-@media (max-width: 900px) { .checkout-grid { grid-template-columns: 1fr; gap: 2rem; } }
+@media (max-width: 992px) {
+    .checkout-wrapper { padding-top: 1.5rem; padding-bottom: 5rem; }
+    .checkout-grid {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 1.5rem !important;
+    }
+    .checkout-summary-col {
+        order: -1 !important; /* Puts Selected Product Preview on TOP on mobile so buyer sees their items immediately */
+        width: 100% !important;
+    }
+    .checkout-summary-col .checkout-card {
+        position: static !important;
+        padding: 1.5rem !important;
+    }
+    .checkout-forms-col {
+        width: 100% !important;
+    }
+    .checkout-card {
+        padding: 1.5rem !important;
+        border-radius: 18px !important;
+    }
+    .checkout-form-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .checkout-wrapper { padding-top: 1rem; padding-left: 0.65rem; padding-right: 0.65rem; }
+    .checkout-card { padding: 1.15rem 0.95rem !important; border-radius: 16px !important; }
+    .checkout-section-title { font-size: 1.25rem !important; margin-bottom: 1rem !important; }
+    .checkout-item-row { gap: 0.75rem !important; }
+    .checkout-item-img { width: 52px !important; height: 52px !important; border-radius: 10px !important; }
+    .checkout-item-name { font-size: 0.88rem !important; }
+    .checkout-item-price { font-size: 0.95rem !important; }
+    .btn-place-order { height: 48px !important; font-size: 0.95rem !important; }
+}
 [data-theme="dark"] .checkout-wrapper h1,
 [data-theme="dark"] .checkout-wrapper h2,
 [data-theme="dark"] .checkout-wrapper h3,
@@ -104,7 +141,7 @@ $total = $subtotal + $shipping;
         <div class="checkout-grid">
             
             <!-- Left: Full Buyer Details, Addresses, Cascading Selectors & Payment -->
-            <div>
+            <div class="checkout-forms-col">
                 <!-- 1. Buyer Contact Details -->
                 <div class="checkout-card" style="margin-bottom: 2rem;">
                     <h2 class="checkout-section-title">
@@ -229,7 +266,7 @@ $total = $subtotal + $shipping;
             </div>
 
             <!-- Right: Order Summary (Strictly Selected Items Only) -->
-            <div>
+            <div class="checkout-summary-col">
                 <div class="checkout-card" style="position: sticky; top: 100px;">
                     <h2 class="checkout-section-title">
                         <i class="fas fa-shopping-bag" style="color: #B68620;"></i>

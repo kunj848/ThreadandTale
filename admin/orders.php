@@ -2,8 +2,10 @@
 require_once __DIR__ . '/includes/auth_check.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
 $db = Database::getInstance();
+$mongo = MongoDBService::getInstance();
 
 // Handle Drop / Delete Order Request (Single or Bulk) with Super Admin Password Verification
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_orders') {
@@ -22,12 +24,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         $deletedCount = 0;
         foreach ($orderIds as $oid) {
-            $oid = (int)$oid;
-            if ($oid > 0) {
-                // Delete order items first
-                $db->query("DELETE FROM order_items WHERE order_id = :oid", ['oid' => $oid]);
-                // Delete order
-                $db->query("DELETE FROM orders WHERE id = :id", ['id' => $oid]);
+            $oidStr = trim((string)$oid);
+            if (!empty($oidStr)) {
+                // Delete from MongoDB Atlas
+                if ($mongo->isConnected()) {
+                    $mongo->delete('orders', ['order_number' => $oidStr]);
+                    $mongo->delete('orders', ['sqlite_id' => (int)$oidStr]);
+                }
+                // Delete from SQLite
+                if (is_numeric($oidStr)) {
+                    $db->query("DELETE FROM order_items WHERE order_id = :oid", ['oid' => (int)$oidStr]);
+                    $db->query("DELETE FROM orders WHERE id = :id", ['id' => (int)$oidStr]);
+                } else {
+                    $db->query("DELETE FROM orders WHERE order_number = :num", ['num' => $oidStr]);
+                }
                 $deletedCount++;
             }
         }
@@ -38,7 +48,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-$orders = $db->fetchAll("SELECT * FROM orders ORDER BY created_at DESC");
+if ($mongo->isConnected()) {
+    $rawOrders = $mongo->find('orders', [], ['sort' => ['created_at' => -1]]);
+    $orders = [];
+    foreach ($rawOrders as $ro) {
+        $orders[] = [
+            'id' => $ro['order_number'] ?? ($ro['sqlite_id'] ?? ($ro['_id']['$oid'] ?? '')),
+            'order_number' => $ro['order_number'] ?? '',
+            'customer_name' => $ro['customer_name'] ?? 'Guest Buyer',
+            'customer_email' => $ro['customer_email'] ?? '',
+            'customer_phone' => $ro['customer_phone'] ?? '',
+            'shipping_address' => $ro['shipping_address'] ?? '',
+            'total_amount' => $ro['total_amount'] ?? ($ro['grand_total'] ?? 0),
+            'status' => $ro['status'] ?? ($ro['order_status'] ?? 'pending'),
+            'payment_method' => $ro['payment_method'] ?? 'COD',
+            'payment_status' => $ro['payment_status'] ?? 'pending',
+            'created_at' => $ro['created_at'] ?? date('Y-m-d H:i:s'),
+            'invoice_pdf' => $ro['invoice_pdf'] ?? ('assets/uploads/invoices/invoice_' . ($ro['order_number'] ?? '') . '.pdf')
+        ];
+    }
+} else {
+    $orders = $db->fetchAll("SELECT * FROM orders ORDER BY created_at DESC");
+}
 $flashes = get_flashes();
 ?>
 <!DOCTYPE html>

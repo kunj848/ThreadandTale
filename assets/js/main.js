@@ -582,7 +582,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const email = user.email || '';
                 const initial = displayName.charAt(0).toUpperCase();
 
-                const profileBtns = document.querySelectorAll('.user-profile-circle, a[onclick*="openAtelierAuthModal"]');
+                const profileBtns = document.querySelectorAll('.header-actions .user-profile-circle, .header-actions a[onclick*="openAtelierAuthModal"]');
                 profileBtns.forEach(btn => {
                     const parent = btn.parentElement;
                     if (parent && !parent.querySelector('.user-profile-dropdown-wrap')) {
@@ -627,6 +627,15 @@ document.addEventListener('DOMContentLoaded', function() {
                         btn.replaceWith(wrap);
                     }
                 });
+
+                // Update bottom navigation profile button cleanly without pill overflow
+                const bottomProfileLink = document.querySelector('.mobile-bottom-nav a[onclick*="openAtelierAuthModal"]');
+                if (bottomProfileLink) {
+                    bottomProfileLink.removeAttribute('onclick');
+                    bottomProfileLink.href = (window.BASE_URL || '') + '/client/orders.php';
+                    const span = bottomProfileLink.querySelector('span');
+                    if (span) span.innerText = displayName;
+                }
             }
         })
         .catch(() => {});

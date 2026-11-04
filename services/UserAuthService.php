@@ -171,6 +171,17 @@ class UserAuthService {
 
         $userId = $db->lastInsertId();
 
+        // Sync new user to MongoDB Atlas cloud database
+        self::syncUserToMongo([
+            'username'      => $username,
+            'email'         => $email,
+            'phone'         => $phone,
+            'is_verified'   => 0,
+            'auth_provider' => 'standard',
+            'created_at'    => date('Y-m-d H:i:s'),
+            'updated_at'    => date('Y-m-d H:i:s')
+        ]);
+
         // 7. Send OTP Verification Email
         $mailSubject = "Thread & Tale — Verify Your Haute Couture Account [Code: {$otp}]";
         $mailBody = "
@@ -231,6 +242,9 @@ class UserAuthService {
             'otp_expires_at' => null,
             'updated_at' => date('Y-m-d H:i:s')
         ], 'id = :id', ['id' => $user['id']]);
+
+        $user['is_verified'] = 1;
+        self::syncUserToMongo($user);
 
         // Auto login
         self::establishSession($user);
@@ -494,6 +508,17 @@ class UserAuthService {
                 'updated_at' => date('Y-m-d H:i:s')
             ]);
             $userId = $db->lastInsertId();
+
+        // Sync new user to MongoDB Atlas cloud database
+        self::syncUserToMongo([
+            'username'      => $username,
+            'email'         => $email,
+            'phone'         => $phone,
+            'is_verified'   => 0,
+            'auth_provider' => 'standard',
+            'created_at'    => date('Y-m-d H:i:s'),
+            'updated_at'    => date('Y-m-d H:i:s')
+        ]);
             $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $userId]);
         } else {
             // Existing user: ensure has unique customer ID
@@ -577,6 +602,11 @@ class UserAuthService {
             'last_login_at' => date('Y-m-d H:i:s'),
             'last_login_ip' => $ip
         ], 'id = :id', ['id' => $user['id']]);
+
+        $user['is_verified'] = 1;
+        $user['customer_uid'] = $custId;
+        $user['auth_provider'] = 'google';
+        self::syncUserToMongo($user);
 
         // Send Welcome Email with Customer ID & Password (Only in Email for Privacy & Security)
         $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
@@ -663,6 +693,167 @@ class UserAuthService {
                 ]);
             }
         } catch (\Throwable $e) {}
+    }
+
+    /**
+     * Synchronize User Profile to MongoDB Atlas (threadandteals.users)
+     */
+    public static function syncUserToMongo(array $userData): void {
+        try {
+            $mongo = MongoDBService::getInstance();
+            if (!$mongo->isConnected()) return;
+
+            $email = strtolower(trim($userData['email'] ?? ''));
+            if (empty($email)) return;
+
+            $doc = [
+                'username'      => trim($userData['username'] ?? ''),
+                'email'         => $email,
+                'phone'         => $userData['phone'] ?? '',
+                'customer_uid'  => $userData['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($email), 0, 6))),
+                'is_verified'   => (int)($userData['is_verified'] ?? 0),
+                'auth_provider' => $userData['auth_provider'] ?? 'standard',
+                'last_login_at' => $userData['last_login_at'] ?? date('Y-m-d H:i:s'),
+                'last_login_ip' => $userData['last_login_ip'] ?? ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'),
+                'updated_at'    => date('Y-m-d H:i:s')
+            ];
+
+            if (!empty($userData['password_hash'])) {
+                $doc['password_hash'] = $userData['password_hash'];
+            }
+
+            $existing = $mongo->findOne('users', ['email' => $email]);
+            if ($existing) {
+                $mongo->updateOne('users', ['email' => $email], $doc);
+            } else {
+                $doc['created_at'] = $userData['created_at'] ?? date('Y-m-d H:i:s');
+                $mongo->insertOne('users', $doc);
+            }
+        } catch (\Throwable $e) {
+            error_log("MongoDB user sync error: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get Total Registered Customers Count (MongoDB Primary, SQLite Fallback)
+     */
+    public static function getTotalCustomersCount(): int {
+        try {
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $cnt = $mongo->count('users');
+                if ($cnt > 0) return $cnt;
+            }
+            $db = Database::getInstance();
+            $row = $db->fetchOne("SELECT COUNT(*) as cnt FROM users");
+            return (int)($row['cnt'] ?? 0);
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Get Paginated Customers List with Dynamic Order Metrics
+     */
+    public static function getCustomers(array $filters = [], int $page = 1, int $perPage = 20): array {
+        $customers = [];
+        $total = 0;
+        $mongo = MongoDBService::getInstance();
+
+        if ($mongo->isConnected()) {
+            $queryFilter = [];
+            if (!empty($filters['search'])) {
+                $s = trim($filters['search']);
+                $queryFilter['$or'] = [
+                    ['username' => ['$regex' => $s, '$options' => 'i']],
+                    ['email' => ['$regex' => $s, '$options' => 'i']],
+                    ['customer_uid' => ['$regex' => $s, '$options' => 'i']],
+                    ['phone' => ['$regex' => $s, '$options' => 'i']]
+                ];
+            }
+            if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
+                $queryFilter['is_verified'] = (int)$filters['status'];
+            }
+
+            $total = $mongo->count('users', $queryFilter);
+            $offset = max(0, ($page - 1) * $perPage);
+            $docs = $mongo->find('users', $queryFilter, [
+                'sort' => ['created_at' => -1],
+                'skip' => $offset,
+                'limit' => $perPage
+            ]);
+
+            // Calculate order statistics for each customer
+            foreach ($docs as $doc) {
+                $email = strtolower($doc['email'] ?? '');
+                $orderCount = 0;
+                $totalSpent = 0.0;
+                if (!empty($email)) {
+                    $userOrders = $mongo->find('orders', ['customer_email' => $email]);
+                    $orderCount = count($userOrders);
+                    foreach ($userOrders as $uo) {
+                        $totalSpent += (float)($uo['total_amount'] ?? $uo['grand_total'] ?? 0);
+                    }
+                }
+
+                $customers[] = [
+                    'id'            => $doc['_id']['$oid'] ?? ($doc['_id'] ?? ''),
+                    'customer_uid'  => $doc['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($email), 0, 6))),
+                    'username'      => $doc['username'] ?? 'Valued Client',
+                    'email'         => $doc['email'] ?? '',
+                    'phone'         => $doc['phone'] ?? '',
+                    'is_verified'   => (int)($doc['is_verified'] ?? 1),
+                    'auth_provider' => $doc['auth_provider'] ?? 'standard',
+                    'order_count'   => $orderCount,
+                    'total_spent'   => $totalSpent,
+                    'created_at'    => $doc['created_at'] ?? '2026-11-04 00:00:00',
+                    'last_login_at' => $doc['last_login_at'] ?? ($doc['created_at'] ?? '')
+                ];
+            }
+        } else {
+            // SQLite Fallback
+            $db = Database::getInstance();
+            $where = [];
+            $params = [];
+            if (!empty($filters['search'])) {
+                $where[] = "(username LIKE :s OR email LIKE :s OR phone LIKE :s OR customer_uid LIKE :s)";
+                $params['s'] = '%' . trim($filters['search']) . '%';
+            }
+            if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
+                $where[] = "is_verified = :v";
+                $params['v'] = (int)$filters['status'];
+            }
+            $whereStr = count($where) ? "WHERE " . implode(" AND ", $where) : "";
+            $cntRow = $db->fetchOne("SELECT COUNT(*) as cnt FROM users {$whereStr}", $params);
+            $total = (int)($cntRow['cnt'] ?? 0);
+
+            $offset = max(0, ($page - 1) * $perPage);
+            $rows = $db->fetchAll("SELECT * FROM users {$whereStr} ORDER BY created_at DESC LIMIT {$perPage} OFFSET {$offset}", $params);
+            foreach ($rows as $r) {
+                $customers[] = [
+                    'id'            => $r['id'],
+                    'customer_uid'  => $r['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($r['email']), 0, 6))),
+                    'username'      => $r['username'],
+                    'email'         => $r['email'],
+                    'phone'         => $r['phone'] ?? '',
+                    'is_verified'   => (int)($r['is_verified'] ?? 0),
+                    'auth_provider' => $r['auth_provider'] ?? 'standard',
+                    'order_count'   => 0,
+                    'total_spent'   => 0.0,
+                    'created_at'    => $r['created_at'],
+                    'last_login_at' => $r['last_login_at'] ?? ''
+                ];
+            }
+        }
+
+        $totalPages = ceil(max(1, $total) / max(1, $perPage));
+        return [
+            'customers'    => $customers,
+            'total'        => $total,
+            'current_page' => $page,
+            'total_pages'  => (int)$totalPages,
+            'per_page'     => $perPage
+        ];
     }
 }
 

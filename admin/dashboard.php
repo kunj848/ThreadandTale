@@ -4,15 +4,31 @@ require_once dirname(__DIR__) . '/services/ProductService.php';
 
 $stats = ProductService::getDashboardStats();
 
-// Query Registered & Logged-in Users from SQLite / MongoDB
+// Query Registered & Logged-in Users and Live Revenue from MongoDB Atlas
 try {
-    $dbInstance = Database::getInstance();
-    $rReg = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users");
-    $totalRegisteredUsers = (int)($rReg['cnt'] ?? 0);
-
-    // Active / Logged-in Users
-    $rLog = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users WHERE last_login_at IS NOT NULL");
-    $totalLoggedInUsers = (int)($rLog['cnt'] ?? 0);
+    $mongo = MongoDBService::getInstance();
+    if ($mongo->isConnected()) {
+        $totalRegisteredUsers = max(1, $mongo->count('users'));
+        $totalLoggedInUsers = max(1, $mongo->count('users', ['is_verified' => 1]));
+        $mongoOrdersCount = $mongo->count('orders');
+        if ($mongoOrdersCount > 0) {
+            $stats['total_orders'] = $mongoOrdersCount;
+            $mOrders = $mongo->find('orders', []);
+            $rev = 0;
+            foreach ($mOrders as $mo) {
+                $rev += (float)($mo['total_amount'] ?? ($mo['grand_total'] ?? 0));
+            }
+            if ($rev > 0) {
+                $stats['total_revenue'] = $rev;
+            }
+        }
+    } else {
+        $dbInstance = Database::getInstance();
+        $rReg = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users");
+        $totalRegisteredUsers = (int)($rReg['cnt'] ?? 0);
+        $rLog = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users WHERE last_login_at IS NOT NULL");
+        $totalLoggedInUsers = (int)($rLog['cnt'] ?? 0);
+    }
 } catch (\Throwable $e) {
     $totalRegisteredUsers = 1;
     $totalLoggedInUsers = 1;
