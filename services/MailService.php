@@ -70,7 +70,7 @@ class MailService {
         // 1. Priority: Check for Google Apps Script Webhook (Port 443 - zero Render firewall blocks)
         $webhookUrl = env('GMAIL_WEBHOOK_URL');
         if (!empty($webhookUrl)) {
-            $apiResult = self::sendViaGoogleWebhook($webhookUrl, $toEmail, $subject, $htmlBody, $textBody);
+            $apiResult = self::sendViaGoogleWebhook($webhookUrl, $toEmail, $subject, $htmlBody, $textBody, $attachments);
             if ($apiResult['success']) {
                 self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Google Apps Script Webhook');
                 return $apiResult;
@@ -80,7 +80,7 @@ class MailService {
         // 2. Check for Brevo HTTPS API (Port 443 - free 300 emails/day)
         $brevoKey = env('BREVO_API_KEY');
         if (!empty($brevoKey)) {
-            $apiResult = self::sendViaBrevo($brevoKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            $apiResult = self::sendViaBrevo($brevoKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody, $attachments);
             if ($apiResult['success']) {
                 self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Brevo HTTPS API');
                 return $apiResult;
@@ -90,7 +90,7 @@ class MailService {
         // 3. Check for Resend HTTPS API (Port 443)
         $resendKey = env('RESEND_API_KEY');
         if (!empty($resendKey)) {
-            $apiResult = self::sendViaResend($resendKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            $apiResult = self::sendViaResend($resendKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody, $attachments);
             if ($apiResult['success']) {
                 self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Resend HTTPS API');
                 return $apiResult;

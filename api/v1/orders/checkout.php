@@ -200,7 +200,7 @@ unset($oi);
 try {
     $mongo = MongoDBService::getInstance();
     if ($mongo->isConnected()) {
-        $mongo->insertOne('orders', [
+        $mongoRes = $mongo->insertOne('orders', [
             'sqlite_id' => (int)$orderDbId,
             'order_number' => $orderNumber,
             'customer_name' => $customerName,
@@ -212,7 +212,7 @@ try {
             'district' => $district,
             'taluka' => $taluka,
             'postal_code' => $postalCode,
-            'total_amount' => $totalAmount,
+            'total_amount' => (float)$totalAmount,
             'status' => 'confirmed',
             'payment_status' => 'cod',
             'items' => $orderItemsToInsert,
@@ -220,8 +220,13 @@ try {
             'invoice_pdf' => $pdfRelativePath,
             'created_at' => $now
         ]);
+        error_log("[MongoDB Atlas] Order #{$orderNumber} inserted into MongoDB Atlas successfully. ID: " . ($mongoRes ?: 'OK'));
+    } else {
+        error_log("[MongoDB Atlas] Notice: MongoDB not connected: " . $mongo->getLastError());
     }
-} catch (\Throwable $e) {}
+} catch (\Throwable $e) {
+    error_log("[MongoDB Atlas Exception] " . $e->getMessage());
+}
 
 // 8. WebSocket Notification to Node.js server (Real-Time Admin Pop-up & Alert)
 try {
