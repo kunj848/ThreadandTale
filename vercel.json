@@ -1,14 +1,76 @@
 {
   "version": 2,
-  "framework": null,
   "functions": {
     "api/**/*.php": {
       "runtime": "vercel-php@0.7.3"
     },
-    "client/**/*.php": {
+    "client/index.php": {
       "runtime": "vercel-php@0.7.3"
     },
-    "admin/**/*.php": {
+    "client/about.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/cart.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/category.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/checkout.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/login.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/orders.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/product-details.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/products.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "client/search.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/login.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/dashboard.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/orders.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/products.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/categories.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/settings.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/reports.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/inventory.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/audit-logs.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/logout.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/product-add.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/product-edit.php": {
+      "runtime": "vercel-php@0.7.3"
+    },
+    "admin/product-delete.php": {
       "runtime": "vercel-php@0.7.3"
     },
     "index.php": {
