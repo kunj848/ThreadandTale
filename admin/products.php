@@ -1231,7 +1231,7 @@ $catBadgeColors = [
                                             <button type="button" onclick="openProductQuickView(<?= $prodJson ?>)" class="catalog-action-btn" title="View Details" style="background: none; border: 1px solid var(--border, #E8DFD8); cursor: pointer;">
                                                 <i class="far fa-eye"></i>
                                             </button>
-                                            <a href="<?= base_url('admin/product-delete.php?id=' . $p['id']) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete <?= e(addslashes($p['name'])) ?>?');">
+                                            <a href="<?= base_url('admin/product-delete.php?id=' . urlencode((string)(!empty($p['id']) ? $p['id'] : (!empty($p['mongo_id']) ? $p['mongo_id'] : ($p['sku'] ?? ''))))) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete <?= e(addslashes($p['name'])) ?>?');">
                                                 <i class="far fa-trash-alt"></i>
                                             </a>
                                         </div>

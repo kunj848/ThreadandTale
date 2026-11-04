@@ -10,7 +10,12 @@ if (!empty($token) && !hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
     die('Security Error: Invalid or expired CSRF token.');
 }
 
-$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+$id = trim((string)($_GET['id'] ?? $_POST['id'] ?? ''));
+if ($id === '') {
+    set_flash('error', 'Invalid product identifier.');
+    redirect(base_url('admin/products.php'));
+}
+
 $product = ProductService::getProductById($id);
 
 if ($product) {
@@ -22,7 +27,13 @@ if ($product) {
     ProductService::deleteProduct($id);
     set_flash('success', "Product \"{$product['name']}\" was successfully removed from the catalog.");
 } else {
-    set_flash('error', 'Product could not be found.');
+    // Attempt deletion directly in case lookup failed
+    $deleted = ProductService::deleteProduct($id);
+    if ($deleted) {
+        set_flash('success', "Product was successfully removed from the catalog.");
+    } else {
+        set_flash('error', 'Product could not be found.');
+    }
 }
 
 redirect(base_url('admin/products.php'));

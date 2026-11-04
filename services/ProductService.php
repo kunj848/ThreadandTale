@@ -195,29 +195,39 @@ class ProductService {
     }
 
     public static function getProductById($id): ?array {
+        $idStr = trim((string)$id);
+        if ($idStr === '') return null;
+
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
-            $filter = ['$or' => []];
-            if (is_numeric($id)) {
-                $filter['$or'][] = ['sqlite_id' => (int)$id];
-                $filter['$or'][] = ['id' => (int)$id];
+            $orList = [];
+            if (is_numeric($idStr)) {
+                $orList[] = ['sqlite_id' => (int)$idStr];
+                $orList[] = ['id' => (int)$idStr];
             }
-            if (is_string($id) && preg_match('/^[a-f\d]{24}$/i', $id)) {
-                $filter['$or'][] = ['_id' => new MongoDB\BSON\ObjectId($id)];
+            if (preg_match('/^[a-f\d]{24}$/i', $idStr)) {
+                try {
+                    $orList[] = ['_id' => new MongoDB\BSON\ObjectId($idStr)];
+                } catch (\Throwable $e) {}
             }
-            if (empty($filter['$or'])) {
-                $filter = ['sku' => (string)$id];
-            }
+            $orList[] = ['_id' => $idStr];
+            $orList[] = ['id_str' => $idStr];
+            $orList[] = ['sku' => $idStr];
+            $orList[] = ['slug' => $idStr];
 
-            $doc = $mongo->findOne('products', $filter);
+            $doc = $mongo->findOne('products', ['$or' => $orList]);
             if ($doc) {
-                $doc['id'] = $doc['sqlite_id'] ?? ($doc['_id']['$oid'] ?? $id);
+                $doc['id'] = $doc['sqlite_id'] ?? ($doc['_id']['$oid'] ?? ($doc['id_str'] ?? $idStr));
                 return $doc;
             }
         }
 
         $db = Database::getInstance();
-        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = :id", ['id' => $id]);
+        $prod = $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = :id OR p.sku = :sku", [
+            'id' => is_numeric($idStr) ? (int)$idStr : 0,
+            'sku' => $idStr
+        ]);
+        return $prod ?: null;
     }
 
     // -------------------------------------------------------------------------
@@ -494,26 +504,63 @@ class ProductService {
     // 4c. Delete Product (MongoDB Atlas + SQL fallback)
     // -------------------------------------------------------------------------
     public static function deleteProduct($id): bool {
+        $idStr = trim((string)$id);
+        if ($idStr === '') return false;
+
         $mongo = MongoDBService::getInstance();
         $deleted = false;
 
         if ($mongo->isConnected()) {
-            $product = self::getProductById($id);
-            if ($product) {
-                $filter = [];
-                if (isset($product['_id']['$oid'])) {
-                    $filter['_id'] = new MongoDB\BSON\ObjectId($product['_id']['$oid']);
-                } else {
-                    $filter['sku'] = $product['sku'];
-                }
-                $mongo->delete('products', $filter, ['limit' => 1]);
+            $product = self::getProductById($idStr);
+            $deletedCount = 0;
+
+            // 1. Try deleting by BSON ObjectId
+            $oidStr = $product['_id']['$oid'] ?? ($product['id_str'] ?? (preg_match('/^[a-f\d]{24}$/i', $idStr) ? $idStr : null));
+            if ($oidStr) {
+                try {
+                    $deletedCount += $mongo->delete('products', ['_id' => new MongoDB\BSON\ObjectId($oidStr)], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+                try {
+                    $deletedCount += $mongo->delete('products', ['_id' => $oidStr], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+                try {
+                    $deletedCount += $mongo->delete('products', ['id_str' => $oidStr], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+            }
+
+            // 2. Try deleting by SKU
+            if (!empty($product['sku'])) {
+                try {
+                    $deletedCount += $mongo->delete('products', ['sku' => (string)$product['sku']], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+            }
+
+            // 3. Try deleting by sqlite_id
+            if (!empty($product['sqlite_id'])) {
+                try {
+                    $deletedCount += $mongo->delete('products', ['sqlite_id' => (int)$product['sqlite_id']], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+            }
+
+            // Direct fallback filter
+            if ($deletedCount === 0) {
+                try {
+                    $deletedCount += $mongo->delete('products', ['_id' => $idStr], ['limit' => 1]);
+                } catch (\Throwable $e) {}
+            }
+
+            if ($deletedCount > 0) {
                 $deleted = true;
             }
         }
 
         try {
             $db = Database::getInstance();
-            $db->delete('products', 'id = :id', ['id' => is_numeric($id) ? (int)$id : 0]);
+            $sku = $product['sku'] ?? $idStr;
+            $db->delete('products', 'id = :id OR sku = :sku', [
+                'id' => is_numeric($idStr) ? (int)$idStr : 0,
+                'sku' => $sku
+            ]);
             $deleted = true;
         } catch (\Throwable $e) {}
 

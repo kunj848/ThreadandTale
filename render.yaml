@@ -44,4 +44,10 @@ services:
         value: "600"
       - key: OTP_RESEND_COOLDOWN
         value: "30"
+      - key: CLOUDINARY_CLOUD_NAME
+        value: "tbwpveyk"
+      - key: CLOUDINARY_API_KEY
+        value: "347838372367615"
+      - key: CLOUDINARY_UPLOAD_PRESET
+        value: "ml_default"
 

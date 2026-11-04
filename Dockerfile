@@ -35,8 +35,9 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
 RUN pecl install mongodb && docker-php-ext-enable mongodb || true
 
 # 4. Enable Apache Modules & AllowOverride All for .htaccess
-RUN a2enmod rewrite headers \
-    && sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
+RUN a2enmod rewrite headers remoteip \
+    && sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf \
+    && echo '<Directory /var/www/html>\n    Options -Indexes +FollowSymLinks\n    AllowOverride All\n    Require all granted\n</Directory>' >> /etc/apache2/apache2.conf
 
 # 5. Production PHP Configuration
 RUN { \

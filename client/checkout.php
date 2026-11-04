@@ -948,12 +948,22 @@ function attachFormHandler() {
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Bespoke Order &amp; Invoice...';
 
         try {
-            const apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/api/v1/orders/checkout.php';
-            const res = await fetch(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+            let apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/orders/checkout.php';
+            let res;
+            try {
+                res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (netErr) {
+                // Resilient fallback with relative path
+                res = await fetch('../api/v1/orders/checkout.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            }
 
             let data;
             const textResponse = await res.text();

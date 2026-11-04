@@ -30,8 +30,8 @@ class CloudinaryService {
      * Generic robust Cloudinary upload
      */
     private static function uploadFile(array $file, string $folder, string $prefix, string $altText = ''): array {
-        $cloudName  = env('CLOUDINARY_CLOUD_NAME', 'dcltmwvfl');
-        $apiKey     = env('CLOUDINARY_API_KEY', '174926328378937');
+        $cloudName  = env('CLOUDINARY_CLOUD_NAME', 'tbwpveyk');
+        $apiKey     = env('CLOUDINARY_API_KEY', '347838372367615');
         $apiSecret  = env('CLOUDINARY_API_SECRET', '');
 
         if (empty($cloudName)) {
@@ -141,8 +141,8 @@ class CloudinaryService {
      * Delete an image from Cloudinary by public_id
      */
     public static function deleteByPublicId(string $publicId): bool {
-        $cloudName = env('CLOUDINARY_CLOUD_NAME', 'dcltmwvfl');
-        $apiKey    = env('CLOUDINARY_API_KEY', '174926328378937');
+        $cloudName = env('CLOUDINARY_CLOUD_NAME', 'tbwpveyk');
+        $apiKey    = env('CLOUDINARY_API_KEY', '347838372367615');
         $apiSecret = env('CLOUDINARY_API_SECRET', '');
 
         if (empty($cloudName) || empty($apiKey) || empty($apiSecret) || empty($publicId)) {
