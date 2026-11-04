@@ -64,6 +64,38 @@ class MailService {
         array $attachments = []
     ): array {
         $cfg = self::getConfig();
+        $fromEmail = $cfg['from']['address'] ?? 'threadtale280@gmail.com';
+        $fromName = $cfg['from']['name'] ?? 'Thread & Tale Security';
+
+        // 1. Priority: Check for Google Apps Script Webhook (Port 443 - zero Render firewall blocks)
+        $webhookUrl = env('GMAIL_WEBHOOK_URL');
+        if (!empty($webhookUrl)) {
+            $apiResult = self::sendViaGoogleWebhook($webhookUrl, $toEmail, $subject, $htmlBody, $textBody);
+            if ($apiResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Google Apps Script Webhook');
+                return $apiResult;
+            }
+        }
+
+        // 2. Check for Brevo HTTPS API (Port 443 - free 300 emails/day)
+        $brevoKey = env('BREVO_API_KEY');
+        if (!empty($brevoKey)) {
+            $apiResult = self::sendViaBrevo($brevoKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            if ($apiResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Brevo HTTPS API');
+                return $apiResult;
+            }
+        }
+
+        // 3. Check for Resend HTTPS API (Port 443)
+        $resendKey = env('RESEND_API_KEY');
+        if (!empty($resendKey)) {
+            $apiResult = self::sendViaResend($resendKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
+            if ($apiResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Resend HTTPS API');
+                return $apiResult;
+            }
+        }
         $host = $cfg['host'];
         $port = (int)$cfg['port'];
         $secure = strtolower($cfg['secure']);
@@ -374,6 +406,142 @@ class MailService {
 </body>
 </html>
 HTML;
+    }
+
+    /**
+     * Dispatch email via Google Apps Script Webhook (Uses user's own Gmail via Port 443)
+     */
+    public static function sendViaGoogleWebhook(
+        string $webhookUrl,
+        string $toEmail,
+        string $subject,
+        string $htmlBody,
+        string $textBody = ''
+    ): array {
+        $payload = json_encode([
+            'to' => $toEmail,
+            'subject' => $subject,
+            'html' => $htmlBody,
+            'text' => $textBody
+        ]);
+
+        if (function_exists('curl_init')) {
+            $ch = curl_init($webhookUrl);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_TIMEOUT => 12
+            ]);
+            $res = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($code >= 200 && $code < 400) {
+                return ['success' => true, 'message' => 'Email sent via Google Webhook'];
+            }
+        }
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\n",
+                'content' => $payload,
+                'timeout' => 12,
+                'follow_location' => 1
+            ],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+        ]);
+        $res = @file_get_contents($webhookUrl, false, $context);
+        if ($res !== false) {
+            return ['success' => true, 'message' => 'Email sent via Google Webhook'];
+        }
+        return ['success' => false, 'message' => 'Google Webhook failed'];
+    }
+
+    /**
+     * Dispatch email via Brevo HTTPS API (Port 443 - free 300 emails/day)
+     */
+    public static function sendViaBrevo(
+        string $apiKey,
+        string $fromEmail,
+        string $fromName,
+        string $toEmail,
+        string $subject,
+        string $htmlBody,
+        string $textBody
+    ): array {
+        if (!function_exists('curl_init')) {
+            return ['success' => false, 'message' => 'cURL extension required for Brevo'];
+        }
+        $payload = json_encode([
+            'sender' => ['name' => $fromName, 'email' => $fromEmail],
+            'to' => [['email' => $toEmail]],
+            'subject' => $subject,
+            'htmlContent' => $htmlBody,
+            'textContent' => $textBody
+        ]);
+        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'api-key: ' . trim($apiKey),
+                'Content-Type: application/json'
+            ],
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_TIMEOUT => 9
+        ]);
+        $res = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300) {
+            return ['success' => true, 'message' => 'Email sent via Brevo HTTPS API'];
+        }
+        return ['success' => false, 'message' => "Brevo HTTP {$code}: " . $res];
+    }
+
+    /**
+     * Dispatch email via Resend HTTPS API (Port 443)
+     */
+    public static function sendViaResend(
+        string $apiKey,
+        string $fromEmail,
+        string $fromName,
+        string $toEmail,
+        string $subject,
+        string $htmlBody,
+        string $textBody
+    ): array {
+        if (!function_exists('curl_init')) {
+            return ['success' => false, 'message' => 'cURL extension required for Resend'];
+        }
+        $payload = json_encode([
+            'from' => "{$fromName} <{$fromEmail}>",
+            'to' => [$toEmail],
+            'subject' => $subject,
+            'html' => $htmlBody,
+            'text' => $textBody
+        ]);
+        $ch = curl_init('https://api.resend.com/emails');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'Authorization: Bearer ' . trim($apiKey),
+                'Content-Type: application/json'
+            ],
+            CURLOPT_POSTFIELDS => $payload,
+            CURLOPT_TIMEOUT => 9
+        ]);
+        $res = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($code >= 200 && $code < 300) {
+            return ['success' => true, 'message' => 'Email sent via Resend HTTPS API'];
+        }
+        return ['success' => false, 'message' => "Resend HTTP {$code}: " . $res];
     }
 
     /**
