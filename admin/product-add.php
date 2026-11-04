@@ -1298,26 +1298,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
     // Automatic Category-Based Unique SKU Generation
     function handleCategorySelect(sel) {
+        if (!sel) sel = document.getElementById('pCategory');
+        if (!sel) return;
+
         var opt = sel.options[sel.selectedIndex];
         var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
         if (!catName || catName.includes('Select')) return;
 
         var skuInput = document.getElementById('pSku');
-        if (skuInput) {
-            skuInput.placeholder = 'Generating unique code...';
+        if (!skuInput) return;
+
+        // 1. Instant Client-Side SKU Prediction (0ms latency)
+        var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
+        var prefix = cleanCat.substring(0, 3) || 'TTX';
+        if (prefix.length < 3) prefix = (prefix + 'XXX').substring(0, 3);
+
+        var catLower = catName.toLowerCase();
+        if (catLower.includes('bale') || catLower.includes('blaze')) prefix = 'BAL';
+        else if (catLower.includes('kurti')) prefix = 'KUR';
+        else if (catLower.includes('tradition')) prefix = 'TRA';
+        else if (catLower.includes('tshirt') || catLower.includes('t-shirt') || catLower.includes('tishrt')) prefix = 'TIS';
+        else if (catLower.includes('saree')) prefix = 'SAR';
+        else if (catLower.includes('lehenga')) prefix = 'LEH';
+        else if (catLower.includes('shirt')) prefix = 'SHI';
+
+        var year = new Date().getFullYear();
+        var quickSeq = String(Math.floor(Math.random() * 900) + 100).padStart(5, '0');
+        var instantSku = prefix + '-' + year + '-' + quickSeq;
+
+        // Populate instantly so user immediately sees the predicted SKU code
+        if (!skuInput.value || skuInput.value.includes('-' + year + '-') || skuInput.value.trim() === '') {
+            skuInput.value = instantSku;
+            skuInput.style.borderColor = '#C59B27';
+            skuInput.style.background = '#FAF7EE';
         }
 
-        fetch('<?= base_url('api/v1/sku/generate.php') ?>?category_name=' + encodeURIComponent(catName))
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data && data.sku && skuInput) {
-                    skuInput.value = data.sku;
-                }
-            })
-            .catch(function(e) {
-                console.error('SKU gen error:', e);
-            });
+        // 2. Query Server for Sequential Database-Verified Unique SKU
+        var apiEndpoints = [
+            (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sku/generate.php',
+            '../api/v1/sku/generate.php',
+            '/api/v1/sku/generate.php'
+        ];
+
+        function tryFetchSku(idx) {
+            if (idx >= apiEndpoints.length) return;
+            var endpoint = apiEndpoints[idx];
+            if (!endpoint) return tryFetchSku(idx + 1);
+
+            fetch(endpoint + '?category_name=' + encodeURIComponent(catName) + '&prefix=' + encodeURIComponent(prefix) + '&t=' + Date.now())
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data && data.sku) {
+                        skuInput.value = data.sku;
+                        skuInput.style.borderColor = '#10B981';
+                        skuInput.style.background = '#F0FDF4';
+                        setTimeout(function() {
+                            skuInput.style.borderColor = '';
+                            skuInput.style.background = '';
+                        }, 1200);
+                    }
+                })
+                .catch(function() {
+                    tryFetchSku(idx + 1);
+                });
+        }
+
+        tryFetchSku(0);
     }
+
+    // Attach automated category and input event listeners
+    document.addEventListener('DOMContentLoaded', function() {
+        var catSel = document.getElementById('pCategory');
+        if (catSel) {
+            catSel.addEventListener('change', function() { handleCategorySelect(this); });
+            catSel.addEventListener('input', function() { handleCategorySelect(this); });
+            if (catSel.value && catSel.selectedIndex > 0) {
+                handleCategorySelect(catSel);
+            }
+        }
+    });
 
     // Discount percentage auto-calculation
     function calcDiscount() {

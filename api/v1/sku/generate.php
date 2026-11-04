@@ -8,8 +8,11 @@ $prefix = strtoupper(trim($_GET['prefix'] ?? ''));
 
 // Map known luxury categories to standard 3-letter codes
 $catMap = [
-    't-shirt' => 'TSH',
-    'tshirt' => 'TSH',
+    'balesar' => 'BAL',
+    'blazer' => 'BAL',
+    't-shirt' => 'TIS',
+    'tshirt' => 'TIS',
+    'tishrt' => 'TIS',
     'shirt' => 'SHI',
     'kurti' => 'KUR',
     'dress' => 'DRE',
@@ -22,7 +25,10 @@ $catMap = [
     'accessory' => 'ACC',
     'accessories' => 'ACC',
     'women' => 'WOM',
-    'men' => 'MEN'
+    'men' => 'MEN',
+    'child' => 'CHD',
+    'tradition' => 'TRA',
+    'traditional' => 'TRA'
 ];
 
 if (empty($prefix) && !empty($categoryName)) {
