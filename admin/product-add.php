@@ -1306,7 +1306,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         if (!sel) sel = document.getElementById('pCategory');
         if (!sel) return;
 
-        var opt = sel.options[sel.selectedIndex];
+        var opt = sel.options ? sel.options[sel.selectedIndex] : null;
         var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
         if (catName.includes('Select')) catName = '';
 
@@ -1316,45 +1316,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var skuInput = document.getElementById('pSku');
         if (!skuInput) return;
 
-        // 1. Instant Intelligent Prefix Detection (0ms latency)
-        var combined = (catName + ' ' + prodName).toLowerCase();
-        var prefix = 'TTX';
+        var prodLower = prodName.toLowerCase();
+        var catLower  = catName.toLowerCase();
+        var prefix = '';
 
-        if (combined.includes('kurti') || combined.includes('kurta')) prefix = 'KUR';
-        else if (combined.includes('balesar') || combined.includes('blaze')) prefix = 'BAL';
-        else if (combined.includes('tishrt') || combined.includes('t-shirt') || combined.includes('tshirt')) prefix = 'TIS';
-        else if (combined.includes('saree') || combined.includes('sari')) prefix = 'SAR';
-        else if (combined.includes('lehenga') || combined.includes('choli')) prefix = 'LEH';
-        else if (combined.includes('shirt')) prefix = 'SHI';
-        else if (combined.includes('dress') || combined.includes('gown')) prefix = 'DRE';
-        else if (combined.includes('tradition')) prefix = 'TRA';
-        else if (catName) {
-            var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
-            prefix = cleanCat.substring(0, 3) || 'TTX';
+        // 1. Check Product Name first for specific garment type
+        if (prodLower.includes('blazer') || prodLower.includes('balesar') || prodLower.includes('coat')) prefix = 'BLZ';
+        else if (prodLower.includes('kurti') || prodLower.includes('kurta')) prefix = 'KUR';
+        else if (prodLower.includes('tishrt') || prodLower.includes('t-shirt') || prodLower.includes('tshirt') || prodLower.includes('polo') || prodLower.includes('tee')) prefix = 'TSH';
+        else if (prodLower.includes('saree') || prodLower.includes('sari')) prefix = 'SAR';
+        else if (prodLower.includes('lehenga') || prodLower.includes('choli') || prodLower.includes('ghagra')) prefix = 'LEH';
+        else if (prodLower.includes('shirt')) prefix = 'SHT';
+        else if (prodLower.includes('dress') || prodLower.includes('gown') || prodLower.includes('frock')) prefix = 'DRS';
+        else if (prodLower.includes('suit') || prodLower.includes('tuxedo')) prefix = 'SUT';
+        else if (prodLower.includes('tradition') || prodLower.includes('ethnic') || prodLower.includes('sherwani')) prefix = 'TRA';
+        else if (prodLower.includes('shoe') || prodLower.includes('jooti') || prodLower.includes('mojari') || prodLower.includes('footwear')) prefix = 'SHO';
+        else if (prodLower.includes('bag') || prodLower.includes('purse') || prodLower.includes('clutch')) prefix = 'BAG';
+
+        // 2. Check Category Name
+        if (!prefix) {
+            if (catLower.includes('blazer') || catLower.includes('balesar') || catLower.includes('coat')) prefix = 'BLZ';
+            else if (catLower.includes('kurti') || catLower.includes('kurta')) prefix = 'KUR';
+            else if (catLower.includes('tishrt') || catLower.includes('t-shirt') || catLower.includes('tshirt') || catLower.includes('polo')) prefix = 'TSH';
+            else if (catLower.includes('saree') || catLower.includes('sari')) prefix = 'SAR';
+            else if (catLower.includes('lehenga') || catLower.includes('choli')) prefix = 'LEH';
+            else if (catLower.includes('shirt')) prefix = 'SHT';
+            else if (catLower.includes('dress') || catLower.includes('gown')) prefix = 'DRS';
+            else if (catLower.includes('suit')) prefix = 'SUT';
+            else if (catLower.includes('tradition') || catLower.includes('ethnic')) prefix = 'TRA';
+            else if (catLower.includes('shoe') || catLower.includes('footwear')) prefix = 'SHO';
+            else if (catLower.includes('bag') || catLower.includes('purse')) prefix = 'BAG';
+            else if (catLower.includes('kid') || catLower.includes('child')) prefix = 'KID';
+            else if (catLower.includes('women')) prefix = 'WOM';
+            else if (catLower.includes('men')) prefix = 'MEN';
         }
 
-        if (prefix.length < 3) prefix = (prefix + 'XXX').substring(0, 3);
+        // 3. Fallbacks
+        if (!prefix && catName) {
+            var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
+            if (cleanCat.length >= 3) prefix = cleanCat.substring(0, 3);
+        }
+        if (!prefix && prodName) {
+            var cleanProd = prodName.replace(/[^a-zA-Z]/g, '').toUpperCase();
+            if (cleanProd.length >= 3) prefix = cleanProd.substring(0, 3);
+        }
+        if (!prefix || prefix.length < 3) {
+            prefix = ((prefix || 'TTX') + 'XXX').substring(0, 3);
+        }
+        prefix = prefix.toUpperCase();
 
         var year = new Date().getFullYear();
-        var quickSeq = String(Math.floor(Math.random() * 900) + 100).padStart(5, '0');
-        var instantSku = prefix + '-' + year + '-' + quickSeq;
 
-        // Populate instantly so user immediately sees the predicted SKU code
-        if (!skuInput.value || skuInput.value.includes('-' + year + '-') || skuInput.value.trim() === '') {
-            skuInput.value = instantSku;
-            skuInput.style.borderColor = '#C59B27';
-            skuInput.style.background = '#FAF7EE';
-        }
+        // Show subtle visual hint while querying unique database sequence
+        skuInput.style.borderColor = '#C59B27';
+        skuInput.style.background = '#FAF7EE';
 
-        // 2. Query Server for Exact Database-Verified Sequential SKU
+        // Query Server for Exact Database-Verified Sequential SKU
         var apiEndpoints = [
-            (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sku/generate.php',
             '../api/v1/sku/generate.php',
-            '/api/v1/sku/generate.php'
+            '/api/v1/sku/generate.php',
+            (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sku/generate.php'
         ];
 
         function tryFetchSku(idx) {
-            if (idx >= apiEndpoints.length) return;
+            if (idx >= apiEndpoints.length) {
+                // Offline fallback: keep existing or use 00001
+                if (!skuInput.value || skuInput.value.includes('-' + year + '-')) {
+                    skuInput.value = prefix + '-' + year + '-00001';
+                }
+                skuInput.style.borderColor = '';
+                skuInput.style.background = '';
+                return;
+            }
             var endpoint = apiEndpoints[idx];
             if (!endpoint) return tryFetchSku(idx + 1);
 
@@ -1364,7 +1397,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                               '&t=' + Date.now();
 
             fetch(endpoint + queryParams)
-                .then(function(r) { return r.json(); })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function(data) {
                     if (data && data.sku) {
                         skuInput.value = data.sku;

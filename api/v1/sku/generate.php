@@ -11,124 +11,146 @@ require_once dirname(dirname(dirname(__DIR__))) . '/config/app.php';
 require_once dirname(dirname(dirname(__DIR__))) . '/config/database.php';
 require_once dirname(dirname(dirname(__DIR__))) . '/services/MongoDBService.php';
 
-$categoryName = trim($_GET['category_name'] ?? $_GET['category'] ?? '');
-$productName  = trim($_GET['product_name'] ?? $_GET['name'] ?? '');
-$requestedPrefix = strtoupper(trim($_GET['prefix'] ?? ''));
+function detectSkuPrefix(string $categoryName, string $productName, string $requestedPrefix = ''): string {
+    $requestedPrefix = strtoupper(trim($requestedPrefix));
+    if ($requestedPrefix === 'BAL') $requestedPrefix = 'BLZ';
+    if ($requestedPrefix === 'TIS') $requestedPrefix = 'TSH';
+    if ($requestedPrefix === 'SHI') $requestedPrefix = 'SHT';
+    if ($requestedPrefix === 'DRE') $requestedPrefix = 'DRS';
 
-// 1. Intelligent Prefix Detection
-$prefix = $requestedPrefix;
+    $prodLower = strtolower(trim($productName));
+    $catLower  = strtolower(trim($categoryName));
 
-if (empty($prefix) || strlen($prefix) < 3) {
-    $combinedText = strtolower($categoryName . ' ' . $productName);
-
-    if (str_contains($combinedText, 'kurti') || str_contains($combinedText, 'kurta')) {
-        $prefix = 'KUR';
-    } elseif (str_contains($combinedText, 'balesar') || str_contains($combinedText, 'blazer') || str_contains($combinedText, 'coat')) {
-        $prefix = 'BAL';
-    } elseif (str_contains($combinedText, 'tishrt') || str_contains($combinedText, 't-shirt') || str_contains($combinedText, 'tshirt') || str_contains($combinedText, 'polo')) {
-        $prefix = 'TIS';
-    } elseif (str_contains($combinedText, 'saree') || str_contains($combinedText, 'sari')) {
-        $prefix = 'SAR';
-    } elseif (str_contains($combinedText, 'lehenga') || str_contains($combinedText, 'choli')) {
-        $prefix = 'LEH';
-    } elseif (str_contains($combinedText, 'shirt')) {
-        $prefix = 'SHI';
-    } elseif (str_contains($combinedText, 'dress') || str_contains($combinedText, 'gown')) {
-        $prefix = 'DRE';
-    } elseif (str_contains($combinedText, 'suit')) {
-        $prefix = 'SUT';
-    } elseif (str_contains($combinedText, 'tradition')) {
-        $prefix = 'TRA';
-    } elseif (str_contains($combinedText, 'shoe') || str_contains($combinedText, 'jooti') || str_contains($combinedText, 'mojari')) {
-        $prefix = 'SHO';
-    } elseif (str_contains($combinedText, 'bag') || str_contains($combinedText, 'clutch')) {
-        $prefix = 'BAG';
-    } elseif (!empty($categoryName)) {
-        $clean = preg_replace('/[^A-Za-z]/', '', $categoryName);
-        $prefix = strtoupper(substr($clean, 0, 3));
-    } else {
-        $clean = preg_replace('/[^A-Za-z]/', '', $productName);
-        $prefix = strtoupper(substr($clean, 0, 3));
+    // 1. Check Product Name first for specific garment type
+    if (str_contains($prodLower, 'blazer') || str_contains($prodLower, 'balesar') || str_contains($prodLower, 'coat')) {
+        return 'BLZ';
+    } elseif (str_contains($prodLower, 'kurti') || str_contains($prodLower, 'kurta')) {
+        return 'KUR';
+    } elseif (str_contains($prodLower, 'tishrt') || str_contains($prodLower, 't-shirt') || str_contains($prodLower, 'tshirt') || str_contains($prodLower, 'polo') || str_contains($prodLower, 'tee')) {
+        return 'TSH';
+    } elseif (str_contains($prodLower, 'saree') || str_contains($prodLower, 'sari')) {
+        return 'SAR';
+    } elseif (str_contains($prodLower, 'lehenga') || str_contains($prodLower, 'choli') || str_contains($prodLower, 'ghagra')) {
+        return 'LEH';
+    } elseif (str_contains($prodLower, 'shirt')) {
+        return 'SHT';
+    } elseif (str_contains($prodLower, 'dress') || str_contains($prodLower, 'gown') || str_contains($prodLower, 'frock')) {
+        return 'DRS';
+    } elseif (str_contains($prodLower, 'suit') || str_contains($prodLower, 'tuxedo')) {
+        return 'SUT';
+    } elseif (str_contains($prodLower, 'tradition') || str_contains($prodLower, 'ethnic') || str_contains($prodLower, 'sherwani')) {
+        return 'TRA';
+    } elseif (str_contains($prodLower, 'shoe') || str_contains($prodLower, 'jooti') || str_contains($prodLower, 'mojari') || str_contains($prodLower, 'footwear')) {
+        return 'SHO';
+    } elseif (str_contains($prodLower, 'bag') || str_contains($prodLower, 'purse') || str_contains($prodLower, 'clutch')) {
+        return 'BAG';
     }
+
+    // 2. Check Category Name
+    if (str_contains($catLower, 'blazer') || str_contains($catLower, 'balesar') || str_contains($catLower, 'coat')) {
+        return 'BLZ';
+    } elseif (str_contains($catLower, 'kurti') || str_contains($catLower, 'kurta')) {
+        return 'KUR';
+    } elseif (str_contains($catLower, 'tishrt') || str_contains($catLower, 't-shirt') || str_contains($catLower, 'tshirt') || str_contains($catLower, 'polo')) {
+        return 'TSH';
+    } elseif (str_contains($catLower, 'saree') || str_contains($catLower, 'sari')) {
+        return 'SAR';
+    } elseif (str_contains($catLower, 'lehenga') || str_contains($catLower, 'choli')) {
+        return 'LEH';
+    } elseif (str_contains($catLower, 'shirt')) {
+        return 'SHT';
+    } elseif (str_contains($catLower, 'dress') || str_contains($catLower, 'gown')) {
+        return 'DRS';
+    } elseif (str_contains($catLower, 'suit')) {
+        return 'SUT';
+    } elseif (str_contains($catLower, 'tradition') || str_contains($catLower, 'ethnic')) {
+        return 'TRA';
+    } elseif (str_contains($catLower, 'shoe') || str_contains($catLower, 'footwear') || str_contains($catLower, 'jooti')) {
+        return 'SHO';
+    } elseif (str_contains($catLower, 'bag') || str_contains($catLower, 'purse') || str_contains($catLower, 'clutch')) {
+        return 'BAG';
+    } elseif (str_contains($catLower, 'child') || str_contains($catLower, 'kid')) {
+        return 'KID';
+    } elseif (str_contains($catLower, 'women') || str_contains($catLower, 'woman')) {
+        return 'WOM';
+    } elseif (str_contains($catLower, 'men') || str_contains($catLower, 'man')) {
+        return 'MEN';
+    }
+
+    // 3. Fallbacks
+    if (!empty($requestedPrefix) && strlen($requestedPrefix) >= 3 && $requestedPrefix !== 'TTX') {
+        return substr($requestedPrefix, 0, 3);
+    }
+    if (!empty($categoryName)) {
+        $clean = preg_replace('/[^A-Za-z]/', '', $categoryName);
+        if (strlen($clean) >= 3) return strtoupper(substr($clean, 0, 3));
+    }
+    if (!empty($productName)) {
+        $clean = preg_replace('/[^A-Za-z]/', '', $productName);
+        if (strlen($clean) >= 3) return strtoupper(substr($clean, 0, 3));
+    }
+
+    return 'TTX';
 }
 
-if (strlen($prefix) < 3) {
-    $prefix = str_pad($prefix, 3, 'X');
-}
-$prefix = substr($prefix, 0, 3);
-$year = date('Y');
+function generateProductSku(string $categoryName, string $productName, string $requestedPrefix = ''): array {
+    $prefix = detectSkuPrefix($categoryName, $productName, $requestedPrefix);
+    $prefix = strtoupper(substr(str_pad($prefix, 3, 'X'), 0, 3));
+    $year = date('Y');
+    $maxSeq = 0;
 
-// 2. Discover Highest Existing Sequence across MongoDB Atlas & SQLite
-$maxSeq = 0;
+    // A. Check MongoDB Atlas
+    try {
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $regexPattern = "^{$prefix}-{$year}-";
+            $existingProds = $mongo->find('products', [
+                'sku' => new MongoDB\BSON\Regex($regexPattern, 'i')
+            ]);
+            foreach ($existingProds as $ep) {
+                $existingSku = trim($ep['sku'] ?? '');
+                if (preg_match("/^{$prefix}-{$year}-0*([0-9]+)$/i", $existingSku, $m)) {
+                    $num = (int)$m[1];
+                    if ($num > $maxSeq) $maxSeq = $num;
+                }
+            }
+        }
+    } catch (\Throwable $e) {
+        error_log("[SKU Gen Mongo Error] " . $e->getMessage());
+    }
 
-// A. Check MongoDB Atlas
-try {
-    $mongo = MongoDBService::getInstance();
-    if ($mongo->isConnected()) {
-        $regexPattern = "^{$prefix}-{$year}-";
-        $existingProds = $mongo->find('products', [
-            'sku' => new MongoDB\BSON\Regex($regexPattern, 'i')
-        ]);
-        foreach ($existingProds as $ep) {
-            $existingSku = trim($ep['sku'] ?? '');
+    // B. Check SQLite Database
+    try {
+        $db = Database::getInstance();
+        $rows = $db->fetchAll("SELECT sku FROM products WHERE sku LIKE :pattern", ['pattern' => "{$prefix}-{$year}-%"]);
+        foreach ($rows as $r) {
+            $existingSku = trim($r['sku'] ?? '');
             if (preg_match("/^{$prefix}-{$year}-0*([0-9]+)$/i", $existingSku, $m)) {
                 $num = (int)$m[1];
                 if ($num > $maxSeq) $maxSeq = $num;
             }
         }
-    }
-} catch (\Throwable $e) {
-    error_log("[SKU Gen Mongo Error] " . $e->getMessage());
+    } catch (\Throwable $e) {}
+
+    $nextSeq = $maxSeq + 1;
+    $formattedSeq = str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+    $uniqueSku = "{$prefix}-{$year}-{$formattedSeq}";
+
+    return [
+        'success' => true,
+        'sku' => $uniqueSku,
+        'prefix' => $prefix,
+        'year' => (int)$year,
+        'seq' => (int)$nextSeq
+    ];
 }
 
-// B. Check SQLite Database
-try {
-    $db = Database::getInstance();
-    $rows = $db->fetchAll("SELECT sku FROM products WHERE sku LIKE :pattern", ['pattern' => "{$prefix}-{$year}-%"]);
-    foreach ($rows as $r) {
-        $existingSku = trim($r['sku'] ?? '');
-        if (preg_match("/^{$prefix}-{$year}-0*([0-9]+)$/i", $existingSku, $m)) {
-            $num = (int)$m[1];
-            if ($num > $maxSeq) $maxSeq = $num;
-        }
-    }
-} catch (\Throwable $e) {}
+// When called directly as HTTP API
+if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'generate.php') {
+    $categoryName = trim($_GET['category_name'] ?? $_GET['category'] ?? '');
+    $productName  = trim($_GET['product_name'] ?? $_GET['name'] ?? '');
+    $requestedPrefix = strtoupper(trim($_GET['prefix'] ?? ''));
 
-// C. Check & Advance Persistent Counter Table in SQLite
-try {
-    $db = Database::getInstance();
-    $pdo = $db->getPdo();
-    if ($pdo) {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS sku_counters (prefix TEXT PRIMARY KEY, year INT, last_seq INT)");
-        $counterRow = $db->fetchOne("SELECT last_seq FROM sku_counters WHERE prefix = ? AND year = ?", [$prefix, (int)$year]);
-        if ($counterRow) {
-            $counterSeq = (int)$counterRow['last_seq'];
-            if ($counterSeq > $maxSeq) $maxSeq = $counterSeq;
-        }
-    }
-} catch (\Throwable $e) {}
-
-$nextSeq = $maxSeq + 1;
-
-// Update persistent counter table
-try {
-    if (isset($db)) {
-        $db->exec("INSERT INTO sku_counters (prefix, year, last_seq) VALUES (:p, :y, :s) ON CONFLICT(prefix) DO UPDATE SET last_seq = :s, year = :y", [
-            'p' => $prefix,
-            'y' => (int)$year,
-            's' => $nextSeq
-        ]);
-    }
-} catch (\Throwable $e) {}
-
-$formattedSeq = str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
-$uniqueSku = "{$prefix}-{$year}-{$formattedSeq}";
-
-echo json_encode([
-    'success' => true,
-    'sku' => $uniqueSku,
-    'prefix' => $prefix,
-    'year' => (int)$year,
-    'seq' => (int)$nextSeq
-]);
-exit;
+    echo json_encode(generateProductSku($categoryName, $productName, $requestedPrefix));
+    exit;
+}
