@@ -46,6 +46,7 @@ class UserAuthService {
             'id' => $_SESSION['user_id'],
             'username' => $_SESSION['user_username'] ?? '',
             'email' => $_SESSION['user_email'] ?? '',
+            'customer_uid' => $_SESSION['customer_uid'] ?? '',
             'is_verified' => $_SESSION['user_verified'] ?? 1
         ];
     }
@@ -289,27 +290,104 @@ class UserAuthService {
      * User Login with Lockout and Brute-Force Shield
      */
     public static function login(string $email, string $password, bool $rememberMe = false): array {
-        $email = strtolower(trim($email));
+        $rawIdentifier = trim($email);
+        $lowerIdentifier = strtolower($rawIdentifier);
+        $upperIdentifier = strtoupper($rawIdentifier);
         $db = Database::getInstance();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
-        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e OR LOWER(username) = :e OR customer_uid = :uid", [
-            'e' => $email,
-            'uid' => strtoupper(trim($email))
+        // 1. Try finding user in SQLite
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e OR LOWER(username) = :u OR customer_uid = :uid", [
+            'e' => $lowerIdentifier,
+            'u' => $lowerIdentifier,
+            'uid' => $upperIdentifier
         ]);
+
+        // 2. If not found in SQLite (or password_hash is missing), query MongoDB Atlas (Cloud Persistent Store)
+        if (!$user || empty($user['password_hash'])) {
+            try {
+                $mongo = MongoDBService::getInstance();
+                if ($mongo->isConnected()) {
+                    $mongoUser = $mongo->findOne('users', [
+                        '$or' => [
+                            ['customer_uid' => $upperIdentifier],
+                            ['customer_uid' => $rawIdentifier],
+                            ['email' => $lowerIdentifier],
+                            ['username' => $rawIdentifier],
+                            ['username' => $lowerIdentifier]
+                        ]
+                    ]);
+
+                    if ($mongoUser) {
+                        $userEmail = strtolower(trim($mongoUser['email'] ?? ''));
+                        $userUid = trim($mongoUser['customer_uid'] ?? $upperIdentifier);
+                        $userName = trim($mongoUser['username'] ?? explode('@', $userEmail)[0]);
+                        $pwdHash = $mongoUser['password_hash'] ?? '';
+                        $rawTemp = $mongoUser['raw_temp_pass'] ?? '';
+
+                        $existingSqlUser = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e OR customer_uid = :uid", [
+                            'e' => $userEmail,
+                            'uid' => $userUid
+                        ]);
+
+                        if ($existingSqlUser) {
+                            $db->update('users', [
+                                'password_hash' => $pwdHash ?: $existingSqlUser['password_hash'],
+                                'customer_uid' => $userUid,
+                                'raw_temp_pass' => $rawTemp ?: ($existingSqlUser['raw_temp_pass'] ?? null),
+                                'is_verified' => (int)($mongoUser['is_verified'] ?? 1),
+                                'updated_at' => date('Y-m-d H:i:s')
+                            ], 'id = :id', ['id' => $existingSqlUser['id']]);
+                            $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $existingSqlUser['id']]);
+                        } else {
+                            $db->insert('users', [
+                                'username' => $userName,
+                                'email' => $userEmail,
+                                'customer_uid' => $userUid,
+                                'password_hash' => $pwdHash,
+                                'raw_temp_pass' => $rawTemp,
+                                'phone' => $mongoUser['phone'] ?? '',
+                                'is_verified' => (int)($mongoUser['is_verified'] ?? 1),
+                                'role' => 'customer',
+                                'created_at' => $mongoUser['created_at'] ?? date('Y-m-d H:i:s'),
+                                'updated_at' => date('Y-m-d H:i:s')
+                            ]);
+                            $newId = $db->lastInsertId();
+                            $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $newId]);
+                        }
+                    }
+                }
+            } catch (\Throwable $mEx) {
+                error_log("[UserAuth Login Mongo Sync Error] " . $mEx->getMessage());
+            }
+        }
 
         if (!$user) {
             return ['success' => false, 'message' => 'Invalid email/username or password.'];
         }
 
-        // 1. Check Lockout Status
+        // 3. Check Lockout Status
         if (!empty($user['lockout_until']) && strtotime($user['lockout_until']) > time()) {
             $remaining = ceil((strtotime($user['lockout_until']) - time()) / 60);
             return ['success' => false, 'message' => "Account locked due to multiple failed login attempts. Please retry in {$remaining} minutes."];
         }
 
-        // 2. Verify Password
-        if (!password_verify($password, $user['password_hash'])) {
+        // 4. Verify Password (Supports Argon2id, Bcrypt, and raw_temp_pass fallback)
+        $passwordValid = false;
+        if (!empty($user['password_hash']) && password_verify($password, $user['password_hash'])) {
+            $passwordValid = true;
+        } elseif (!empty($user['raw_temp_pass']) && ($password === $user['raw_temp_pass'] || hash_equals((string)$user['raw_temp_pass'], $password))) {
+            $passwordValid = true;
+            // Upgrade password_hash to standard Argon2id/Bcrypt
+            $newHash = password_hash($password, PASSWORD_DEFAULT);
+            $user['password_hash'] = $newHash;
+            try {
+                $db->update('users', ['password_hash' => $newHash], 'id = :id', ['id' => $user['id']]);
+                self::syncUserToMongo($user);
+            } catch (\Throwable $e) {}
+        }
+
+        if (!$passwordValid) {
             $failed = ((int)$user['failed_login_attempts']) + 1;
             $updates = ['failed_login_attempts' => $failed];
 
@@ -319,12 +397,12 @@ class UserAuthService {
             }
 
             $db->update('users', $updates, 'id = :id', ['id' => $user['id']]);
-            self::logSecurity((int)$user['id'], $email, 'login_failed', 'failed', 'Bad password provided.');
+            self::logSecurity((int)$user['id'], $rawIdentifier, 'login_failed', 'failed', 'Bad password provided.');
 
-            return ['success' => false, 'message' => 'Invalid email or password.'];
+            return ['success' => false, 'message' => 'Invalid email/username or password.'];
         }
 
-        // 3. Reset Failures on Success
+        // 5. Reset Failures on Success
         $db->update('users', [
             'failed_login_attempts' => 0,
             'lockout_until' => null,
@@ -402,6 +480,7 @@ class UserAuthService {
         $_SESSION['user_id'] = (int)$user['id'];
         $_SESSION['user_username'] = $user['username'];
         $_SESSION['user_email'] = $user['email'];
+        $_SESSION['customer_uid'] = $user['customer_uid'] ?? '';
         $_SESSION['user_verified'] = (int)($user['is_verified'] ?? 1);
         $_SESSION['user_agent_fingerprint'] = hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . ($_SERVER['REMOTE_ADDR'] ?? ''));
         $_SESSION['user_last_active'] = time();

@@ -679,6 +679,7 @@ async function processGoogleAccountVerification(email, name) {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_auth', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email, name })
         });
         const data = await res.json();
@@ -831,6 +832,7 @@ async function handleModalLogin(e) {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email, password, remember })
         });
         const data = await res.json();
@@ -904,6 +906,7 @@ async function handleModalRegister(e) {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ username, email, password })
         });
         const data = await res.json();
@@ -945,6 +948,7 @@ async function handleModalOtpVerify(e) {
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email: modalAuthTargetEmail, otp })
         });
         const data = await res.json();
@@ -1002,6 +1006,7 @@ async function handleModalResendOtp() {
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email: modalAuthTargetEmail })
         });
         const data = await res.json();
@@ -1162,7 +1167,7 @@ function executeLogoutRequest() {
     var overlay = document.getElementById('atelierLogoutLoadingOverlay');
     if (overlay) overlay.style.display = 'flex';
 
-    fetch(window.BASE_URL + '/client/api/auth.php?action=logout', { method: 'POST' })
+    fetch(window.BASE_URL + '/client/api/auth.php?action=logout', { method: 'POST', credentials: 'same-origin' })
         .then(r => r.json())
         .then(() => {
             sessionStorage.removeItem('tt_active_session');
