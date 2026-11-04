@@ -176,8 +176,7 @@ class OtpService {
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
                 'expires_in' => $expirySeconds,
                 'resend_in' => $cooldownSeconds,
-                'dev_otp' => $otpCode
-            ];
+                            ];
         }
 
         return [
@@ -255,8 +254,7 @@ class OtpService {
                 'email' => $email,
                 'delivery_email' => $deliveryEmail,
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                'dev_otp' => $otpCode
-            ];
+                            ];
         }
 
         return [
@@ -574,8 +572,7 @@ class OtpService {
             'delivery_email_masked' => self::maskEmail($pending['delivery_email']),
             'expires_in' => max(0, $pending['expires_at'] - time()),
             'resend_in' => max(0, ($pending['resend_available_at'] ?? 0) - time()),
-            'dev_otp' => $pending['otp_code'] ?? null
-        ];
+                    ];
     }
 
     /**

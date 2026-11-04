@@ -95,8 +95,7 @@ if ($authResult['success']) {
         'delivery_email_masked' => $authResult['delivery_email_masked'] ?? null,
         'redirect_url' => !empty($authResult['requires_otp']) ? null : base_url('admin/dashboard.php'),
         'atlas_synced' => $mongo->isConnected(),
-        'dev_otp' => $authResult['dev_otp'] ?? null
-    ]);
+            ]);
 } else {
     http_response_code(401);
     if (ob_get_length()) ob_clean();

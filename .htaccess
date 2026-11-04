@@ -18,3 +18,4 @@
     RewriteRule ^$ admin/login.php [L,QSA]
     RewriteRule ^admin/?$ admin/login.php [L,QSA]
 </IfModule>
+

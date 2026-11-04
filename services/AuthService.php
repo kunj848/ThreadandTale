@@ -220,8 +220,7 @@ class AuthService {
                 'delivery_email_masked' => $otpRes['delivery_email_masked'],
                 'expires_in' => $otpRes['expires_in'] ?? 600,
                 'resend_in' => $otpRes['resend_in'] ?? 60,
-                'dev_otp' => $otpRes['dev_otp'] ?? null,
-                'admin' => [
+                                'admin' => [
                     'id' => $admin['id'],
                     'name' => $admin['name'],
                     'email' => $admin['email']

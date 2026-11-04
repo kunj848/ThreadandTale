@@ -38,3 +38,4 @@ services:
         value: "600"
       - key: OTP_RESEND_COOLDOWN
         value: "30"
+
