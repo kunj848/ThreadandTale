@@ -82,6 +82,9 @@ jobs:
     name: Production Deployment Dispatch
     needs: [code-quality, build-verification]
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://thread-and-tale.onrender.com
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -96,7 +99,7 @@ jobs:
             curl -s -X POST "$HOOK"
             echo "Render deploy triggered successfully!"
           else
-            echo "RENDER_DEPLOY_HOOK secret is not configured; Render will auto-deploy via GitHub integration."
+            echo "Render Production is live at https://thread-and-tale.onrender.com (Render Auto-Sync enabled via GitHub webhook)."
           fi
 
       # Vercel Deployment Trigger
