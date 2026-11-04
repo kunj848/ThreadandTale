@@ -2456,7 +2456,7 @@ img {
 .dept-card-title {
     font-size: 1.15rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
     margin-bottom: 0.25rem !important;
 }
 
@@ -2748,7 +2748,7 @@ html, body {
 .products-grid .product-title {
     font-size: 1.15rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
     margin-bottom: 0.5rem !important;
     text-decoration: none !important;
 }
@@ -2763,7 +2763,7 @@ html, body {
 .products-grid .product-price {
     font-size: 1.35rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
 }
 
 .products-grid .btn-add-bag {
@@ -2966,4 +2966,292 @@ html, body {
 }
 .balesar-catalog-layout {
     grid-template-columns: 1fr !important;
+}
+
+/* ==============================================================================
+   COMPREHENSIVE ROYAL ATELIER DARK THEME TYPOGRAPHY & COMPONENT OVERRIDES
+   Ensures 100% crisp visibility, high contrast, and pristine legibility across
+   all pages (Home, Products, Categories, Product Details, Cart, Checkout, Modals)
+   ============================================================================== */
+[data-theme="dark"] {
+    --bg-page: #0F0A06 !important;
+    --bg-card: #18110B !important;
+    --bg-soft: #201710 !important;
+    --bg-primary: #0F0A06 !important;
+    --bg-secondary: #18110B !important;
+    --text-primary: #FBF8F3 !important;
+    --text-secondary: #D4C3B3 !important;
+    --text-muted: #A39281 !important;
+    --border-color: #332417 !important;
+    --border-light: #251B12 !important;
+    --card-bg: #18110B !important;
+}
+
+[data-theme="dark"] body {
+    background-color: #0F0A06 !important;
+    color: #FBF8F3 !important;
+}
+
+/* 1. Global Headings & Section Titles */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6,
+[data-theme="dark"] .font-heading,
+[data-theme="dark"] .editorial-title,
+[data-theme="dark"] .editorial-title-serif,
+[data-theme="dark"] .editorial-section-heading,
+[data-theme="dark"] .hero-main-title,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] .section-heading,
+[data-theme="dark"] .checkout-section-title,
+[data-theme="dark"] .checkout-wrapper h1,
+[data-theme="dark"] .checkout-wrapper h2,
+[data-theme="dark"] .checkout-wrapper h3 {
+    color: #FBF8F3 !important;
+}
+
+/* 2. Global Body Text, Descriptions & Subtitles */
+[data-theme="dark"] p,
+[data-theme="dark"] label,
+[data-theme="dark"] .editorial-sub-serif,
+[data-theme="dark"] .hero-desc,
+[data-theme="dark"] .card-desc-snippet,
+[data-theme="dark"] .card-sku-text,
+[data-theme="dark"] .card-description-text,
+[data-theme="dark"] .checkout-label,
+[data-theme="dark"] .product-desc,
+[data-theme="dark"] .product-meta-item,
+[data-theme="dark"] .breadcrumb,
+[data-theme="dark"] .breadcrumb span,
+[data-theme="dark"] .balesar-category-tag,
+[data-theme="dark"] .checkout-item-meta {
+    color: #D4C3B3 !important;
+}
+
+/* 3. Product Cards, Titles, and Labels */
+[data-theme="dark"] .products-grid .product-title,
+[data-theme="dark"] .product-card-title,
+[data-theme="dark"] .dept-card-title,
+[data-theme="dark"] .card-title-text,
+[data-theme="dark"] .luxury-product-card .card-title-text,
+[data-theme="dark"] .balesar-card-title,
+[data-theme="dark"] .product-title,
+[data-theme="dark"] .checkout-item-name {
+    color: #FBF8F3 !important;
+}
+
+/* 4. Luxury Prices & Totals */
+[data-theme="dark"] .products-grid .product-price,
+[data-theme="dark"] .card-price-primary,
+[data-theme="dark"] .dept-price-val,
+[data-theme="dark"] .product-detail-price,
+[data-theme="dark"] .checkout-item-price,
+[data-theme="dark"] #checkoutSubtotalText,
+[data-theme="dark"] #cartSubtotal,
+[data-theme="dark"] .price-current {
+    color: #F59E0B !important;
+}
+
+[data-theme="dark"] .card-price-original,
+[data-theme="dark"] .dept-orig-price,
+[data-theme="dark"] .product-orig-price,
+[data-theme="dark"] .price-original {
+    color: #8C7866 !important;
+}
+
+/* 5. Luxury Product & Surface Cards */
+[data-theme="dark"] .luxury-product-card,
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .dept-luxury-card,
+[data-theme="dark"] .checkout-card,
+[data-theme="dark"] .cart-summary-card,
+[data-theme="dark"] .balesar-product-card,
+[data-theme="dark"] .editorial-hero-box,
+[data-theme="dark"] .hero-box {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.28) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 6. Form Inputs, Selects, Textareas & Form Labels */
+[data-theme="dark"] input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea,
+[data-theme="dark"] .checkout-input,
+[data-theme="dark"] .dept-sort-select,
+[data-theme="dark"] .form-control {
+    background-color: #201710 !important;
+    color: #FBF8F3 !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #8C7866 !important;
+}
+
+[data-theme="dark"] select option {
+    background-color: #18110B !important;
+    color: #FBF8F3 !important;
+}
+
+/* 7. Checkout Page Full Contrast Visibility */
+[data-theme="dark"] .checkout-wrapper .checkout-card {
+    background: #18110B !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.28) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-section-title {
+    color: #FBF8F3 !important;
+    border-bottom: 1px solid rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-label {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-item-row {
+    border-bottom: 1px dashed rgba(197, 155, 39, 0.2) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-item-img {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+/* 8. Cart Page Contrast Overrides */
+[data-theme="dark"] .cart-table th {
+    color: #FBF8F3 !important;
+    border-bottom-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .cart-table td {
+    color: #D4C3B3 !important;
+    border-bottom-color: rgba(197, 155, 39, 0.15) !important;
+}
+
+[data-theme="dark"] #cartItemsBody tr td div,
+[data-theme="dark"] #cartItemsBody tr td span {
+    color: #FBF8F3 !important;
+}
+
+/* 9. Product Details Tabs, Accordions & Sizing Table */
+[data-theme="dark"] .product-details-content,
+[data-theme="dark"] .product-meta-box,
+[data-theme="dark"] .accordion-item,
+[data-theme="dark"] .review-card,
+[data-theme="dark"] table.size-chart,
+[data-theme="dark"] .atelier-tab-content-panel {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane,
+[data-theme="dark"] .atelier-tab-content-pane * {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane h3,
+[data-theme="dark"] .atelier-tab-content-pane strong,
+[data-theme="dark"] .atelier-tab-content-pane th {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane div[style*="background"] {
+    background: #201710 !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane tr,
+[data-theme="dark"] .atelier-tab-content-pane thead tr {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.2) !important;
+}
+
+[data-theme="dark"] table.size-chart th,
+[data-theme="dark"] table.size-chart td {
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.2) !important;
+}
+
+/* 10. Atelier Auth Modal in Dark Mode */
+[data-theme="dark"] .atelier-auth-card {
+    background: rgba(24, 17, 11, 0.95) !important;
+    border: 1.5px solid rgba(229, 203, 153, 0.4) !important;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 45px rgba(212, 172, 56, 0.15) !important;
+}
+
+[data-theme="dark"] .atelier-auth-title,
+[data-theme="dark"] .atelier-otp-title {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-auth-subtitle,
+[data-theme="dark"] .atelier-otp-subtitle,
+[data-theme="dark"] .atelier-guard-text {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-field-label {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-pill-box {
+    background: rgba(37, 27, 18, 0.9) !important;
+    border-color: rgba(229, 203, 153, 0.3) !important;
+}
+
+[data-theme="dark"] .atelier-tab-btn {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-btn.active {
+    background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%) !important;
+    color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .atelier-input-wrapper {
+    background: #201710 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] .atelier-input {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-auth-close-btn {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.3) !important;
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-otp-digit {
+    background: #201710 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.45) !important;
+}
+
+/* 11. Profile Circle & Account Dropdown */
+[data-theme="dark"] .user-profile-circle:not(.user-logged-in-pill) {
+    background: #251B12 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] .user-account-menu {
+    background: #18110B !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.35) !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.75) !important;
+}
+
+[data-theme="dark"] .user-account-menu a {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .user-account-menu a:hover {
+    background: rgba(197, 155, 39, 0.15) !important;
 }

@@ -74,6 +74,18 @@ $total = $subtotal + $shipping;
 .btn-place-order { width: 100%; height: 54px; border-radius: 14px; background: linear-gradient(135deg, #B68620 0%, #C59B27 100%); color: #FFFFFF; font-size: 1.05rem; font-weight: 700; border: none; cursor: pointer; box-shadow: 0 8px 24px rgba(182, 134, 32, 0.3); transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 0.65rem; }
 .btn-place-order:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(182, 134, 32, 0.4); }
 @media (max-width: 900px) { .checkout-grid { grid-template-columns: 1fr; gap: 2rem; } }
+[data-theme="dark"] .checkout-wrapper h1,
+[data-theme="dark"] .checkout-wrapper h2,
+[data-theme="dark"] .checkout-wrapper h3,
+[data-theme="dark"] .checkout-section-title,
+[data-theme="dark"] .checkout-item-name { color: #FBF8F3 !important; }
+[data-theme="dark"] .checkout-card { background: #18110B !important; border-color: rgba(197, 155, 39, 0.28) !important; }
+[data-theme="dark"] .checkout-label { color: #FBF8F3 !important; }
+[data-theme="dark"] .checkout-input { background: #201710 !important; color: #FBF8F3 !important; border-color: rgba(197, 155, 39, 0.35) !important; }
+[data-theme="dark"] .checkout-item-price { color: #F59E0B !important; }
+[data-theme="dark"] .checkout-item-meta { color: #A39281 !important; }
+[data-theme="dark"] .checkout-item-row { border-bottom-color: rgba(197, 155, 39, 0.2) !important; }
+[data-theme="dark"] .checkout-item-img { background: #251B12 !important; border-color: rgba(197, 155, 39, 0.25) !important; }
 </style>
 
 <main class="container checkout-wrapper">
@@ -81,7 +93,7 @@ $total = $subtotal + $shipping;
         <div style="font-size: 0.85rem; color: #8C7866; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.35rem;">
             Home &rsaquo; Shop &rsaquo; Checkout
         </div>
-        <h1 class="font-heading" style="font-size: 2.2rem; color: #1A120B; margin: 0;">
+        <h1 class="font-heading" style="font-size: 2.2rem; color: var(--text-primary, #1A120B); margin: 0;">
             Haute Couture Order Checkout
         </h1>
     </div>
