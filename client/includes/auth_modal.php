@@ -598,7 +598,7 @@
 let modalAuthTargetEmail = '';
 let modalPendingRedirectUrl = null;
 let isGoogleVerificationFlow = false;
-const GOOGLE_CLIENT_ID = "230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com";
+const GOOGLE_CLIENT_ID = "<?= e(env('GOOGLE_CLIENT_ID', '230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com')) ?>";
 
 // Initialize Google One-Tap / OAuth Client
 window.addEventListener('load', function() {
