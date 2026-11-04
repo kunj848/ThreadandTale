@@ -1395,9 +1395,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 const apiUrl = '<?= base_url("api/v1/auth/login.php") ?>';
+                
+                // Set an aggressive 4-second timeout on the AJAX request so the user is never stuck
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000);
+
                 const res = await fetch(apiUrl, {
                     method: 'POST',
                     credentials: 'same-origin',
+                    signal: controller.signal,
                     headers: {
                         'Content-Type': 'application/json',
                         'X-Requested-With': 'XMLHttpRequest'
@@ -1408,6 +1414,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         csrf_token: csrfToken
                     })
                 });
+                clearTimeout(timeoutId);
 
                 const data = await res.json();
 
