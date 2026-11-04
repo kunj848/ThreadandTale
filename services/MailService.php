@@ -81,7 +81,7 @@ class MailService {
             ]
         ]);
 
-        $timeout = 15;
+        $timeout = 6;
         $errno = 0;
         $errstr = '';
         $logs = [];

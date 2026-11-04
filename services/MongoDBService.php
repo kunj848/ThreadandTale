@@ -38,8 +38,8 @@ class MongoDBService {
         try {
             // Initialize MongoDB Driver Manager
             $this->manager = new MongoDB\Driver\Manager($uri, [
-                'serverSelectionTimeoutMS' => 5000,
-                'connectTimeoutMS' => 10000,
+                'serverSelectionTimeoutMS' => 1200,
+                'connectTimeoutMS' => 1200,
             ]);
 
             // Test connection using ping command
