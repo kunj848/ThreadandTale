@@ -11,7 +11,7 @@
     "admin/**/*.php": {
       "runtime": "vercel-php@0.7.3"
     },
-    "*.php": {
+    "index.php": {
       "runtime": "vercel-php@0.7.3"
     }
   },
@@ -36,6 +36,12 @@
       "src": "/",
       "dest": "/client/index.php"
     }
-  ]
+  ],
+  "env": {
+    "APP_ENV": "production",
+    "APP_DEBUG": "false",
+    "DB_PRIMARY": "mongodb",
+    "MONGODB_URI": "mongodb+srv://admin:ThreadTale%402026@threadandteals.j3zoqcj.mongodb.net/?retryWrites=true&w=majority",
+    "MONGODB_DATABASE": "threadandteals"
+  }
 }
-
