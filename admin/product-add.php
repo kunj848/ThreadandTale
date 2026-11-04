@@ -1493,11 +1493,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (idx === 0 ? 'Main' : 'Gallery') + '</span>' +
                             '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
                         grid.appendChild(box);
-
-                        // If primary image (idx === 0), trigger AI Vision Name Detection
-                        if (idx === 0) {
-                            runAiProductVisionDetection(file.name, e.target.result);
-                        }
                     };
                     reader.readAsDataURL(file);
                 })(input.files[i], i);
@@ -1506,8 +1501,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
-    // AI Vision Product Name & Metadata Detection
+    // AI Vision Product Name & Metadata Detection (Disabled from auto-triggering on image upload)
     function runAiProductVisionDetection(filename, base64Data) {
+        // Disabled: User enters product name manually without auto-override
+        return;
+    }
         var nameInput = document.getElementById('pName');
         if (!nameInput) return;
 
