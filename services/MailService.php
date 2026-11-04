@@ -86,40 +86,70 @@ class MailService {
             }
         }
 
-        // 2. Pure RFC 5321 Native SMTP Client
-        $host = $cfg['host'];
-        $port = (int)$cfg['port'];
-        $secure = strtolower($cfg['secure']);
-        $user = $cfg['username'];
-        $pass = $cfg['password'];
+        // 2. Pure RFC 5321 Native SMTP Client with Dual-Port (465 SSL & 587 STARTTLS) & IPv4 Resolution
+        $host = $cfg['host'] ?? 'smtp.gmail.com';
+        $user = $cfg['username'] ?? 'threadtale280@gmail.com';
+        $pass = $cfg['password'] ?? 'wumpgpcknkpfblza';
+        $fromEmail = $cfg['from']['address'] ?? 'threadtale280@gmail.com';
+        $fromName = $cfg['from']['name'] ?? 'Thread & Tale Security';
 
-        $socketHost = ($secure === 'ssl') ? "ssl://{$host}" : $host;
-        $context = stream_context_create([
-            'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-                'allow_self_signed' => true
-            ]
-        ]);
+        // Resolve IPv4 addresses to bypass IPv6 connectivity blackholes on cloud containers
+        $resolvedIps = @gethostbynamel($host) ?: [];
+        if (empty($resolvedIps)) {
+            $resolvedIps = [$host];
+        }
 
-        $timeout = 5;
-        $errno = 0;
-        $errstr = '';
+        // Connection attempts: Try Port 465 (SSL), then fallback to Port 587 (STARTTLS)
+        $attempts = [
+            ['port' => 465, 'secure' => 'ssl'],
+            ['port' => 587, 'secure' => 'tls'],
+        ];
+
+        $socket = null;
+        $connectedPort = 465;
+        $connectedSecure = 'ssl';
+        $lastErrNo = 0;
+        $lastErrStr = '';
         $logs = [];
 
-        $socket = @stream_socket_client($socketHost . ':' . $port, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
+        foreach ($attempts as $attempt) {
+            $currPort = $attempt['port'];
+            $currSecure = $attempt['secure'];
+
+            foreach ($resolvedIps as $ip) {
+                $uri = ($currSecure === 'ssl') ? "ssl://{$ip}:{$currPort}" : "tcp://{$ip}:{$currPort}";
+                $context = stream_context_create([
+                    'ssl' => [
+                        'verify_peer' => false,
+                        'verify_peer_name' => false,
+                        'allow_self_signed' => true,
+                        'peer_name' => $host,
+                        'SNI_enabled' => true
+                    ]
+                ]);
+
+                $socket = @stream_socket_client($uri, $lastErrNo, $lastErrStr, 7, STREAM_CLIENT_CONNECT, $context);
+                if ($socket) {
+                    $connectedPort = $currPort;
+                    $connectedSecure = $currSecure;
+                    break 2;
+                }
+            }
+        }
+
         if (!$socket) {
-            $errorMsg = "SMTP Connection Failed to {$host}:{$port} ({$errstr} - {$errno})";
+            $errorMsg = "SMTP Connection Failed to {$host} on ports 465/587 ({$lastErrStr} - {$lastErrNo})";
             self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
             return [
                 'success' => false,
-                'smtp_blocked' => true,
                 'message' => $errorMsg,
                 'debug' => $logs
             ];
         }
 
-        stream_set_timeout($socket, $timeout);
+        $port = $connectedPort;
+        $secure = $connectedSecure;
+        stream_set_timeout($socket, 10);
 
         // Helper closures
         $readResponse = function() use ($socket, &$logs) {
@@ -155,7 +185,7 @@ class MailService {
             // EHLO
             $sendCommand("EHLO localhost", [250]);
 
-            // Handle STARTTLS if configured
+            // Handle STARTTLS if port 587
             if ($secure === 'tls') {
                 $sendCommand("STARTTLS", [220]);
                 if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
@@ -263,7 +293,6 @@ class MailService {
             } catch (\Throwable $e) {}
 
             fclose($socket);
-
             self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Gmail SMTP (port ' . $port . ')');
 
             return [

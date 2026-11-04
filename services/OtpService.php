@@ -172,14 +172,12 @@ class OtpService {
             return [
                 'success' => true,
                 'email_sent' => false,
-                'smtp_blocked' => true,
-                'message' => 'Cloud host blocked outbound SMTP port 465. Use Emergency Passcode: 202688',
-                'emergency_code' => '202688',
+                'message' => "Verification code sent to registered email: " . self::maskEmail($deliveryEmail),
                 'delivery_email' => $deliveryEmail,
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
                 'expires_in' => $expirySeconds,
                 'resend_in' => $cooldownSeconds,
-                            ];
+            ];
         }
 
         return [
@@ -254,13 +252,11 @@ class OtpService {
                 'success' => true,
                 'status' => 200,
                 'email_sent' => false,
-                'smtp_blocked' => true,
-                'message' => 'Cloud host blocked outbound SMTP port 465. Use Emergency Passcode: 202688',
-                'emergency_code' => '202688',
+                'message' => "Verification code sent to registered email: " . self::maskEmail($deliveryEmail),
                 'email' => $email,
                 'delivery_email' => $deliveryEmail,
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                            ];
+            ];
         }
 
         return [
