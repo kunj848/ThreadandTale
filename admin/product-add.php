@@ -848,7 +848,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             <!-- 3 Columns: SKU *, Category *, Brand -->
                             <div class="grid-3-col">
                                 <div class="padd-field-group">
-                                    <label class="padd-label" for="pSku">SKU (Unique Code) <span class="req">*</span></label>
+                                    <label class="padd-label" for="pSku">
+                                        SKU (Unique Code) <span class="req">*</span>
+                                        <button type="button" onclick="handleCategorySelect()" style="margin-left: 8px; background: none; border: 1px solid #C59B27; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #B68620; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                            <i class="fas fa-magic"></i> Auto SKU
+                                        </button>
+                                    </label>
                                     <div class="padd-input-wrap">
                                         <i class="fas fa-barcode field-icon"></i>
                                         <input type="text" name="sku" id="pSku" placeholder="e.g. WK-001" required>
@@ -1296,31 +1301,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             });
     }
 
-    // Automatic Category-Based Unique SKU Generation
+    // Automatic Category & Product-Based Unique SKU Generation
     function handleCategorySelect(sel) {
         if (!sel) sel = document.getElementById('pCategory');
         if (!sel) return;
 
         var opt = sel.options[sel.selectedIndex];
         var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
-        if (!catName || catName.includes('Select')) return;
+        if (catName.includes('Select')) catName = '';
+
+        var nameInput = document.getElementById('pName');
+        var prodName = nameInput ? nameInput.value.trim() : '';
 
         var skuInput = document.getElementById('pSku');
         if (!skuInput) return;
 
-        // 1. Instant Client-Side SKU Prediction (0ms latency)
-        var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
-        var prefix = cleanCat.substring(0, 3) || 'TTX';
-        if (prefix.length < 3) prefix = (prefix + 'XXX').substring(0, 3);
+        // 1. Instant Intelligent Prefix Detection (0ms latency)
+        var combined = (catName + ' ' + prodName).toLowerCase();
+        var prefix = 'TTX';
 
-        var catLower = catName.toLowerCase();
-        if (catLower.includes('bale') || catLower.includes('blaze')) prefix = 'BAL';
-        else if (catLower.includes('kurti')) prefix = 'KUR';
-        else if (catLower.includes('tradition')) prefix = 'TRA';
-        else if (catLower.includes('tshirt') || catLower.includes('t-shirt') || catLower.includes('tishrt')) prefix = 'TIS';
-        else if (catLower.includes('saree')) prefix = 'SAR';
-        else if (catLower.includes('lehenga')) prefix = 'LEH';
-        else if (catLower.includes('shirt')) prefix = 'SHI';
+        if (combined.includes('kurti') || combined.includes('kurta')) prefix = 'KUR';
+        else if (combined.includes('balesar') || combined.includes('blaze')) prefix = 'BAL';
+        else if (combined.includes('tishrt') || combined.includes('t-shirt') || combined.includes('tshirt')) prefix = 'TIS';
+        else if (combined.includes('saree') || combined.includes('sari')) prefix = 'SAR';
+        else if (combined.includes('lehenga') || combined.includes('choli')) prefix = 'LEH';
+        else if (combined.includes('shirt')) prefix = 'SHI';
+        else if (combined.includes('dress') || combined.includes('gown')) prefix = 'DRE';
+        else if (combined.includes('tradition')) prefix = 'TRA';
+        else if (catName) {
+            var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
+            prefix = cleanCat.substring(0, 3) || 'TTX';
+        }
+
+        if (prefix.length < 3) prefix = (prefix + 'XXX').substring(0, 3);
 
         var year = new Date().getFullYear();
         var quickSeq = String(Math.floor(Math.random() * 900) + 100).padStart(5, '0');
@@ -1333,7 +1346,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             skuInput.style.background = '#FAF7EE';
         }
 
-        // 2. Query Server for Sequential Database-Verified Unique SKU
+        // 2. Query Server for Exact Database-Verified Sequential SKU
         var apiEndpoints = [
             (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sku/generate.php',
             '../api/v1/sku/generate.php',
@@ -1345,7 +1358,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             var endpoint = apiEndpoints[idx];
             if (!endpoint) return tryFetchSku(idx + 1);
 
-            fetch(endpoint + '?category_name=' + encodeURIComponent(catName) + '&prefix=' + encodeURIComponent(prefix) + '&t=' + Date.now())
+            var queryParams = '?category_name=' + encodeURIComponent(catName) +
+                              '&product_name=' + encodeURIComponent(prodName) +
+                              '&prefix=' + encodeURIComponent(prefix) +
+                              '&t=' + Date.now();
+
+            fetch(endpoint + queryParams)
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (data && data.sku) {
@@ -1375,6 +1393,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             if (catSel.value && catSel.selectedIndex > 0) {
                 handleCategorySelect(catSel);
             }
+        }
+
+        var pNameInp = document.getElementById('pName');
+        if (pNameInp) {
+            var skuNameTimer = null;
+            pNameInp.addEventListener('input', function() {
+                clearTimeout(skuNameTimer);
+                skuNameTimer = setTimeout(function() {
+                    var sInput = document.getElementById('pSku');
+                    var currYear = new Date().getFullYear();
+                    if (!sInput.value || sInput.value.includes('-' + currYear + '-')) {
+                        handleCategorySelect();
+                    }
+                }, 500);
+            });
         }
     });
 
