@@ -311,6 +311,7 @@ class ProductService {
             ]);
         } catch (\Throwable $e) {}
 
+        self::triggerLiveSync('product_created');
         return $insertedId;
     }
 
@@ -497,6 +498,10 @@ class ProductService {
             $updated = true;
         } catch (\Throwable $e) {}
 
+        if ($updated) {
+            self::triggerLiveSync('product_updated');
+        }
+
         return $updated;
     }
 
@@ -564,7 +569,33 @@ class ProductService {
             $deleted = true;
         } catch (\Throwable $e) {}
 
+        if ($deleted) {
+            self::triggerLiveSync('product_deleted');
+        }
+
         return $deleted;
+    }
+
+    /**
+     * Broadcast live catalog change event to MongoDB Atlas for client-side Hot Reload
+     */
+    public static function triggerLiveSync(string $action = 'catalog_updated'): void {
+        try {
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $syncDoc = [
+                    'key' => 'catalog_version',
+                    'version' => time() . '_' . bin2hex(random_bytes(3)),
+                    'timestamp' => microtime(true),
+                    'action' => $action,
+                    'updated_at' => date('Y-m-d H:i:s')
+                ];
+                $mongo->delete('app_sync', ['key' => 'catalog_version']);
+                $mongo->insertOne('app_sync', $syncDoc);
+            }
+        } catch (\Throwable $e) {
+            error_log("[LiveSync Error] " . $e->getMessage());
+        }
     }
 
     // -------------------------------------------------------------------------

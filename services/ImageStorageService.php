@@ -162,10 +162,30 @@ class ImageStorageService {
         @unlink($optimizedPath);
         $publicUrl = 'assets/uploads/products/' . $uniqueFilename;
 
+        // 8. Auto-Sync Image to MongoDB Atlas Cloud Storage for Universal Multi-Server Access (Render & Local)
+        try {
+            require_once __DIR__ . '/MongoDBService.php';
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected() && file_exists($destinationPath)) {
+                $imgData = base64_encode(file_get_contents($destinationPath));
+                $mongo->delete('product_images', ['filename' => $uniqueFilename]);
+                $mongo->insertOne('product_images', [
+                    '_id' => $uniqueFilename,
+                    'filename' => $uniqueFilename,
+                    'mime' => 'image/webp',
+                    'data' => $imgData,
+                    'size' => filesize($destinationPath),
+                    'created_at' => date('Y-m-d H:i:s')
+                ]);
+            }
+        } catch (\Throwable $mongoImgEx) {
+            error_log("[ImageStorageService Atlas Sync] " . $mongoImgEx->getMessage());
+        }
+
         return [
             'success' => true,
             'image_url' => $publicUrl,
-            'storage_provider' => 'Local Optimized WebP Storage',
+            'storage_provider' => 'Atlas Cloud Synchronized WebP Storage',
             'filename' => $uniqueFilename
         ];
     }

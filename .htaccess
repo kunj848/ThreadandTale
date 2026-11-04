@@ -20,6 +20,10 @@
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
 
+    # Fallback missing local uploads to MongoDB Atlas Cloud Image Server
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^assets/uploads/products/(.+)$ api/v1/images/serve.php?file=$1 [L,QSA]
+
     # Automatically resolve extensionless .php URLs (e.g. /admin/dashboard -> /admin/dashboard.php)
     RewriteCond %{REQUEST_FILENAME}.php -f
     RewriteRule ^(.+?)/?$ $1.php [L,QSA]

@@ -27,6 +27,55 @@ $categories = ProductService::getCategories(true);
         window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";
     </script>
 
+    <!-- Real-Time Atelier Hot Reload & Live Sync Listener -->
+    <script>
+        (function() {
+            let currentVersion = null;
+            let isSyncing = false;
+            const syncUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sync/catalog_version.php';
+
+            async function checkCatalogSync() {
+                if (isSyncing) return;
+                try {
+                    const res = await fetch(syncUrl + '?t=' + Date.now(), { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!data || !data.version) return;
+
+                    if (currentVersion === null) {
+                        currentVersion = data.version;
+                        return;
+                    }
+
+                    if (data.version !== currentVersion) {
+                        isSyncing = true;
+                        currentVersion = data.version;
+                        console.log('⚡ [Live Sync] Catalog change detected from Atelier:', data.version);
+
+                        // Show luxury animated sync toast
+                        let toast = document.getElementById('ttLiveSyncToast');
+                        if (!toast) {
+                            toast = document.createElement('div');
+                            toast.id = 'ttLiveSyncToast';
+                            toast.innerHTML = '<i class="fas fa-sync-alt fa-spin" style="margin-right:10px; color:#C59B27; font-size:15px;"></i> <span>Live Sync: Updating Atelier Catalog...</span>';
+                            toast.style.cssText = 'position:fixed; bottom:28px; right:28px; z-index:999999; background:rgba(26,18,11,0.96); color:#FBF8F3; padding:12px 22px; border-radius:50px; border:1.5px solid #C59B27; font-family:"Montserrat",sans-serif; font-size:13px; font-weight:600; box-shadow:0 12px 35px rgba(0,0,0,0.5), 0 0 20px rgba(197,155,39,0.3); display:flex; align-items:center; backdrop-filter:blur(12px); transition:all 0.3s ease;';
+                            document.body.appendChild(toast);
+                        }
+
+                        // Smoothly reload page to display latest products without manual user intervention
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 1000);
+                    }
+                } catch(e) {}
+            }
+
+            // Check every 3.5 seconds
+            setInterval(checkCatalogSync, 3500);
+            setTimeout(checkCatalogSync, 1200);
+        })();
+    </script>
+
     <!-- Non-Flashing Theme Loader -->
     <script>
         (function() {
