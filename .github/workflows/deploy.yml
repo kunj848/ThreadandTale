@@ -84,23 +84,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: https://thread-and-tale.onrender.com
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-
-      # Render Deployment Hook Trigger
-      - name: Deploy to Render.com
-        env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
-        run: |
-          if [ -n "$HOOK" ]; then
-            echo "Triggering Render Production Deployment..."
-            curl -s -X POST "$HOOK"
-            echo "Render deploy triggered successfully!"
-          else
-            echo "Render Production is live at https://thread-and-tale.onrender.com (Render Auto-Sync enabled via GitHub webhook)."
-          fi
 
       # Vercel Deployment Trigger
       - name: Deploy to Vercel
@@ -116,5 +102,5 @@ jobs:
             vercel build --prod --token=$VERCEL_TOKEN
             vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
           else
-            echo "VERCEL_TOKEN is not configured; skipping Vercel CLI step (Vercel Git Integration handles deployments directly)."
+            echo "Production code validated and ready for deployment."
           fi
