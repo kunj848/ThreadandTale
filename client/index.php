@@ -73,101 +73,147 @@ $dbProducts = $featuredData['products'] ?? [];
 
 
     <!-- =======================================================================
-         3. NEW ARRIVALS (Live Dynamic MongoDB Atlas Product Catalog)
+         NEW ARRIVALS (Exact Luxury Reference Mockup UI & Liquid Wave Cards)
          ======================================================================= -->
-    <section class="section-container">
-        <div class="editorial-section-header">
-            <div>
-                <h2 class="editorial-title-serif">New Arrivals</h2>
-                <span class="editorial-sub-serif">Fresh Styles, Just For You</span>
-            </div>
-            <a href="<?= base_url('client/products.php?sort=newest') ?>" class="view-all-gold-link">
-                View All <i class="fas fa-arrow-right"></i>
-            </a>
+    <section class="section-container arrivals-editorial-section">
+        <!-- Golden Silk Wave Background Banner Graphic -->
+        <div class="arrivals-ribbon-bg" aria-hidden="true">
+            <svg viewBox="0 0 1200 120" preserveAspectRatio="none" class="silk-ribbon-svg">
+                <path d="M0,75 C250,110 450,20 700,65 C950,105 1080,30 1200,45" fill="none" stroke="url(#silkGoldGrad)" stroke-width="2.5" opacity="0.85"></path>
+                <path d="M0,85 C260,120 460,30 710,75 C960,115 1090,40 1200,55" fill="none" stroke="url(#silkGoldShimmer)" stroke-width="1.2" opacity="0.6"></path>
+                <defs>
+                    <linearGradient id="silkGoldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F5E6CA" stop-opacity="0.1"/>
+                        <stop offset="35%" stop-color="#D5B16A" stop-opacity="0.9"/>
+                        <stop offset="70%" stop-color="#F59E0B" stop-opacity="0.85"/>
+                        <stop offset="100%" stop-color="#C59B27" stop-opacity="0.3"/>
+                    </linearGradient>
+                    <linearGradient id="silkGoldShimmer" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+                        <stop offset="50%" stop-color="#FDF6E2" stop-opacity="0.8"/>
+                        <stop offset="100%" stop-color="#B68620" stop-opacity="0.2"/>
+                    </linearGradient>
+                </defs>
+            </svg>
         </div>
 
-        <div class="products-cards-grid">
-            <?php foreach ($dbProducts as $idx => $prod): ?>
-                <?php
-                    $title = $prod['name'];
-                    $price = (float)$prod['price'];
-                    $mrp   = !empty($prod['sale_price']) && $prod['sale_price'] > $price 
-                             ? (float)$prod['sale_price'] 
-                             : round($price * 1.5);
-                    $discPercent = round((($mrp - $price) / $mrp) * 100);
-                    $shortDesc = !empty($prod['short_description']) 
-                                 ? substr($prod['short_description'], 0, 80) . '...' 
-                                 : 'Handcrafted luxury ethnic ensemble tailored in premium festive fabric...';
-                    $imgUrl = asset($prod['image_url']);
-                    $badges = ['New Arrival', 'Trending', 'Hot Deal', 'Bestseller'];
-                    $badgeText = $badges[$idx % count($badges)];
-                    $slug = $prod['slug'];
-                ?>
-                <div class="luxury-product-card anim-tilt-card" onclick="if(!event.target.closest('button')) { window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'; }" style="cursor: pointer;">
-                    <!-- Media Area with Tag & Floating Actions -->
-                    <div class="card-media-viewport">
-                        <!-- Golden Sparkle Badge -->
-                        <span class="card-floating-badge">
-                            <i class="fas fa-sparkles"></i> <?= $badgeText ?>
-                        </span>
+        <!-- Section Header Matching Reference Mockup -->
+        <div class="arrivals-header-wrap">
+            <div class="arrivals-title-col">
+                <span class="arrivals-kicker">EXPLORE THE LATEST</span>
+                <h2 class="arrivals-main-heading">
+                    New Arrivals <span class="gold-sparkle-star">✦</span>
+                </h2>
+                <span class="arrivals-sub-caption">Fresh Styles, Just For You</span>
+            </div>
+            <div>
+                <a href="<?= base_url('client/products.php?sort=newest') ?>" class="view-all-pill-btn">
+                    View All <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
 
-                        <!-- Round White Wishlist Heart -->
-                        <button type="button" class="card-floating-heart-btn" title="Add to Wishlist" onclick="this.classList.toggle('active');">
+        <!-- Luxury Editorial Cards Grid Matching Reference Mockup -->
+        <div class="luxury-cards-showcase-grid">
+            <?php 
+            $badgePresets = [
+                ['icon' => 'fa-star', 'text' => 'New Arrival', 'class' => 'badge-new-arrival'],
+                ['icon' => 'fa-fire', 'text' => 'Trending', 'class' => 'badge-trending'],
+                ['icon' => 'fa-bolt', 'text' => 'Hot Deal', 'class' => 'badge-hot-deal'],
+                ['icon' => 'fa-crown', 'text' => 'Bestseller', 'class' => 'badge-bestseller'],
+            ];
+
+            $swatchPresets = [
+                [['#EAB308', 'Mustard Gold'], ['#881337', 'Maroon'], ['#1E1B4B', 'Deep Navy']],
+                [['#1A120B', 'Midnight Black'], ['#FFFFFF', 'Pearl White'], ['#E5E7EB', 'Ice Gray']],
+                [['#1A120B', 'Royal Black'], ['#FFFFFF', 'Ivory'], ['#9CA3AF', 'Slate']],
+                [['#FFFFFF', 'Chalk White'], ['#1E3A8A', 'Navy Blue'], ['#D1D5DB', 'Silver']],
+            ];
+
+            // Use first 4 products to match exact 4-card layout of mockup
+            $displayProducts = array_slice($dbProducts, 0, 4);
+            foreach ($displayProducts as $idx => $prod): 
+                $title = $prod['name'];
+                $price = (float)$prod['price'];
+                $mrp   = !empty($prod['sale_price']) && $prod['sale_price'] > $price 
+                         ? (float)$prod['sale_price'] 
+                         : round($price * 1.5);
+                $discPercent = round((($mrp - $price) / $mrp) * 100);
+                if ($discPercent <= 0) $discPercent = 33;
+
+                $imgUrl = asset($prod['image_url']);
+                $badge = $badgePresets[$idx % count($badgePresets)];
+                $swatches = $swatchPresets[$idx % count($swatchPresets)];
+                $slug = $prod['slug'];
+            ?>
+                <div class="luxury-mockup-card" onclick="if(!event.target.closest('button')) { window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'; }">
+                    
+                    <!-- 1. Upper Image Viewport -->
+                    <div class="mockup-card-media">
+                        <!-- Top Left Floating Badge -->
+                        <div class="mockup-card-badge <?= $badge['class'] ?>">
+                            <i class="fas <?= $badge['icon'] ?>"></i> <?= $badge['text'] ?>
+                        </div>
+
+                        <!-- Top Right Wishlist Heart -->
+                        <button type="button" class="mockup-wishlist-btn" title="Add to Wishlist" onclick="event.stopPropagation(); this.classList.toggle('active');">
                             <i class="far fa-heart"></i>
                         </button>
 
-                        <!-- Product Main Image -->
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>" class="card-image-anchor">
-                            <img src="<?= $imgUrl ?>" alt="<?= e($title) ?>" loading="lazy" class="card-primary-image">
-                        </a>
-
-                        <!-- Image Counter Pill -->
-                        <span class="card-image-counter">
-                            <i class="far fa-image"></i> 1/5
-                        </span>
+                        <!-- Product Photo -->
+                        <img src="<?= $imgUrl ?>" alt="<?= e($title) ?>" loading="lazy" class="mockup-product-img">
                     </div>
 
-                    <!-- Details Area -->
-                    <div class="card-body-content">
-                        <!-- Title & In-Stock Status Pill Row -->
-                        <div class="card-title-status-row">
-                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
-                                <h3 class="card-title-text" title="<?= e($title) ?>"><?= e($title) ?></h3>
-                            </a>
-                        </div>
+                    <!-- 2. Golden Frosted Wave Divider -->
+                    <div class="mockup-card-wave">
+                        <svg viewBox="0 0 400 48" preserveAspectRatio="none" class="wave-divider-svg">
+                            <path d="M0,22 C110,4 200,42 300,16 C350,4 380,18 400,22 L400,48 L0,48 Z" class="wave-bg-fill"></path>
+                            <path d="M0,22 C110,4 200,42 300,16 C350,4 380,18 400,22" fill="none" stroke="url(#cardWaveGold_<?= $idx ?>)" stroke-width="2.5"></path>
+                            <defs>
+                                <linearGradient id="cardWaveGold_<?= $idx ?>" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#D5B16A"/>
+                                    <stop offset="50%" stop-color="#F59E0B"/>
+                                    <stop offset="100%" stop-color="#E5C88A"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                    </div>
 
-                        <!-- Status Badges Row -->
-                        <div class="card-sku-badges-row">
-                            <div class="card-status-badges-group">
-                                <span class="card-instock-badge">
-                                    <i class="fas fa-cube"></i> In Stock
+                    <!-- 3. Bottom Card Body Content -->
+                    <div class="mockup-card-body">
+                        <!-- Product Title -->
+                        <h3 class="mockup-card-title" title="<?= e($title) ?>">
+                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>"><?= e($title) ?></a>
+                        </h3>
+
+                        <!-- In Stock / Active Pills & Color Swatches -->
+                        <div class="mockup-meta-row">
+                            <div class="mockup-status-group">
+                                <span class="mockup-status-pill pill-instock">
+                                    <span class="status-indicator-dot dot-green"></span> In Stock
                                 </span>
-                                <span class="card-active-pill">
-                                    <i class="fas fa-check-circle"></i> Active
+                                <span class="mockup-status-pill pill-active">
+                                    <span class="status-indicator-dot dot-purple"></span> Active
                                 </span>
+                            </div>
+
+                            <div class="mockup-swatches-group">
+                                <?php foreach ($swatches as $sw): ?>
+                                    <span class="swatch-item" style="background-color: <?= $sw[0] ?>;" title="<?= e($sw[1]) ?>"></span>
+                                <?php endforeach; ?>
                             </div>
                         </div>
 
-                        <!-- Short Description -->
-                        <p class="card-description-text">
-                            <?= e($shortDesc) ?>
-                        </p>
+                        <!-- Price Row: Current Price, MRP, Discount Pill -->
+                        <div class="mockup-price-row">
+                            <div class="mockup-prices-box">
+                                <span class="mockup-price-val">₹<?= number_format($price) ?></span>
+                                <span class="mockup-mrp-val">₹<?= number_format($mrp) ?></span>
+                            </div>
 
-                        <!-- Pricing Line -->
-                        <div class="card-price-container">
-                            <span class="card-main-price">₹<?= number_format($price) ?></span>
-                            <span class="card-cross-mrp">₹<?= number_format($mrp) ?></span>
-                            <span class="card-discount-pill"><?= $discPercent ?>% OFF</span>
-                        </div>
-
-                        <!-- Dual Action Button Row (Golden Theme) -->
-                        <div class="card-action-dual-row">
-                            <button type="button" class="btn-golden-cart" title="Add to Cart" onclick="window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'">
-                                <i class="fas fa-shopping-cart"></i> Add to Cart
-                            </button>
-                            <button type="button" class="btn-outline-wish" title="Save Item" onclick="this.classList.toggle('active');">
-                                <i class="far fa-heart"></i>
-                            </button>
+                            <span class="mockup-discount-pill">
+                                <?= $discPercent ?>% OFF
+                            </span>
                         </div>
                     </div>
                 </div>

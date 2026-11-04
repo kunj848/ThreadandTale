@@ -229,9 +229,11 @@ img {
 }
 
 .nav-item-link.active {
-    background: #B68620;
-    color: #FFFFFF;
-    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
+    background: linear-gradient(135deg, #FDE68A 0%, #F59E0B 50%, #D97706 100%) !important;
+    color: #1A120B !important;
+    font-weight: 700 !important;
+    padding: 0.5rem 1.4rem !important;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35) !important;
 }
 
 .hot-badge {
@@ -3434,5 +3436,419 @@ html, body {
     }
     .mobile-bottom-nav {
         height: 52px !important;
+    }
+}
+
+/* ==============================================================================
+   LUXURY EDITORIAL CARDS SHOWCASE (Exact Reference Mockup Architecture)
+   ============================================================================== */
+.arrivals-editorial-section {
+    position: relative !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 3.5rem !important;
+}
+
+.arrivals-ribbon-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 120px;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+.silk-ribbon-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.arrivals-header-wrap {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2.25rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.arrivals-kicker {
+    display: block;
+    font-family: var(--font-serif, "Playfair Display", serif);
+    font-size: 0.82rem;
+    letter-spacing: 0.16em;
+    font-weight: 700;
+    color: #A3907C;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+}
+
+.arrivals-main-heading {
+    font-family: var(--font-serif, "Playfair Display", serif) !important;
+    font-size: clamp(2.2rem, 3.8vw, 3.2rem) !important;
+    font-weight: 700 !important;
+    color: #1A120B !important;
+    line-height: 1.1 !important;
+    margin: 0 0 0.35rem 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.gold-sparkle-star {
+    color: #D5B16A;
+    font-size: 1.4rem;
+    filter: drop-shadow(0 0 6px rgba(213, 177, 106, 0.6));
+}
+
+.arrivals-sub-caption {
+    font-family: var(--font-serif, "Playfair Display", serif);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #7A6958;
+}
+
+.view-all-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 1.65rem;
+    border-radius: 50px;
+    border: 1.5px solid #C59B27;
+    background: #FFFFFF;
+    color: #1A120B;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(197, 155, 39, 0.15);
+    transition: all 0.25s ease;
+}
+.view-all-pill-btn:hover {
+    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
+    color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(182, 134, 32, 0.35);
+    transform: translateY(-2px);
+}
+
+/* 4-Column Showcase Grid */
+.luxury-cards-showcase-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.75rem;
+}
+
+/* Individual Card Architecture */
+.luxury-mockup-card {
+    position: relative;
+    border-radius: 28px;
+    background: #FFFFFF;
+    border: 1.5px solid #D5B16A;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(212, 172, 56, 0.16), 0 4px 12px rgba(0, 0, 0, 0.04);
+    transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.4s ease, border-color 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+}
+
+.luxury-mockup-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 24px 50px rgba(197, 155, 39, 0.3), 0 0 25px rgba(212, 172, 56, 0.2);
+    border-color: #B68620;
+}
+
+/* Upper Media Box */
+.mockup-card-media {
+    position: relative;
+    height: 330px;
+    background: #F8F3EC;
+    overflow: hidden;
+}
+
+.mockup-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.luxury-mockup-card:hover .mockup-product-img {
+    transform: scale(1.06);
+}
+
+/* Top Left Badge */
+.mockup-card-badge {
+    position: absolute;
+    top: 1.1rem;
+    left: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(26, 18, 11, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #F59E0B;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid rgba(213, 177, 106, 0.4);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    z-index: 3;
+}
+.mockup-card-badge i {
+    color: #F59E0B;
+    font-size: 0.78rem;
+}
+
+/* Top Right Wishlist Heart */
+.mockup-wishlist-btn {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(229, 203, 153, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1A120B;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    z-index: 3;
+    transition: all 0.25s ease;
+}
+.mockup-wishlist-btn:hover,
+.mockup-wishlist-btn.active {
+    color: #DC2626;
+    background: #FFFFFF;
+    transform: scale(1.15);
+}
+.mockup-wishlist-btn.active i {
+    font-weight: 900;
+}
+
+/* Wave Divider */
+.mockup-card-wave {
+    position: relative;
+    margin-top: -38px;
+    z-index: 2;
+    line-height: 0;
+}
+.wave-divider-svg {
+    display: block;
+    width: 100%;
+    height: 44px;
+}
+.wave-bg-fill {
+    fill: #FFFDF9;
+    transition: fill 0.3s ease;
+}
+
+/* Bottom Card Body */
+.mockup-card-body {
+    background: #FFFDF9;
+    padding: 0.25rem 1.4rem 1.4rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1;
+    transition: background-color 0.3s ease;
+}
+
+.mockup-card-title {
+    font-family: var(--font-serif, "Playfair Display", serif) !important;
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    min-height: 2.7rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.mockup-card-title a {
+    color: #1A120B !important;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.mockup-card-title a:hover {
+    color: #B68620 !important;
+}
+
+/* Metadata Row */
+.mockup-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.mockup-status-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.mockup-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.pill-instock {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.pill-active {
+    background: rgba(139, 92, 246, 0.12);
+    color: #7C3AED;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+}
+.status-indicator-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.dot-green {
+    background: #10B981;
+}
+.dot-purple {
+    background: #8B5CF6;
+}
+
+.mockup-swatches-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.swatch-item {
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    display: inline-block;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* Price Row */
+.mockup-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 0.15rem;
+}
+
+.mockup-prices-box {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+}
+
+.mockup-price-val {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #1A120B;
+    letter-spacing: -0.02em;
+}
+
+.mockup-mrp-val {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #8C7866;
+    text-decoration: line-through;
+}
+
+.mockup-discount-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 50px;
+    border: 1.5px solid #D5B16A;
+    background: rgba(253, 230, 138, 0.25);
+    color: #92400E;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+}
+
+/* Dark Theme Overrides for Luxury Mockup Cards */
+[data-theme="dark"] .arrivals-main-heading {
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .arrivals-sub-caption {
+    color: #D4C3B3 !important;
+}
+[data-theme="dark"] .view-all-pill-btn {
+    background: #201710 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.5) !important;
+}
+[data-theme="dark"] .luxury-mockup-card {
+    background: #18110B !important;
+    border-color: rgba(213, 177, 106, 0.35) !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
+}
+[data-theme="dark"] .mockup-card-media {
+    background: #1F1710 !important;
+}
+[data-theme="dark"] .wave-bg-fill {
+    fill: #18110B !important;
+}
+[data-theme="dark"] .mockup-card-body {
+    background: #18110B !important;
+}
+[data-theme="dark"] .mockup-card-title a {
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .mockup-price-val {
+    color: #F59E0B !important;
+}
+[data-theme="dark"] .mockup-mrp-val {
+    color: #A39281 !important;
+}
+[data-theme="dark"] .mockup-discount-pill {
+    background: rgba(182, 134, 32, 0.2) !important;
+    color: #F59E0B !important;
+    border-color: rgba(182, 134, 32, 0.45) !important;
+}
+[data-theme="dark"] .mockup-wishlist-btn {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .swatch-item {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Responsive Grid */
+@media (max-width: 1200px) {
+    .luxury-cards-showcase-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.5rem !important;
+    }
+}
+@media (max-width: 640px) {
+    .luxury-cards-showcase-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.25rem !important;
+    }
+    .mockup-card-media {
+        height: 280px !important;
+    }
+    .mockup-price-val {
+        font-size: 1.35rem !important;
     }
 }
