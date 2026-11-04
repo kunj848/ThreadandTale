@@ -1,63 +1,63 @@
-<!-- ==============================================================================
-     Thread & Tale — Atelier Ultra-Luxury Animated Auth Modal
-     Matches Reference Mockup with Liquid Glass, Glowing Gold Borders & Particles
-     ============================================================================== -->
-<div id="atelierAuthModalOverlay" class="atelier-auth-overlay">
-    <div class="atelier-auth-backdrop" onclick="closeAtelierAuthModal()"></div>
+    <!-- ==============================================================================
+        Thread & Tale — Atelier Ultra-Luxury Animated Auth Modal
+        Matches Reference Mockup with Liquid Glass, Glowing Gold Borders & Particles
+        ============================================================================== -->
+    <div id="atelierAuthModalOverlay" class="atelier-auth-overlay">
+        <div class="atelier-auth-backdrop" onclick="closeAtelierAuthModal()"></div>
 
-    <div class="atelier-auth-card">
-        <!-- Close Button -->
-        <button type="button" class="atelier-auth-close-btn" onclick="closeAtelierAuthModal()" title="Close">
-            <i class="fas fa-times"></i>
-        </button>
-
-        <!-- Brand Atelier Header -->
-        <div class="atelier-auth-header">
-            <div class="atelier-logo-ring">
-                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" class="atelier-auth-logo">
-            </div>
-            <h2 class="atelier-auth-title">
-                Thread &amp; Tale <em>Atelier</em>
-            </h2>
-            <div class="atelier-auth-divider">
-                <span>✦</span>
-            </div>
-            <p class="atelier-auth-subtitle">
-                Sign in or register to preserve your bespoke shopping bag &amp; couture orders.
-            </p>
-        </div>
-
-        <!-- Pill Switcher (Sign In vs Create Account) -->
-        <div class="atelier-tab-pill-box">
-            <button type="button" id="modalTabLoginBtn" class="atelier-tab-btn active" onclick="switchModalAuthTab('login')">
-                <i class="fas fa-user-circle"></i> Sign In
+        <div class="atelier-auth-card">
+            <!-- Close Button -->
+            <button type="button" class="atelier-auth-close-btn" onclick="closeAtelierAuthModal()" title="Close">
+                <i class="fas fa-times"></i>
             </button>
-            <button type="button" id="modalTabRegisterBtn" class="atelier-tab-btn" onclick="switchModalAuthTab('register')">
-                <i class="fas fa-user-plus"></i> Create Account
-            </button>
-        </div>
 
-        <!-- Feedback Alert Banner -->
-        <div id="modalAuthAlert" class="atelier-auth-alert" style="display: none;"></div>
-
-        <!-- 1. SIGN IN FORM -->
-        <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on">
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Email or Username</label>
-                <div class="atelier-input-wrapper">
-                    <i class="far fa-envelope atelier-input-icon"></i>
-                    <input type="text" id="modalLoginEmail" name="username" class="atelier-input" required placeholder="Enter your email or username" autocomplete="username">
+            <!-- Brand Atelier Header -->
+            <div class="atelier-auth-header">
+                <div class="atelier-logo-ring">
+                    <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" class="atelier-auth-logo">
                 </div>
+                <h2 class="atelier-auth-title">
+                    Thread &amp; Tale <em>Atelier</em>
+                </h2>
+                <div class="atelier-auth-divider">
+                    <span>✦</span>
+                </div>
+                <p class="atelier-auth-subtitle">
+                    Sign in or register to preserve your bespoke shopping bag &amp; couture orders.
+                </p>
             </div>
 
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Password</label>
-                <div class="atelier-input-wrapper">
-                    <i class="fas fa-lock atelier-input-icon"></i>
-                    <input type="password" id="modalLoginPassword" name="password" class="atelier-input" required placeholder="Enter your password" autocomplete="current-password">
-                    <button type="button" class="atelier-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)">
-                        <i class="far fa-eye"></i>
-                    </button>
+            <!-- Pill Switcher (Sign In vs Create Account) -->
+            <div class="atelier-tab-pill-box">
+                <button type="button" id="modalTabLoginBtn" class="atelier-tab-btn active" onclick="switchModalAuthTab('login')">
+                    <i class="fas fa-user-circle"></i> Sign In
+                </button>
+                <button type="button" id="modalTabRegisterBtn" class="atelier-tab-btn" onclick="switchModalAuthTab('register')">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </button>
+            </div>
+
+            <!-- Feedback Alert Banner -->
+            <div id="modalAuthAlert" class="atelier-auth-alert" style="display: none;"></div>
+
+            <!-- 1. SIGN IN FORM -->
+            <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on">
+                <div class="atelier-field-group">
+                    <label class="atelier-field-label">Email or Username</label>
+                    <div class="atelier-input-wrapper">
+                        <i class="far fa-envelope atelier-input-icon"></i>
+                        <input type="text" id="modalLoginEmail" name="username" class="atelier-input" required placeholder="Enter your email or username" autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="atelier-field-group">
+                    <label class="atelier-field-label">Password</label>
+                    <div class="atelier-input-wrapper">
+                        <i class="fas fa-lock atelier-input-icon"></i>
+                        <input type="password" id="modalLoginPassword" name="password" class="atelier-input" required placeholder="Enter your password" autocomplete="current-password">
+                        <button type="button" class="atelier-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)">
+                            <i class="far fa-eye"></i>
+                        </button>
                 </div>
             </div>
 
@@ -183,7 +183,7 @@
             </div>
 
             <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.8rem; color: #7A6958; margin-bottom: 1.5rem;">
-                <i class="fas fa-lock" style="color: #B68620;"></i> 256-Bit Encrypted Atelier Guard &bull; Expires in <span id="otpCountdownTimer" style="font-weight: 700; color: #B68620;">00:30</span>
+                <i class="fas fa-lock" style="color: #B68620;"></i> 256-Bit Encrypted Atelier Guard &bull; Expires in <span id="otpCountdownTimer" style="font-weight: 700; color: #B68620;">10:00</span>
             </div>
 
             <button type="submit" id="modalOtpSubmitBtn" class="atelier-gold-submit-btn">
@@ -689,7 +689,7 @@ async function processGoogleAccountVerification(email, name) {
             document.getElementById('modalOtpForm').style.display = 'block';
             document.getElementById('modalOtpTargetEmail').innerText = email;
             showModalAlert(`Google OTP verification code sent to ${email}!`, 'success');
-            startOtpCountdown(30);
+            startOtpCountdown(600);
             focusFirstOtpDigit();
         } else {
             showModalAlert(data.message || 'Google verification initiation failed.');
@@ -914,7 +914,7 @@ async function handleModalRegister(e) {
             document.getElementById('modalOtpForm').style.display = 'block';
             document.getElementById('modalOtpTargetEmail').innerText = email;
             showModalAlert('Account created! Please enter verification code sent to your email.', 'success');
-            startOtpCountdown(30);
+            startOtpCountdown(600);
             focusFirstOtpDigit();
         } else {
             showModalAlert(data.message || 'Registration failed.');
@@ -1007,7 +1007,7 @@ async function handleModalResendOtp() {
         const data = await res.json();
         if (data.success) {
             showModalAlert('Fresh passcode dispatched to your email securely.', 'success');
-            startOtpCountdown(30);
+            startOtpCountdown(600);
         } else {
             showModalAlert(data.message || 'Could not resend OTP.');
         }
@@ -1034,7 +1034,7 @@ function focusFirstOtpDigit() {
     }, 100);
 }
 
-function startOtpCountdown(durationSeconds = 30) {
+function startOtpCountdown(durationSeconds = 600) {
     if (otpTimerInterval) clearInterval(otpTimerInterval);
     let remaining = durationSeconds;
     const timerEl = document.getElementById('otpCountdownTimer');

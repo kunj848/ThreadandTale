@@ -155,7 +155,7 @@ class UserAuthService {
 
         // 6. Generate 6-Digit Email OTP
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 30); // 15 mins validity
+        $otpExpiry = date('Y-m-d H:i:s', time() + 600); // 10 mins validity
 
         $db->insert('users', [
             'username' => $username,
@@ -252,7 +252,7 @@ class UserAuthService {
         }
 
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 30);
+        $otpExpiry = date('Y-m-d H:i:s', time() + 600);
 
         $db->update('users', [
             'email_otp' => $otp,
@@ -462,7 +462,7 @@ class UserAuthService {
 
         // Generate 6-digit OTP for this Google sign-in
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 30);
+        $otpExpiry = date('Y-m-d H:i:s', time() + 600);
 
         // Auto-generate Unique Customer ID & Temporary Password if new
         $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
