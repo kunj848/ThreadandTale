@@ -127,6 +127,15 @@ class MailService {
         }
         if (!$socket) {
             $errorMsg = "SMTP Connection Failed to {$host}:{$port} ({$errstr} - {$errno})";
+            self::logMailActivity($toEmail, $subject, 'WARNING', $errorMsg . ' -> Attempting FormSubmit HTTPS Fallback...');
+            
+            // Automatic HTTPS Port 443 Fallback for Render Free Tier
+            $fsResult = self::sendViaFormSubmit($toEmail, $subject, $textBody, $htmlBody);
+            if ($fsResult['success']) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via FormSubmit HTTPS (Port 443)');
+                return $fsResult;
+            }
+
             self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
             return [
                 'success' => false,
@@ -458,6 +467,69 @@ HTML;
             return ['success' => true, 'message' => 'Email sent via Google Webhook'];
         }
         return ['success' => false, 'message' => 'Google Webhook failed'];
+    }
+
+    /**
+     * Dispatch email via FormSubmit HTTPS REST Gateway (Port 443 - zero Render firewall blocks)
+     */
+    public static function sendViaFormSubmit(
+        string $toEmail,
+        string $subject,
+        string $textBody,
+        string $htmlBody = ''
+    ): array {
+        $url = 'https://formsubmit.co/ajax/' . urlencode($toEmail);
+        $otpCode = '';
+        if (preg_match('/\b[0-9]{6}\b/', $subject . ' ' . $textBody, $matches)) {
+            $otpCode = $matches[0];
+        }
+
+        $payload = json_encode([
+            '_subject' => $subject,
+            '_captcha' => 'false',
+            '_template' => 'table',
+            'Service' => 'Thread & Tale Management Suite',
+            'Verification Passcode' => !empty($otpCode) ? $otpCode : 'N/A',
+            'Message' => !empty($textBody) ? $textBody : "Your verification passcode is: {$otpCode}",
+            'Security Advisory' => 'If you did not initiate this login request, please check your credentials immediately.'
+        ]);
+
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => [
+                    'Content-Type: application/json',
+                    'Accept: application/json',
+                    'User-Agent: ThreadAndTale-Security/2.0'
+                ],
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_TIMEOUT => 9
+            ]);
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($httpCode >= 200 && $httpCode < 300) {
+                return ['success' => true, 'message' => 'Email dispatched via FormSubmit HTTPS API'];
+            }
+        }
+
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\nAccept: application/json\r\nUser-Agent: ThreadAndTale-Security/2.0\r\n",
+                'content' => $payload,
+                'timeout' => 9
+            ],
+            'ssl' => ['verify_peer' => false, 'verify_peer_name' => false]
+        ]);
+        $res = @file_get_contents($url, false, $context);
+        if ($res !== false) {
+            return ['success' => true, 'message' => 'Email dispatched via FormSubmit HTTPS stream'];
+        }
+
+        return ['success' => false, 'message' => 'FormSubmit failed'];
     }
 
     /**
