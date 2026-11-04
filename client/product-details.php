@@ -885,7 +885,7 @@ body {
                     <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="luxeMainProductImg" class="luxe-main-image">
 
                     <!-- Wishlist Floating Button -->
-                    <button type="button" class="luxe-float-btn luxe-float-wish" title="Save to Wishlist" onclick="alert('Saved to your Haute Couture Wishlist')">
+                    <button type="button" class="luxe-float-btn luxe-float-wish" id="luxeDetailWishlistBtn" title="Save to Wishlist" onclick="handleLuxeWishlist(this)">
                         <i class="far fa-heart"></i>
                     </button>
 
@@ -1203,6 +1203,79 @@ function switchLuxeTab(tabKey, btnEl) {
     if (panel) panel.classList.add('active');
 }
 
+// Wishlist Handler for Product Details
+function handleLuxeWishlist(btn) {
+    const icon = btn.querySelector('i');
+    const isAdding = !btn.classList.contains('active');
+    btn.classList.toggle('active');
+
+    if (icon) {
+        if (isAdding) {
+            icon.classList.remove('far');
+            icon.classList.add('fas');
+            icon.style.color = '#E11D48';
+        } else {
+            icon.classList.remove('fas');
+            icon.classList.add('far');
+            icon.style.color = '';
+            if (typeof showToast === 'function') showToast('Removed from wishlist', 'info');
+            return;
+        }
+    }
+
+    const productId = <?= (int)($product['id'] ?? 1) ?>;
+    const productName = "<?= addslashes($product['name'] ?? 'Haute Couture Piece') ?>";
+    const productPrice = <?= $price ?>;
+    const imgEl = document.getElementById('luxeMainProductImg');
+    const productImage = imgEl ? imgEl.getAttribute('src') : '<?= asset($product['image_url'] ?? '') ?>';
+    const productUrl = window.location.href;
+
+    const apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/client/api/wishlist.php';
+
+    fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+            product_id: productId,
+            product_name: productName,
+            product_price: productPrice,
+            product_image: productImage,
+            product_url: productUrl
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data && data.need_auth) {
+            btn.classList.remove('active');
+            if (icon) {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+            }
+            if (typeof openAtelierAuthModal === 'function') {
+                openAtelierAuthModal();
+            }
+            const msg = data.message || 'Please sign in or register to save items to your wishlist!';
+            if (typeof showToast === 'function') {
+                showToast(msg, 'info');
+            } else {
+                alert(msg);
+            }
+        } else if (data && data.success) {
+            const successMsg = data.message || ('Saved to your Wishlist! An email with product details has been sent to ' + (data.recipient_email || 'your registered email') + '.');
+            if (typeof showToast === 'function') {
+                showToast(successMsg, 'success');
+            } else {
+                alert(successMsg);
+            }
+        }
+    })
+    .catch(err => {
+        console.error('Wishlist error:', err);
+    });
+}
+
 // Add to Cart Logic (Hero Button)
 function handleLuxeAddToCart(btn) {
     if (!window.CartStore) {
@@ -1227,16 +1300,24 @@ function handleLuxeAddToCart(btn) {
             },
             addItem: function(item) {
                 let items = this.getItems();
-                const existingIndex = items.findIndex(i => String(i.id) === String(item.id));
+                const addQty = parseInt(item.quantity) || 1;
+                const targetSize = String(item.size || 'M').trim().toUpperCase();
+                const targetColor = String(item.color || 'Standard').trim().toLowerCase();
+
+                // Distinct variant key: Product ID + SIZE + COLOR
+                const existingIndex = items.findIndex(i => 
+                    String(i.id) === String(item.id) &&
+                    String(i.size || 'M').trim().toUpperCase() === targetSize &&
+                    String(i.color || 'Standard').trim().toLowerCase() === targetColor
+                );
+
                 if (existingIndex > -1) {
-                    const addQty = parseInt(item.quantity) || 1;
                     items[existingIndex].quantity = (parseInt(items[existingIndex].quantity) || 1) + addQty;
-                    if (item.size) items[existingIndex].size = item.size;
-                    if (item.color) items[existingIndex].color = item.color;
                     this.saveItems(items);
                     return { success: true, updated: true, item: items[existingIndex] };
                 } else {
-                    item.quantity = parseInt(item.quantity) || 1;
+                    item.quantity = addQty;
+                    item.size = targetSize;
                     items.push(item);
                     this.saveItems(items);
                     return { success: true, updated: false, item: item };
@@ -1273,11 +1354,11 @@ function handleLuxeAddToCart(btn) {
     });
 
     const origHtml = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check"></i> Added to Cart!';
+    btn.innerHTML = '<i class="fas fa-check"></i> Added ' + chosenSize.toUpperCase() + ' &times; ' + quantity + ' to Cart!';
     btn.style.boxShadow = '0 0 25px rgba(52, 211, 153, 0.7)';
 
     if (typeof showToast === 'function') {
-        showToast('Added ' + quantity + ' item(s) to your bag successfully', 'success');
+        showToast('Added ' + chosenSize.toUpperCase() + ' (Qty: ' + quantity + ') to your bag', 'success');
     }
 
     setTimeout(() => {

@@ -579,6 +579,7 @@ function handleDeptWishlist(btn, productId, productName, productPrice, productIm
     fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
             product_id: productId,
             product_name: productName,

@@ -14,12 +14,16 @@ require_once dirname(__DIR__, 2) . '/services/UserAuthService.php';
 require_once dirname(__DIR__, 2) . '/services/MailService.php';
 require_once dirname(__DIR__, 2) . '/services/MongoDBService.php';
 
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
+
 // Check if client is registered and logged in
 if (!UserAuthService::check()) {
     echo json_encode([
         'success' => false,
         'need_auth' => true,
-        'message' => 'Please sign in to save items to your wishlist and receive private email alerts!'
+        'message' => 'Please sign in or register to save items to your wishlist and receive private email alerts!'
     ]);
     exit;
 }
@@ -34,7 +38,10 @@ if (!$user || empty($user['email'])) {
     exit;
 }
 
-$input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+$rawInput = file_get_contents('php://input');
+$input = json_decode($rawInput, true) ?? $_POST;
+
+$action = trim($input['action'] ?? $_GET['action'] ?? 'add');
 $productId = (int)($input['product_id'] ?? $_GET['product_id'] ?? 0);
 $productName = trim($input['product_name'] ?? $_GET['product_name'] ?? 'Haute Couture Piece');
 $productPrice = (float)($input['product_price'] ?? $_GET['product_price'] ?? 0);
@@ -45,6 +52,32 @@ if ($productId <= 0 && empty($productName)) {
     echo json_encode([
         'success' => false,
         'message' => 'Invalid product details provided.'
+    ]);
+    exit;
+}
+
+// Handle Remove action
+if ($action === 'remove') {
+    try {
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $mongo->deleteOne('wishlists', [
+                'user_id' => $user['id'],
+                'product_id' => $productId
+            ]);
+        }
+    } catch (\Throwable $e) {}
+
+    try {
+        $db = Database::getInstance();
+        $db->exec("DELETE FROM wishlists WHERE user_id = ? AND product_id = ?", [$user['id'], $productId]);
+    } catch (\Throwable $e) {}
+
+    echo json_encode([
+        'success' => true,
+        'action' => 'removed',
+        'product_id' => $productId,
+        'message' => 'Removed from your Wishlist.'
     ]);
     exit;
 }
@@ -61,6 +94,7 @@ try {
             $mongo->insertOne('wishlists', [
                 'user_id' => $user['id'],
                 'user_email' => $user['email'],
+                'user_name' => $user['username'] ?? '',
                 'product_id' => $productId,
                 'product_name' => $productName,
                 'product_price' => $productPrice,
@@ -98,16 +132,24 @@ try {
             $productImage
         ]);
     }
-} catch (\Throwable $e) {}
+} catch (\Throwable $e) {
+    error_log("[Wishlist SQLite Error] " . $e->getMessage());
+}
 
 // 3. Send automated luxury email to the registered client with Product Image, Name, and Price
-$mailRes = MailService::sendWishlistEmail($user['email'], $user['username'] ?: 'Valued Client', [
-    'id' => $productId,
-    'name' => $productName,
-    'price' => $productPrice,
-    'image' => $productImage,
-    'url' => $productUrl
-]);
+$emailSent = false;
+try {
+    $mailRes = MailService::sendWishlistEmail($user['email'], $user['username'] ?: 'Valued Client', [
+        'id' => $productId,
+        'name' => $productName,
+        'price' => $productPrice,
+        'image' => $productImage,
+        'url' => $productUrl
+    ]);
+    $emailSent = !empty($mailRes['success']);
+} catch (\Throwable $e) {
+    error_log("[Wishlist Mail Exception] " . $e->getMessage());
+}
 
 echo json_encode([
     'success' => true,
@@ -115,7 +157,7 @@ echo json_encode([
     'product_id' => $productId,
     'product_name' => $productName,
     'recipient_email' => $user['email'],
-    'email_sent' => $mailRes['success'] ?? false,
+    'email_sent' => $emailSent,
     'message' => "Saved to your Wishlist! An email with product details has been sent to {$user['email']}."
 ]);
 exit;

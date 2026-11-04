@@ -77,14 +77,23 @@ foreach ($items as $item) {
     $qty = max(1, (int)($item['quantity'] ?? 1));
     $price = (float)($item['price'] ?? ($item['unit_price'] ?? 0));
     $name = trim($item['name'] ?? ($item['product_name'] ?? 'Handcrafted Couture Ensemble'));
+    $size = strtoupper(trim($item['size'] ?? ''));
+    $color = trim($item['color'] ?? '');
     $sku = trim($item['sku'] ?? 'TT-SKU');
     
+    $displayName = $name;
+    if (!empty($size)) {
+        $displayName .= " (Size: {$size}" . (!empty($color) && strtolower($color) !== 'standard' ? ", Color: {$color}" : "") . ")";
+    }
+
     $rowTotal = $qty * $price;
     $subtotal += $rowTotal;
 
     $orderItemsToInsert[] = [
         'product_id' => $pId,
-        'product_name' => $name,
+        'product_name' => $displayName,
+        'size' => $size,
+        'color' => $color,
         'sku' => $sku,
         'unit_price' => $price,
         'quantity' => $qty,

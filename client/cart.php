@@ -86,7 +86,7 @@ if (!window.CartStore) {
             this.updateBadges();
         },
         getCount: function() {
-            return this.getItems().length;
+            return this.getItems().reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
         },
         updateBadges: function() {
             const count = this.getCount();
@@ -97,6 +97,31 @@ if (!window.CartStore) {
                 b.innerText = count;
                 b.style.display = count > 0 ? 'inline-flex' : 'none';
             });
+        },
+        addItem: function(item) {
+            let items = this.getItems();
+            const addQty = parseInt(item.quantity) || 1;
+            const targetSize = String(item.size || 'M').trim().toUpperCase();
+            const targetColor = String(item.color || 'Standard').trim().toLowerCase();
+
+            // Match by Product ID, Size and Color
+            const existingIndex = items.findIndex(i => 
+                String(i.id) === String(item.id) &&
+                String(i.size || 'M').trim().toUpperCase() === targetSize &&
+                String(i.color || 'Standard').trim().toLowerCase() === targetColor
+            );
+
+            if (existingIndex > -1) {
+                items[existingIndex].quantity = (parseInt(items[existingIndex].quantity) || 1) + addQty;
+                this.saveItems(items);
+                return { success: true, updated: true, item: items[existingIndex] };
+            } else {
+                item.quantity = addQty;
+                item.size = targetSize;
+                items.push(item);
+                this.saveItems(items);
+                return { success: true, updated: false, item: item };
+            }
         }
     };
 }
@@ -105,15 +130,15 @@ function deduplicateCartItems(items) {
     if (!Array.isArray(items)) return [];
     const map = new Map();
     items.forEach(item => {
-        const key = String(item.id || item.name);
+        const sizeKey = String(item.size || 'M').trim().toUpperCase();
+        const colorKey = String(item.color || 'Standard').trim().toLowerCase();
+        const key = String(item.id || item.name) + '_' + sizeKey + '_' + colorKey;
         const qty = parseInt(item.quantity) || 1;
         if (map.has(key)) {
             const existing = map.get(key);
             existing.quantity = (parseInt(existing.quantity) || 1) + qty;
-            if (item.size) existing.size = item.size;
-            if (item.color) existing.color = item.color;
         } else {
-            map.set(key, { ...item, quantity: qty });
+            map.set(key, { ...item, size: sizeKey, quantity: qty });
         }
     });
     return Array.from(map.values());
@@ -188,18 +213,20 @@ function renderCartPage() {
             imgSrc = window.BASE_URL + '/' + imgSrc;
         }
 
-        const variantText = [];
-        if (item.size) variantText.push('Size: ' + item.size);
-        if (item.color) variantText.push('Color: ' + item.color);
+        const variantSize = (item.size || 'M').toUpperCase();
+        const variantColor = item.color || '';
 
         html += `
             <tr style="border-bottom: 1px solid var(--card-border, #ECE4D8);">
                 <td style="padding: 1.5rem 0; display: flex; align-items: center; gap: 1.25rem;">
                     <img src="${imgSrc}" alt="${item.name || 'Product'}" style="width: 72px; height: 72px; border-radius: 12px; object-fit: cover; border: 1px solid var(--card-border, #ECE4D8);">
                     <div>
-                        <div style="font-weight: 600; color: var(--text-primary, #1A120B); font-size: 1.05rem;">${item.name || 'Piece'}</div>
-                        <div style="font-size: 0.8rem; color: var(--champagne-gold, #B68620); margin-top: 0.2rem; font-weight: 500;">
-                            ${variantText.join(' &bull; ')}
+                        <div style="font-weight: 700; color: var(--text-primary, #1A120B); font-size: 1.05rem;">${item.name || 'Piece'}</div>
+                        <div style="margin-top: 0.35rem; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;">
+                                ${variantSize} &times; ${itemQty}
+                            </span>
+                            ${variantColor ? `<span style="font-size: 0.8rem; color: var(--text-muted, #8C7866);">&bull; ${variantColor}</span>` : ''}
                         </div>
                     </div>
                 </td>

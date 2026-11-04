@@ -279,19 +279,24 @@ $total = $subtotal + $shipping;
                             if (empty($imgSrc) || strpos($imgSrc, 'kurti.jpg') !== false) {
                                 $imgSrc = 'assets/images/threadtale_hero_editorial.jpg';
                             }
+                            $itemQty = max(1, (int)($item['quantity'] ?? 1));
+                            $itemPrice = (float)($item['price'] ?? 0);
+                            $itemTotal = $itemQty * $itemPrice;
+                            $itemSize = strtoupper(e($item['size'] ?? 'M'));
                         ?>
                             <div class="checkout-item-row">
                                 <img src="<?= asset($imgSrc) ?>" alt="<?= e($item['name']) ?>" class="checkout-item-img">
                                 <div style="flex: 1;">
                                     <div class="checkout-item-name"><?= e($item['name']) ?></div>
-                                    <div class="checkout-item-meta">
-                                        <span><strong>Size:</strong> <?= e($item['size'] ?? 'M') ?></span>
-                                        <span>&bull;</span>
-                                        <span><strong>Qty:</strong> <?= $item['quantity'] ?></span>
+                                    <div class="checkout-item-meta" style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
+                                        <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;">
+                                            <?= $itemSize ?> &times; <?= $itemQty ?>
+                                        </span>
+                                        <span style="color: #8C7866; font-size: 0.8rem;">&#8377;<?= number_format($itemPrice, 2) ?> each</span>
                                     </div>
                                 </div>
                                 <div class="checkout-item-price">
-                                    <?= format_price(((float)($item['price'] ?? 0)) * ((int)($item['quantity'] ?? 1))) ?>
+                                    <?= format_price($itemTotal) ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -794,16 +799,18 @@ function renderCheckoutItems() {
             itemImg = window.BASE_URL + '/' + itemImg;
         }
 
+        const itemSize = String(item.size || 'M').toUpperCase();
         const row = document.createElement('div');
         row.className = 'checkout-item-row';
         row.innerHTML = `
             <img src="${itemImg}" alt="${item.name}" class="checkout-item-img">
             <div style="flex: 1;">
                 <div class="checkout-item-name">${item.name}</div>
-                <div class="checkout-item-meta">
-                    <span><strong>Size:</strong> ${item.size || 'M'}</span>
-                    <span>&bull;</span>
-                    <span><strong>Qty:</strong> ${qty}</span>
+                <div class="checkout-item-meta" style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
+                    <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;">
+                        ${itemSize} &times; ${qty}
+                    </span>
+                    <span style="color: #8C7866; font-size: 0.8rem;">&#8377;${price.toLocaleString('en-IN', {minimumFractionDigits: 2})} each</span>
                 </div>
             </div>
             <div class="checkout-item-price">&#8377;${rowTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>

@@ -136,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         getCount: function() {
             const items = this.getItems();
-            return items.length;
+            return items.reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
         },
         updateBadges: function() {
             const count = this.getCount();
@@ -158,19 +158,26 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         addItem: function(item) {
             let items = this.getItems();
-            // Check for existing product by id
-            const existingIndex = items.findIndex(i => String(i.id) === String(item.id));
+            const addQty = parseInt(item.quantity) || 1;
+            const targetSize = String(item.size || 'M').trim().toUpperCase();
+            const targetColor = String(item.color || 'Standard').trim().toLowerCase();
+
+            // Distinct variant check: product ID, size, and color
+            const existingIndex = items.findIndex(i => 
+                String(i.id) === String(item.id) &&
+                String(i.size || 'M').trim().toUpperCase() === targetSize &&
+                String(i.color || 'Standard').trim().toLowerCase() === targetColor
+            );
 
             if (existingIndex > -1) {
-                // If same product exists, increment its quantity instead of adding a duplicate row
-                const addQty = parseInt(item.quantity) || 1;
+                // If same variant exists, increment its quantity
                 items[existingIndex].quantity = (parseInt(items[existingIndex].quantity) || 1) + addQty;
-                if (item.size) items[existingIndex].size = item.size;
-                if (item.color) items[existingIndex].color = item.color;
                 this.saveItems(items);
                 return { success: true, duplicate: false, updated: true, item: items[existingIndex] };
             } else {
-                item.quantity = parseInt(item.quantity) || 1;
+                // Different size or color adds a new separate line item
+                item.quantity = addQty;
+                item.size = targetSize;
                 items.push(item);
                 this.saveItems(items);
                 return { success: true, duplicate: false, updated: false, item: item };
