@@ -1387,7 +1387,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Visual Loading Feedback - form submits naturally without JavaScript blocking
             if (submitBtn) {
-                submitBtn.disabled = true;
                 submitBtn.style.opacity = '0.75';
             }
             if (btnText) {
