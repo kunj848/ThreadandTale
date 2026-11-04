@@ -82,6 +82,11 @@ if ($path === '/' || $path === '/index.php' || $path === '/admin' || $path === '
     }
 }
 
+// Auto-append .php extension if omitted (e.g., /admin/dashboard -> /admin/dashboard.php)
+if (!file_exists($targetScript) && file_exists($targetScript . '.php')) {
+    $targetScript .= '.php';
+}
+
 // If file exists, execute it
 if (file_exists($targetScript) && !is_dir($targetScript)) {
     $_SERVER['SCRIPT_FILENAME'] = $targetScript;
@@ -110,3 +115,4 @@ http_response_code(404);
     <p><a href="/admin/login.php">Go to Administrator Portal &rarr;</a></p>
 </body>
 </html>
+

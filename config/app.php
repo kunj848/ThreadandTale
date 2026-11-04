@@ -37,8 +37,13 @@ function load_env($filePath) {
     }
 }
 
-// Load .env from project root
-load_env(dirname(__DIR__) . '/.env');
+// Load environment configurations
+if (file_exists(dirname(__DIR__) . '/.env')) {
+    load_env(dirname(__DIR__) . '/.env');
+}
+if (file_exists(dirname(__DIR__) . '/.env.production')) {
+    load_env(dirname(__DIR__) . '/.env.production');
+}
 
 // Helper to read env variables
 function env($key, $default = null) {
