@@ -62,18 +62,23 @@ class SecurityService {
         $_SESSION['LAST_SECURITY_ACTIVITY'] = $now;
 
         // 2. Session Hijacking Defense (Fingerprint IP & User Agent)
-        $currentIp = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        // On cloud platforms (Render, Cloudflare), honor X-Forwarded-For or disable strict IP match to avoid proxy jitter
+        $currentIp = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        if (str_contains($currentIp, ',')) {
+            $currentIp = trim(explode(',', $currentIp)[0]);
+        }
         $currentUa = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
 
+        // Fingerprint based primarily on User-Agent to avoid proxy IP rotation dropouts
         if (!isset($_SESSION['AUTH_FINGERPRINT'])) {
-            $_SESSION['AUTH_FINGERPRINT'] = hash('sha256', $currentIp . '_' . $currentUa);
+            $_SESSION['AUTH_FINGERPRINT'] = hash('sha256', $currentUa);
             $_SESSION['AUTH_IP'] = $currentIp;
             $_SESSION['AUTH_UA'] = $currentUa;
         } else {
-            $expected = hash('sha256', $currentIp . '_' . $currentUa);
+            $expected = hash('sha256', $currentUa);
             if (!hash_equals($_SESSION['AUTH_FINGERPRINT'], $expected)) {
-                // IP or User-Agent changed unexpectedly! Possible Session Hijacking!
-                self::logAudit('SECURITY_ALERT', 'system', 'Possible session hijacking detected. IP or UA mismatch. Terminating session.');
+                // User-Agent changed unexpectedly! Possible Session Hijacking!
+                self::logAudit('SECURITY_ALERT', 'system', 'Possible session hijacking detected. User-Agent mismatch. Terminating session.');
                 self::logout();
                 if (!headers_sent()) {
                     header('Location: ' . base_url('admin/login.php?error=session_hijack_detected'));

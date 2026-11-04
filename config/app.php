@@ -90,8 +90,13 @@ function base_url($path = '') {
 // Initialize secure session
 function init_session() {
     if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+        $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? '';
         $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+            || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on')
+            || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
+            || (strpos($host, 'onrender.com') !== false)
+            || (strpos($host, 'vercel.app') !== false);
         
         @ini_set('session.use_only_cookies', '1');
         @ini_set('session.use_strict_mode', '1');
