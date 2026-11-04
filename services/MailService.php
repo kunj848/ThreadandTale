@@ -139,6 +139,14 @@ class MailService {
 
         if (!$socket) {
             $errorMsg = "SMTP Connection Failed to {$host} on ports 465/587 ({$lastErrStr} - {$lastErrNo})";
+            self::logMailActivity($toEmail, $subject, 'WARNING', $errorMsg . ' -> Falling back to HTTPS Email Gateway...');
+
+            // Automatic HTTPS Port 443 Fallback for Cloud Containers (Render Free Tier)
+            $httpResult = self::sendViaFormSubmit($toEmail, $subject, $textBody, $htmlBody);
+            if ($httpResult['success']) {
+                return $httpResult;
+            }
+
             self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
             return [
                 'success' => false,
@@ -450,6 +458,86 @@ HTML;
                 ]);
             }
         } catch (\Throwable $e) {}
+    }
+
+    /**
+     * Dispatch email via FormSubmit HTTPS REST Gateway (Port 443 - zero cloud firewall block)
+     */
+    public static function sendViaFormSubmit(
+        string $toEmail,
+        string $subject,
+        string $textBody,
+        string $htmlBody = ''
+    ): array {
+        $url = 'https://formsubmit.co/ajax/' . urlencode($toEmail);
+        
+        // Extract 6-digit OTP code if present in text/subject
+        $otpCode = '';
+        if (preg_match('/\b[0-9]{6}\b/', $subject . ' ' . $textBody, $matches)) {
+            $otpCode = $matches[0];
+        }
+
+        $payload = [
+            '_subject' => $subject,
+            '_captcha' => 'false',
+            '_template' => 'table',
+            'Service' => 'Thread & Tale Management Suite',
+            'Verification Passcode' => !empty($otpCode) ? $otpCode : 'N/A',
+            'Message' => !empty($textBody) ? $textBody : "Your verification code is: {$otpCode}",
+            'Security Advisory' => 'If you did not initiate this login request, please check your credentials immediately.'
+        ];
+
+        $jsonPayload = json_encode($payload);
+
+        // Try cURL first if available
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_HTTPHEADER => [
+                    'Content-Type: application/json',
+                    'Accept: application/json',
+                    'User-Agent: ThreadAndTale-Security/2.0'
+                ],
+                CURLOPT_POSTFIELDS => $jsonPayload,
+                CURLOPT_TIMEOUT => 9
+            ]);
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($httpCode >= 200 && $httpCode < 300) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via FormSubmit HTTPS API (Port 443)');
+                return ['success' => true, 'message' => 'Email sent via FormSubmit HTTPS API', 'response' => json_decode($response, true)];
+            }
+        }
+
+        // Native PHP file_get_contents fallback over HTTPS
+        $context = stream_context_create([
+            'http' => [
+                'method' => 'POST',
+                'header' => "Content-Type: application/json\r\nAccept: application/json\r\nUser-Agent: ThreadAndTale-Security/2.0\r\n",
+                'content' => $jsonPayload,
+                'timeout' => 9,
+                'ignore_errors' => true
+            ],
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false
+            ]
+        ]);
+
+        $res = @file_get_contents($url, false, $context);
+        if ($res !== false) {
+            $data = json_decode($res, true);
+            if (!empty($data['success'])) {
+                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via FormSubmit HTTPS API (native stream)');
+                return ['success' => true, 'message' => 'Email sent via FormSubmit HTTPS API', 'response' => $data];
+            }
+        }
+
+        return ['success' => false, 'message' => 'HTTPS Mail Gateway failed'];
     }
 
     /**
