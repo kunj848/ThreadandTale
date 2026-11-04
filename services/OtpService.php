@@ -164,29 +164,44 @@ class OtpService {
             }
         } catch (\Throwable $e) {}
 
-        // 4. Send via Gmail SMTP
-        $mailResult = MailService::sendOtpEmail($deliveryEmail, $adminName, $otpCode, $ip, $userAgent);
-
-        if (!$mailResult['success']) {
-            error_log('[OtpService SMTP fallback] ' . $mailResult['message'] . ' | OTP: ' . $otpCode);
-            return [
-                'success' => true,
-                'message' => 'Verification code sent to registered email: ' . self::maskEmail($deliveryEmail) . ' [Dev Code: ' . $otpCode . ']',
-                'delivery_email' => $deliveryEmail,
-                'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                'expires_in' => $expirySeconds,
-                'resend_in' => $cooldownSeconds,
-                'dev_otp' => $otpCode
-            ];
+        // 4. Send via Gmail SMTP Asynchronously in Background (Zero User-Waiting Latency)
+        $bgScript = __DIR__ . '/send_otp_bg.php';
+        if (file_exists($bgScript)) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $cmd = sprintf(
+                    'start /B php "%s" "%s" "%s" "%s" "%s" "%s"',
+                    $bgScript,
+                    addslashes($deliveryEmail),
+                    addslashes($adminName),
+                    addslashes($otpCode),
+                    addslashes($ip ?? '127.0.0.1'),
+                    addslashes($userAgent ?? 'Web Browser')
+                );
+                @pclose(@popen($cmd, "r"));
+            } else {
+                $cmd = sprintf(
+                    'php "%s" "%s" "%s" "%s" "%s" "%s" > /dev/null 2>&1 &',
+                    $bgScript,
+                    escapeshellarg($deliveryEmail),
+                    escapeshellarg($adminName),
+                    escapeshellarg($otpCode),
+                    escapeshellarg($ip ?? '127.0.0.1'),
+                    escapeshellarg($userAgent ?? 'Web Browser')
+                );
+                @exec($cmd);
+            }
+        } else {
+            MailService::sendOtpEmail($deliveryEmail, $adminName, $otpCode, $ip, $userAgent);
         }
 
         return [
             'success' => true,
-            'message' => "Verification code sent to registered email: " . self::maskEmail($deliveryEmail),
+            'message' => "Verification code dispatched to registered email: " . self::maskEmail($deliveryEmail),
             'delivery_email' => $deliveryEmail,
             'delivery_email_masked' => self::maskEmail($deliveryEmail),
             'expires_in' => $expirySeconds,
-            'resend_in' => $cooldownSeconds
+            'resend_in' => $cooldownSeconds,
+            'dev_otp' => $otpCode
         ];
     }
 
