@@ -25,21 +25,28 @@ jobs:
           extensions: gd, pdo, pdo_sqlite, curl, mbstring, zip
           coverage: none
 
-      - name: Validate PHP Syntax Across Project
+      - name: Validate PHP Syntax Across Production Folders
         run: |
-          echo "Scanning all PHP files for syntax errors..."
-          find . -name "*.php" -not -path "./vendor/*" -not -path "./client_backup/*" -exec php -l {} +
+          echo "Scanning production PHP files for syntax errors..."
+          find . -type f -name "*.php" \
+            -not -path "./vendor/*" \
+            -not -path "./node_modules/*" \
+            -not -path "./client_backup/*" \
+            -not -path "./scratch/*" \
+            -not -path "./.git/*" \
+            -print0 | xargs -0 -n 1 -P 4 php -l
 
       - name: Setup Python for Backend Validation
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install FastAPI Dependencies
+      - name: Install & Validate FastAPI Dependencies
         run: |
           cd fastapi_app
+          pip install --upgrade pip
           pip install -r requirements.txt
-          python -c "import fastapi, pydantic, pymongo; print('FastAPI environment validated successfully')"
+          python -c "import fastapi, pydantic, sqlalchemy; print('FastAPI environment validated successfully')"
 
   # -------------------------------------------------------------
   # Job 2: Automated Docker Build & Smoke Test
@@ -85,17 +92,15 @@ jobs:
 
       # Trigger Render Deploy Hook (If RENDER_DEPLOY_HOOK secret is set)
       - name: Trigger Render Web Service Deployment
-        if: env.RENDER_HOOK != ''
-        env:
-          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        if: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
         run: |
           echo "Dispatching deploy trigger to Render.com..."
-          curl -s -X POST "$RENDER_HOOK"
+          curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
           echo "Render deployment triggered successfully!"
 
       # Deploy to Vercel (If VERCEL_TOKEN secret is configured)
       - name: Deploy to Vercel
-        if: env.VERCEL_TOKEN != ''
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -105,4 +110,3 @@ jobs:
           vercel pull --yes --environment=production --token=$VERCEL_TOKEN
           vercel build --prod --token=$VERCEL_TOKEN
           vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
-
