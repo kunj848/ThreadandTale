@@ -61,8 +61,14 @@ define('ROOT_PATH', dirname(__DIR__));
 
 // Detect Base URL
 function base_url($path = '') {
-    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
+    // Cloud / Render / Production Reverse Proxy HTTPS Detection
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+        || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on')
+        || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443);
+
+    $protocol = $isHttps ? "https://" : "http://";
+    $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
     
     // Auto-detect if root or subfolder based on current script URL or request URI
     $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
@@ -81,9 +87,8 @@ function base_url($path = '') {
 // Initialize secure session
 function init_session() {
     if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-        // Set cookie lifetime to 0 so the session cookie expires immediately when browser is closed
-        $lifetime = 0;
-        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
         
         @ini_set('session.use_only_cookies', '1');
         @ini_set('session.use_strict_mode', '1');
