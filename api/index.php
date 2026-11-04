@@ -8,7 +8,17 @@
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
 
-$rootDir = dirname(__DIR__);
+// Detect project root directory across local & Vercel Lambda environments
+$rootDir = realpath(dirname(__DIR__)) ?: dirname(__DIR__);
+if (!file_exists($rootDir . '/admin/login.php')) {
+    $cwd = getcwd();
+    if ($cwd && file_exists($cwd . '/admin/login.php')) {
+        $rootDir = $cwd;
+    } elseif (isset($_SERVER['LAMBDA_TASK_ROOT']) && file_exists($_SERVER['LAMBDA_TASK_ROOT'] . '/admin/login.php')) {
+        $rootDir = $_SERVER['LAMBDA_TASK_ROOT'];
+    }
+}
+
 $rawUri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($rawUri, PHP_URL_PATH) ?: '/';
 $path = '/' . ltrim($path, '/');
@@ -115,4 +125,3 @@ http_response_code(404);
     <p><a href="/admin/login.php">Go to Administrator Portal &rarr;</a></p>
 </body>
 </html>
-
