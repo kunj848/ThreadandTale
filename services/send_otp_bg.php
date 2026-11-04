@@ -17,3 +17,4 @@ require_once __DIR__ . '/config/app.php';
 require_once __DIR__ . '/services/MailService.php';
 
 MailService::sendOtpEmail($recipientEmail, $recipientName, $otpCode, $ip, $userAgent);
+

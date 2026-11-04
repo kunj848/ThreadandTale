@@ -1352,10 +1352,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     const lockoutMessage = document.getElementById('lockoutMessage');
 
     if (loginForm) {
-        loginForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-
+        loginForm.addEventListener('submit', function(e) {
             if (window.isNetworkJammed) {
+                e.preventDefault();
                 if (lockoutBanner) {
                     lockoutBanner.style.display = 'flex';
                     lockoutBanner.className = 'alert-jammer';
@@ -1373,13 +1372,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             const btnText = document.getElementById('btnText');
             const emailInput = document.getElementById('adminEmail');
             const passwordInput = document.getElementById('adminPassword');
-            const csrfInput = loginForm.querySelector('input[name="csrf_token"]');
 
             const email = emailInput ? emailInput.value.trim() : '';
             const password = passwordInput ? passwordInput.value : '';
-            const csrfToken = csrfInput ? csrfInput.value : '';
 
             if (!email || !password) {
+                e.preventDefault();
                 if (lockoutBanner && lockoutMessage) {
                     lockoutBanner.style.display = 'flex';
                     lockoutMessage.innerText = 'Sorry !!! Please enter both your email and password.';
@@ -1387,15 +1385,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 return;
             }
 
-            // Visual Loading State
-            submitBtn.disabled = true;
-            submitBtn.style.opacity = '0.75';
-            submitBtn.style.cursor = 'wait';
-            btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
-
-            // High-Speed Direct Form Submission to guarantee instant execution
-            loginForm.submit();
-            return;
+            // Visual Loading Feedback - form submits naturally without JavaScript blocking
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.75';
+            }
+            if (btnText) {
+                btnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating & Dispatching OTP...';
+            }
         });
     }
 
