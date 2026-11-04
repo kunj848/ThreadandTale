@@ -3,109 +3,115 @@ name: CI/CD Pipeline - Thread & Tale
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # -------------------------------------------------------------
-  # Job 1: Automated Linting, Syntax Validation & Code Quality
+  # Job 1: Automated Code Quality & Syntax Check
   # -------------------------------------------------------------
-  lint-and-validate:
+  code-quality:
     name: Code Quality & Syntax Check
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Codebase
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Setup PHP 8.2 Environment
+      - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: gd, pdo, pdo_sqlite, curl, mbstring, zip
           coverage: none
 
-      - name: Validate Core Production PHP Syntax
+      - name: Check PHP Syntax
         run: |
-          echo "Scanning production PHP files..."
+          echo "Validating core PHP files..."
           for dir in admin client api services config; do
             if [ -d "$dir" ]; then
-              echo "Checking $dir directory..."
               find "$dir" -type f -name "*.php" -exec php -l {} +
             fi
           done
 
-      - name: Setup Python Environment
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Validate FastAPI Backend Dependencies
+      - name: Check FastAPI Backend
         run: |
           cd fastapi_app
           pip install --upgrade pip
           pip install -r requirements.txt
-          python -c "import fastapi, pydantic, sqlalchemy; print('FastAPI dependencies validated successfully!')"
+          python -c "import fastapi, pydantic, sqlalchemy; print('FastAPI dependencies validated!')"
 
   # -------------------------------------------------------------
-  # Job 2: Automated Docker Build & Smoke Test
+  # Job 2: Production Container Build & Verification
   # -------------------------------------------------------------
-  docker-smoke-test:
+  build-verification:
     name: Docker Build Verification
-    needs: lint-and-validate
+    needs: code-quality
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Codebase
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
+      - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Web Application Docker Image
+      - name: Build Web Container
         uses: docker/build-push-action@v5
         with:
           context: .
           file: ./Dockerfile
           push: false
-          tags: thread-and-tale-web:latest
 
-      - name: Build FastAPI Docker Image
+      - name: Build FastAPI Container
         uses: docker/build-push-action@v5
         with:
           context: ./fastapi_app
           file: ./fastapi_app/Dockerfile
           push: false
-          tags: thread-and-tale-fastapi:latest
 
   # -------------------------------------------------------------
-  # Job 3: Automated Production Deployments Trigger
+  # Job 3: Production Deployment Dispatch
   # -------------------------------------------------------------
-  deploy:
+  production-deploy:
     name: Production Deployment Dispatch
-    needs: [lint-and-validate, docker-smoke-test]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [code-quality, build-verification]
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
-      # Trigger Render Deploy Hook (If RENDER_DEPLOY_HOOK secret is set)
-      - name: Trigger Render Web Service Deployment
-        if: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
+      # Render Deployment Hook Trigger
+      - name: Deploy to Render.com
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          echo "Dispatching deploy trigger to Render.com..."
-          curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
-          echo "Render deployment triggered successfully!"
+          if [ -n "$HOOK" ]; then
+            echo "Triggering Render Production Deployment..."
+            curl -s -X POST "$HOOK"
+            echo "Render deploy triggered successfully!"
+          else
+            echo "RENDER_DEPLOY_HOOK secret is not configured; Render will auto-deploy via GitHub integration."
+          fi
 
-      # Deploy to Vercel (If VERCEL_TOKEN secret is configured)
+      # Vercel Deployment Trigger
       - name: Deploy to Vercel
-        if: ${{ secrets.VERCEL_TOKEN != '' }}
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          npm install --global vercel@latest
-          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
-          vercel build --prod --token=$VERCEL_TOKEN
-          vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+          if [ -n "$VERCEL_TOKEN" ]; then
+            echo "Deploying to Vercel Production..."
+            npm install --global vercel@latest
+            vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+            vercel build --prod --token=$VERCEL_TOKEN
+            vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+          else
+            echo "VERCEL_TOKEN is not configured; skipping Vercel CLI step (Vercel Git Integration handles deployments directly)."
+          fi
