@@ -573,7 +573,8 @@ class OtpService {
             'delivery_email' => $pending['delivery_email'],
             'delivery_email_masked' => self::maskEmail($pending['delivery_email']),
             'expires_in' => max(0, $pending['expires_at'] - time()),
-            'resend_in' => max(0, ($pending['resend_available_at'] ?? 0) - time())
+            'resend_in' => max(0, ($pending['resend_available_at'] ?? 0) - time()),
+            'dev_otp' => $pending['otp_code'] ?? null
         ];
     }
 

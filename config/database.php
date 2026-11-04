@@ -53,7 +53,12 @@ class Database {
 
         // 2. Local Fallback Database (SQLite) with clean schema (zero dummy records)
         try {
-            $sqliteFile = ROOT_PATH . '/database/local_store.sqlite';
+            $sqliteDir = ROOT_PATH . '/database';
+            if (!is_writable($sqliteDir) && is_dir('/tmp') && is_writable('/tmp')) {
+                $sqliteFile = '/tmp/local_store.sqlite';
+            } else {
+                $sqliteFile = ROOT_PATH . '/database/local_store.sqlite';
+            }
             $this->pdo = new PDO("sqlite:" . $sqliteFile, null, null, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC

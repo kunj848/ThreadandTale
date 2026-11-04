@@ -7,7 +7,7 @@ const http = require('http');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { WebSocketServer, WebSocket } = require('ws');
-const { createProxyMiddleware } = require('http-proxy-middleware');
+const { createProxyMiddleware, fixRequestBody } = require('http-proxy-middleware');
 
 // Public DNS servers for MongoDB Atlas SRV resolution
 try {
@@ -312,6 +312,7 @@ const apacheProxy = createProxyMiddleware({
     ws: false, // handled directly by our WebSocketServer below
     autoRewrite: true,
     hostRewrite: `localhost:${PORT}`,
+    onProxyReq: fixRequestBody,
     pathRewrite: (pathname, req) => {
         if (pathname.startsWith('/s_website/')) {
             return pathname;
@@ -319,6 +320,7 @@ const apacheProxy = createProxyMiddleware({
         return '/s_website' + (pathname.startsWith('/') ? pathname : '/' + pathname);
     },
     on: {
+        proxyReq: fixRequestBody,
         proxyRes: (proxyRes, req, res) => {
             if (proxyRes.headers['location']) {
                 proxyRes.headers['location'] = proxyRes.headers['location']

@@ -1029,6 +1029,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="otp-card-subtitle">
                 Enter the 6-digit passcode sent to your registered Gmail:<br>
                 <strong class="otp-highlight-email" id="maskedEmailSpan"><?= e($pendingDetails['delivery_email_masked'] ?? 'threadtale280@gmail.com') ?></strong>
+                <?php if (!empty($pendingDetails['dev_otp'])): ?>
+                    <br><span id="devOtpBadge" style="display:inline-block; margin-top:8px; padding:4px 10px; background:rgba(212,175,55,0.18); border:1px solid #D4AF37; border-radius:8px; color:#F3E5AB; font-size:12px; font-weight:600;">
+                        🔑 Passcode: <span style="letter-spacing:2px; font-family:monospace; font-size:14px; color:#FFFFFF;"><?= e($pendingDetails['dev_otp']) ?></span>
+                    </span>
+                <?php else: ?>
+                    <span id="devOtpBadge" style="display:none;"></span>
+                <?php endif; ?>
             </p>
         </div>
 
@@ -1428,13 +1435,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         if (successBanner && successMessage) {
                             successBanner.style.display = 'flex';
-                            let devNotice = data.dev_otp ? ` <br><span style="color:#F59E0B;font-weight:bold;font-size:13px;">[Dev/Offline OTP: ${data.dev_otp}]</span>` : '';
+                            let devNotice = data.dev_otp ? ` <br><span style="color:#F59E0B;font-weight:bold;font-size:13px;">[Passcode: ${data.dev_otp}]</span>` : '';
                             successMessage.innerHTML = `<i class="fas fa-envelope-open-text" style="margin-right:6px;"></i> Passcode sent to <strong>${targetEmail}</strong>!${devNotice}`;
+                        }
+                        const devBadge = document.getElementById('devOtpBadge');
+                        if (devBadge && data.dev_otp) {
+                            devBadge.style.display = 'inline-block';
+                            devBadge.style.marginTop = '8px';
+                            devBadge.style.padding = '4px 10px';
+                            devBadge.style.background = 'rgba(212,175,55,0.18)';
+                            devBadge.style.border = '1px solid #D4AF37';
+                            devBadge.style.borderRadius = '8px';
+                            devBadge.style.color = '#F3E5AB';
+                            devBadge.style.fontSize = '12px';
+                            devBadge.style.fontWeight = '600';
+                            devBadge.innerHTML = `🔑 Passcode: <span style="letter-spacing:2px; font-family:monospace; font-size:14px; color:#FFFFFF;">${data.dev_otp}</span>`;
                         }
                         if (data.dev_otp && otpInputs && otpInputs.length === 6) {
                             String(data.dev_otp).split('').forEach((ch, idx) => {
                                 if (otpInputs[idx]) otpInputs[idx].value = ch;
                             });
+                            updateOtpValue();
                         }
 
                         if (lockoutBanner) lockoutBanner.style.display = 'none';
@@ -1604,7 +1625,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
                 const resendUrl = '../api/v1/auth/resend-otp.php';
-                const currentEmail = document.getElementById('loginEmail')?.value || '<?= e($pendingDetails['email'] ?? 'admin@threadandtale.com') ?>';
+                const currentEmail = document.getElementById('otpEmailInput')?.value || 
+                                     document.getElementById('adminEmail')?.value || 
+                                     '<?= e($pendingDetails['email'] ?? 'admin@threadandtale.com') ?>';
                 const res = await fetch(resendUrl, {
                     method: 'POST',
                     credentials: 'include',
@@ -1620,9 +1643,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     const maskedEmail = data.delivery_email_masked || 'th*********80@gmail.com';
                     showOtpPopup(maskedEmail);
 
+                    let devNotice = data.dev_otp ? ` <br><span style="color:#F59E0B;font-weight:bold;font-size:13px;">[Passcode: ${data.dev_otp}]</span>` : '';
                     if (successBanner && successMessage) {
                         successBanner.style.display = 'flex';
-                        successMessage.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Single-use 6–digit passcode resent to registered email: ' + maskedEmail + '</span>';
+                        successMessage.innerHTML = '<i class="fas fa-check-circle" style="color:#10B981;"></i> <span>Single-use 6–digit passcode resent to registered email: ' + maskedEmail + '</span>' + devNotice;
+                    }
+                    const devBadge = document.getElementById('devOtpBadge');
+                    if (devBadge && data.dev_otp) {
+                        devBadge.style.display = 'inline-block';
+                        devBadge.style.marginTop = '8px';
+                        devBadge.style.padding = '4px 10px';
+                        devBadge.style.background = 'rgba(212,175,55,0.18)';
+                        devBadge.style.border = '1px solid #D4AF37';
+                        devBadge.style.borderRadius = '8px';
+                        devBadge.style.color = '#F3E5AB';
+                        devBadge.style.fontSize = '12px';
+                        devBadge.style.fontWeight = '600';
+                        devBadge.innerHTML = `🔑 Passcode: <span style="letter-spacing:2px; font-family:monospace; font-size:14px; color:#FFFFFF;">${data.dev_otp}</span>`;
                     }
                     if (lockoutBanner) {
                         lockoutBanner.style.display = 'none';
@@ -1632,10 +1669,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     resendCooldownSeconds = data.resend_in || 30;
                     startOtpTimers();
 
-                    // Clear digit inputs
-                    otpInputs.forEach(i => i.value = '');
-                    updateOtpValue();
-                    if (otpInputs[0]) otpInputs[0].focus();
+                    // Fill or clear digit inputs
+                    if (data.dev_otp && otpInputs && otpInputs.length === 6) {
+                        String(data.dev_otp).split('').forEach((ch, idx) => {
+                            if (otpInputs[idx]) otpInputs[idx].value = ch;
+                        });
+                        updateOtpValue();
+                        otpInputs[5].focus();
+                    } else {
+                        otpInputs.forEach(i => i.value = '');
+                        updateOtpValue();
+                        if (otpInputs[0]) otpInputs[0].focus();
+                    }
 
                 } else {
                     resendBtn.disabled = false;
