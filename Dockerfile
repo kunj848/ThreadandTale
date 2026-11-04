@@ -1,5 +1,5 @@
 # ==============================================================================
-# Thread & Tale - Enterprise Dockerfile
+# Thread & Tale - Enterprise Dockerfile for Render.com
 # Base Image: PHP 8.2 with Apache & PDO SQLite / GD / MongoDB Drivers
 # ==============================================================================
 
@@ -34,8 +34,9 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
 # 3. Install MongoDB extension (allow fallback if network restricts PECL)
 RUN pecl install mongodb && docker-php-ext-enable mongodb || true
 
-# 4. Enable Apache Modules
-RUN a2enmod rewrite headers
+# 4. Enable Apache Modules & AllowOverride All for .htaccess
+RUN a2enmod rewrite headers \
+    && sed -i '/<Directory \/var\/www\/>/,/<\/Directory>/ s/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf
 
 # 5. Production PHP Configuration
 RUN { \
@@ -58,13 +59,12 @@ WORKDIR /var/www/html
 COPY . /var/www/html
 
 # 7. Create needed storage dirs & set proper Apache permissions
-RUN mkdir -p /var/www/html/storage/reports /var/www/html/logs /var/www/html/assets/uploads/products /var/www/html/assets/uploads/invoices \
+RUN mkdir -p /var/www/html/storage/reports /var/www/html/logs /var/www/html/assets/uploads/products /var/www/html/assets/uploads/invoices /var/www/html/database \
     && chown -R www-data:www-data /var/www/html \
-    && chmod -R 775 /var/www/html/storage /var/www/html/logs /var/www/html/assets/uploads
+    && chmod -R 775 /var/www/html/storage /var/www/html/logs /var/www/html/assets/uploads /var/www/html/database
 
-# 8. Configure Apache VirtualHost
-ENV PORT=80
-EXPOSE 80
+# 8. Configure Render.com Dynamic $PORT mapping & Launch Apache
+ENV PORT=10000
+EXPOSE 10000 80
 
-# 9. Launch Apache
-CMD ["apache2-foreground"]
+CMD sh -c "sed -i \"s/80/\${PORT:-80}/g\" /etc/apache2/sites-available/000-default.conf /etc/apache2/ports.conf && apache2-foreground"

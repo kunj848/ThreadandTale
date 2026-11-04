@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: thread-and-tale-admin
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /admin/login.php
+    envVars:
+      - key: APP_NAME
+        value: "Thread & Tale"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_PRIMARY
+        value: mongodb
+      - key: MONGODB_URI
+        value: "mongodb+srv://admin:ThreadTale%402026@threadandteals.j3zoqcj.mongodb.net/?retryWrites=true&w=majority"
+      - key: MONGODB_DATABASE
+        value: threadandteals
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: ssl
+      - key: SMTP_USER
+        value: threadtale280@gmail.com
+      - key: SMTP_PASS
+        value: wumpgpcknkpfblza
+      - key: SMTP_FROM_EMAIL
+        value: threadtale280@gmail.com
+      - key: SMTP_FROM_NAME
+        value: "Thread & Tale Security"
+      - key: ADMIN_REGISTERED_EMAIL
+        value: threadtale280@gmail.com
+      - key: OTP_EXPIRY_SECONDS
+        value: "600"
+      - key: OTP_RESEND_COOLDOWN
+        value: "30"

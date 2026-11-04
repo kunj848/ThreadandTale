@@ -1,0 +1,20 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Prevent directory indexing
+    Options -Indexes
+
+    # Allow direct access to real existing files and folders
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Automatically resolve extensionless .php URLs (e.g. /admin/dashboard -> /admin/dashboard.php)
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L,QSA]
+
+    # Route root and /admin to Administrator Portal Login
+    RewriteRule ^$ admin/login.php [L,QSA]
+    RewriteRule ^admin/?$ admin/login.php [L,QSA]
+</IfModule>
