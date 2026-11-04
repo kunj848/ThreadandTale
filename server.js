@@ -278,6 +278,32 @@ function broadcastWebSocket(payload) {
 }
 
 // -------------------------------------------------------------
+// Auto-Spawn Embedded PHP Server if Apache isn't already running
+// -------------------------------------------------------------
+const { spawn } = require('child_process');
+let phpServerProcess = null;
+
+function ensurePhpServerRunning() {
+    const testReq = http.get(APACHE_TARGET + '/s_website/admin/login.php', (res) => {
+        // Apache is already running!
+    });
+    testReq.on('error', () => {
+        console.log('⚡ Starting internal high-speed PHP server on 127.0.0.1:8080...');
+        try {
+            phpServerProcess = spawn('php', ['-S', '127.0.0.1:8080', '-t', path.resolve(__dirname, '..')], {
+                stdio: 'ignore',
+                windowsHide: true
+            });
+            phpServerProcess.on('error', (e) => {
+                console.warn('Notice on internal PHP server:', e.message);
+            });
+        } catch (e) {
+            console.warn('Could not launch internal PHP server:', e.message);
+        }
+    });
+}
+
+// -------------------------------------------------------------
 // Reverse Proxy for Admin Panel and Storefront (Apache PHP Backend)
 // -------------------------------------------------------------
 const apacheProxy = createProxyMiddleware({
@@ -403,6 +429,9 @@ async function start() {
 
     // Connect to MongoDB Atlas asynchronously without blocking HTTP/WebSocket initialization
     connectToMongo();
+    
+    // Ensure PHP backend is active for proxy
+    ensurePhpServerRunning();
 }
 
 start();
