@@ -16,10 +16,10 @@ if (!$product) {
     http_response_code(404);
     $pageTitle = "Product Not Found — Thread & Tale";
     require_once __DIR__ . '/includes/header.php';
-    echo '<main class="container" style="text-align:center; padding: 7rem 1rem;">
-            <h1 class="font-heading" style="font-size:3rem; margin-bottom:1rem; color:var(--text-primary);">Masterpiece Not Found</h1>
-            <p style="color:var(--text-secondary); margin-bottom:2.5rem;">The luxury piece you are looking for is no longer available in our vault or the URL is incorrect.</p>
-            <a href="' . base_url('client/products.php') . '" class="btn-primary-gold">Explore Collections</a>
+    echo '<main class="container" style="text-align:center; padding: 7rem 1rem; background:#0D0B0A; min-height:80vh; color:#FFFFFF;">
+            <h1 class="font-heading" style="font-size:3rem; margin-bottom:1rem; color:#E5B869;">Masterpiece Not Found</h1>
+            <p style="color:#A89C90; margin-bottom:2.5rem;">The luxury piece you are looking for is no longer available in our vault or the URL is incorrect.</p>
+            <a href="' . base_url('client/products.php') . '" class="btn-primary-gold" style="background:linear-gradient(135deg, #FDE68A 0%, #E5B869 100%); color:#12100E; padding:12px 28px; border-radius:50px; text-decoration:none; font-weight:700;">Explore Collections</a>
           </main>';
     require_once __DIR__ . '/includes/footer.php';
     exit;
@@ -63,9 +63,10 @@ if (!empty($product['colors'])) {
 }
 if (empty($availableColors) || !is_array($availableColors)) {
     $availableColors = [
-        ['name' => 'Mustard Yellow', 'hex' => '#D49B28'],
-        ['name' => 'Magenta Pink', 'hex' => '#BE185D'],
-        ['name' => 'Olive Forest', 'hex' => '#4D6B35']
+        ['name' => 'Royal Black', 'hex' => '#141414'],
+        ['name' => 'Pearl White', 'hex' => '#F3EFEA'],
+        ['name' => 'Midnight Navy', 'hex' => '#182438'],
+        ['name' => 'Champagne Cream', 'hex' => '#D7C4A9']
     ];
 }
 
@@ -79,1120 +80,1004 @@ if ($salePrice <= $price) {
     $originalStrikePrice = $salePrice;
     $discountPercent = round((($salePrice - $price) / $salePrice) * 100);
 }
-$stockQty = (int)($product['stock_quantity'] ?? 50);
+$stockQty = (int)($product['stock_quantity'] ?? 492);
 if ($stockQty < 1) $stockQty = 50;
+
+$reviewCount = (int)($product['review_count'] ?? 320);
+if ($reviewCount < 1) $reviewCount = 320;
 ?>
 
 <style>
 /* ==============================================================================
-   Thread & Tale — Haute Couture Product Details UI (Pixel-Perfect Mockup Match)
+   Thread & Tale — Haute Couture Dark Luxury Product Details (Mockup Match)
    ============================================================================== */
 :root {
-    --tt-cream-bg: #FAF8F5;
-    --tt-dark: #1A120B;
-    --tt-gold: #B68620;
-    --tt-gold-hover: #9E7418;
-    --tt-gold-light: #FBF4E6;
-    --tt-border: #E8DFD1;
-    --tt-muted: #7A6958;
+    --luxe-bg-dark: #0D0B0A;
+    --luxe-bg-canvas: #14110F;
+    --luxe-gold: #E5B869;
+    --luxe-gold-glow: rgba(229, 184, 105, 0.4);
+    --luxe-gold-subtle: rgba(229, 184, 105, 0.15);
+    --luxe-border: rgba(255, 255, 255, 0.09);
+    --luxe-text-primary: #FFFFFF;
+    --luxe-text-muted: #A89C90;
+    --luxe-text-dark: #12100E;
 }
 
 body {
-    background-color: var(--tt-cream-bg);
+    background-color: var(--luxe-bg-dark) !important;
+    color: var(--luxe-text-primary);
+    overflow-x: hidden;
 }
 
-.atelier-pdetail-container {
-    max-width: 1320px;
-    margin: 0 auto;
-    padding: 1.5rem 1.5rem 5rem 1.5rem;
+/* Atmospheric Ambient Glow & Canvas */
+.luxe-pdetail-wrapper {
+    background: radial-gradient(circle at 28% 28%, rgba(212, 175, 55, 0.14) 0%, rgba(13, 11, 10, 0.98) 55%), #0D0B0A;
+    min-height: 100vh;
+    padding: 1.25rem 2rem 5rem 2rem;
     position: relative;
+    max-width: 1400px;
+    margin: 0 auto;
 }
 
-/* Luxury Botanical Line Art Ornaments in Corners */
-.botanical-ornament-top-left {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 140px;
-    height: 140px;
-    pointer-events: none;
-    opacity: 0.18;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23C59B27' stroke-width='1.5'%3E%3Cpath d='M10,90 Q30,40 80,10 Q60,60 10,90 Z'/%3E%3Cpath d='M30,70 Q50,45 75,35'/%3E%3Cpath d='M45,55 Q65,40 85,45'/%3E%3Ccircle cx='80' cy='10' r='3' fill='%23C59B27'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-size: contain;
-    z-index: 0;
-}
-.botanical-ornament-top-right {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 150px;
-    height: 150px;
-    pointer-events: none;
-    opacity: 0.18;
-    transform: scaleX(-1);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23C59B27' stroke-width='1.5'%3E%3Cpath d='M10,90 Q30,40 80,10 Q60,60 10,90 Z'/%3E%3Cpath d='M30,70 Q50,45 75,35'/%3E%3Cpath d='M45,55 Q65,40 85,45'/%3E%3Ccircle cx='80' cy='10' r='3' fill='%23C59B27'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-size: contain;
-    z-index: 0;
-}
-
-/* Elegant Breadcrumb */
-.atelier-breadcrumb {
+/* Breadcrumb */
+.luxe-breadcrumb {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
     font-size: 0.88rem;
-    color: var(--tt-muted);
-    margin-bottom: 2rem;
-    position: relative;
-    z-index: 1;
+    color: var(--luxe-text-muted);
+    margin-bottom: 2.25rem;
 }
-.atelier-breadcrumb a {
-    color: var(--tt-muted);
+.luxe-breadcrumb a {
+    color: var(--luxe-text-muted);
     text-decoration: none;
+    transition: color 0.2s;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    font-weight: 500;
-    transition: color 0.2s;
+    gap: 0.35rem;
 }
-.atelier-breadcrumb a:hover {
-    color: var(--tt-gold);
+.luxe-breadcrumb a:hover {
+    color: var(--luxe-gold);
 }
-.atelier-breadcrumb .crumb-sep {
-    font-size: 0.72rem;
+.luxe-breadcrumb .crumb-sep {
+    font-size: 0.75rem;
     opacity: 0.5;
 }
-.atelier-breadcrumb .crumb-current {
-    color: var(--tt-dark);
+.luxe-breadcrumb .crumb-current {
+    color: var(--luxe-gold);
     font-weight: 600;
 }
 
-/* Main 2-Column Showcase Grid */
-.atelier-main-grid {
+/* 2-Column Main Showcase Grid */
+.luxe-main-grid {
     display: grid;
-    grid-template-columns: 530px 1fr;
+    grid-template-columns: 560px 1fr;
     gap: 3.5rem;
     align-items: start;
-    position: relative;
-    z-index: 1;
     margin-bottom: 3.5rem;
 }
 
 /* Left Gallery */
-.atelier-gallery-flex {
+.luxe-gallery-flex {
     display: flex;
     gap: 1.25rem;
     align-items: flex-start;
 }
 
 /* Vertical Thumbnails */
-.atelier-thumbs-column {
+.luxe-thumbs-column {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
-    width: 76px;
+    gap: 0.85rem;
+    width: 80px;
     flex-shrink: 0;
 }
-
-.atelier-thumb-item {
-    width: 76px;
-    height: 92px;
+.luxe-thumb-box {
+    width: 80px;
+    height: 96px;
     border-radius: 16px;
     overflow: hidden;
-    border: 2px solid var(--tt-border);
-    background: #FFFFFF;
+    background: #171310;
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
     cursor: pointer;
-    transition: all 0.22s ease;
+    transition: all 0.25s ease;
     position: relative;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
-.atelier-thumb-item:hover,
-.atelier-thumb-item.active {
-    border-color: #B68620;
-    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.35);
+.luxe-thumb-box:hover,
+.luxe-thumb-box.active {
+    border-color: var(--luxe-gold) !important;
+    box-shadow: 0 0 18px var(--luxe-gold-glow);
     transform: translateY(-2px);
 }
-.atelier-thumb-item img {
+.luxe-thumb-box img {
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
-
-/* 360 & Video Badges on Thumbnails */
-.atelier-thumb-360-badge {
+.luxe-thumb-video-icon {
     position: absolute;
     inset: 0;
-    background: rgba(40, 30, 20, 0.65);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
+    background: rgba(13, 11, 10, 0.65);
     color: #FFFFFF;
-    font-size: 0.75rem;
-    font-weight: 700;
-}
-.atelier-thumb-360-badge i {
     font-size: 1.25rem;
-    margin-bottom: 2px;
-}
-.atelier-thumb-video-badge {
-    position: absolute;
-    inset: 0;
-    background: rgba(60, 48, 38, 0.75);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #FFFFFF;
-    font-size: 1.35rem;
 }
 
-/* Main Display Canvas */
-.atelier-main-display {
+/* Main Display Canvas with Luxury Golden Arch Pedestal */
+.luxe-main-display {
     flex-grow: 1;
     position: relative;
     border-radius: 28px;
     overflow: hidden;
-    background: #F3ECE2;
-    border: 1px solid rgba(232, 223, 209, 0.8);
-    box-shadow: 0 12px 35px rgba(26, 18, 11, 0.06);
+    background: radial-gradient(circle at 50% 45%, #241A13 0%, #15110E 65%, #0F0C0A 100%);
+    border: 1px solid rgba(229, 184, 105, 0.35);
+    box-shadow: 0 25px 65px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(229, 184, 105, 0.06);
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 560px;
+    min-height: 580px;
 }
 
-/* Archway Luxury Backdrop */
-.atelier-arch-backdrop {
+/* Luxury 3D Stage Arch Backdrop */
+.luxe-pedestal-arch {
     position: absolute;
-    bottom: 0;
     width: 82%;
-    height: 92%;
-    border-top-left-radius: 180px;
-    border-top-right-radius: 180px;
-    background: #EFE7DC;
-    border: 1px solid rgba(220, 205, 185, 0.6);
-    box-shadow: inset 0 6px 20px rgba(0,0,0,0.02);
+    height: 90%;
+    bottom: -15px;
+    border-top-left-radius: 200px;
+    border-top-right-radius: 200px;
+    background: radial-gradient(circle at 50% 30%, rgba(229, 184, 105, 0.3) 0%, rgba(38, 28, 20, 0.95) 50%, rgba(18, 14, 11, 1) 90%);
+    border: 1px solid rgba(229, 184, 105, 0.3);
+    box-shadow: 0 -15px 45px rgba(229, 184, 105, 0.15), inset 0 2px 20px rgba(255, 235, 180, 0.15);
     z-index: 1;
 }
 
-.atelier-main-image {
-    width: 100%;
-    height: 560px;
+/* Main Image */
+.luxe-main-image {
+    width: 90%;
+    height: 540px;
     object-fit: contain;
     position: relative;
     z-index: 2;
-    display: block;
     transition: transform 0.35s ease, filter 0.4s ease;
 }
 
-/* Floating Action Buttons on Gallery */
-.atelier-float-btn {
+/* Circular Floating Control Buttons */
+.luxe-float-btn {
     position: absolute;
-    width: 42px;
-    height: 42px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(232, 223, 209, 0.8);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #1A120B;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-    transition: all 0.2s ease;
-    z-index: 5;
-}
-.atelier-float-btn:hover {
-    transform: scale(1.08);
-    color: #B68620;
-    background: #FFFFFF;
-}
-
-.atelier-float-wish { top: 1.25rem; right: 4.5rem; }
-.atelier-float-share { top: 1.25rem; right: 1.25rem; }
-
-.atelier-gallery-nav-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #1A120B;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    transition: all 0.2s;
-    z-index: 5;
-}
-.atelier-gallery-nav-btn:hover {
-    background: #B68620;
+    background: rgba(22, 17, 14, 0.65);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
     color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    transition: all 0.22s ease;
+    z-index: 5;
 }
-.atelier-gallery-nav-btn.prev { left: 1rem; }
-.atelier-gallery-nav-btn.next { right: 1rem; }
+.luxe-float-btn:hover {
+    background: rgba(229, 184, 105, 0.25);
+    border-color: var(--luxe-gold);
+    color: var(--luxe-gold);
+    transform: scale(1.1);
+}
 
-.atelier-expand-btn {
+.luxe-float-wish { top: 1.25rem; right: 1.25rem; }
+.luxe-nav-arrow.prev { left: 1.25rem; top: 50%; transform: translateY(-50%); }
+.luxe-nav-arrow.next { right: 1.25rem; top: 50%; transform: translateY(-50%); }
+.luxe-expand-btn {
     position: absolute;
     bottom: 1.25rem;
     right: 1.25rem;
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(22, 17, 14, 0.65);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #1A120B;
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
     z-index: 5;
-    transition: transform 0.2s;
-}
-.atelier-expand-btn:hover {
-    transform: scale(1.1);
-    color: #B68620;
-}
-
-/* Dots Carousel underneath main showcase */
-.atelier-gallery-dots {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 1.25rem;
-}
-.atelier-gallery-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #D9CEBF;
-    cursor: pointer;
     transition: all 0.2s;
 }
-.atelier-gallery-dot.active {
-    background: #B68620;
-    width: 18px;
-    border-radius: 8px;
+.luxe-expand-btn:hover {
+    color: var(--luxe-gold);
+    border-color: var(--luxe-gold);
+    transform: scale(1.1);
 }
 
 /* Right Details Column */
-.atelier-details-col {
+.luxe-details-col {
     padding-top: 0.25rem;
 }
 
-.atelier-meta-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.9rem;
-}
-.atelier-badge-haute {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #FFFFFF;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    padding: 0.35rem 1.15rem;
-    border-radius: 50px;
-    display: inline-block;
-    box-shadow: 0 2px 8px rgba(182, 134, 32, 0.25);
-}
-.atelier-sku-text {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--tt-muted);
-    letter-spacing: 0.05em;
-    font-family: inherit;
-}
-
-.atelier-product-title {
-    font-family: "Playfair Display", Georgia, serif;
-    font-size: 2.75rem;
-    font-weight: 700;
-    color: var(--tt-dark);
-    line-height: 1.2;
-    margin: 0 0 0.85rem 0;
-}
-
-.atelier-rating-row {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 1.4rem;
-}
-.atelier-stars {
-    color: #F59E0B;
-    font-size: 0.95rem;
-    display: flex;
-    gap: 3px;
-}
-.atelier-review-text {
-    font-size: 0.88rem;
-    color: var(--tt-muted);
-    font-weight: 500;
-}
-
-/* Pricing Row with 29% OFF & In Stock Pills */
-.atelier-price-row {
-    display: flex;
-    align-items: center;
-    gap: 1.15rem;
-    margin-bottom: 1.35rem;
-    flex-wrap: wrap;
-}
-.atelier-price-current {
-    font-size: 2.75rem;
-    font-weight: 800;
-    color: var(--tt-dark);
-    letter-spacing: -0.02em;
-}
-.atelier-price-strike {
-    font-size: 1.45rem;
-    color: #A3907C;
-    text-decoration: line-through;
-    font-weight: 500;
-}
-.atelier-discount-pill {
-    background: #FCE7F3;
-    color: #DB2777;
-    font-size: 0.82rem;
-    font-weight: 800;
-    padding: 0.3rem 0.85rem;
-    border-radius: 50px;
-    display: inline-flex;
-    align-items: center;
-}
-.atelier-stock-pill {
-    background: #ECFDF5;
-    color: #059669;
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 0.3rem 0.95rem;
-    border-radius: 50px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-
-.atelier-description-text {
-    font-size: 0.96rem;
-    line-height: 1.7;
-    color: #5C4B3C;
-    margin-bottom: 2rem;
-    max-width: 620px;
-}
-
-/* Color Circles */
-.atelier-choice-section {
-    margin-bottom: 1.75rem;
-}
-.atelier-choice-header {
+.luxe-top-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 0.8rem;
 }
-.atelier-choice-label {
-    font-size: 0.95rem;
+
+/* Crown Bestseller Badge */
+.luxe-badge-bestseller {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(229, 184, 105, 0.12);
+    border: 1px solid rgba(229, 184, 105, 0.4);
+    color: var(--luxe-gold);
+    font-size: 0.82rem;
     font-weight: 700;
-    color: var(--tt-dark);
+    padding: 5px 14px;
+    border-radius: 50px;
+    box-shadow: 0 0 12px rgba(229, 184, 105, 0.2);
 }
-.atelier-choice-active-name {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--tt-gold);
+.luxe-share-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.luxe-share-btn:hover {
+    color: var(--luxe-gold);
+    border-color: var(--luxe-gold);
+    transform: scale(1.08);
 }
 
-.atelier-color-circles {
+/* Product Title */
+.luxe-product-title {
+    font-family: "Playfair Display", Georgia, serif;
+    font-size: 2.85rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.18;
+    margin: 0.6rem 0 0.8rem 0;
+    letter-spacing: -0.01em;
+}
+
+/* Star Rating */
+.luxe-rating-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 1.4rem;
+}
+.luxe-stars {
+    color: #F59E0B;
+    font-size: 0.98rem;
+    display: flex;
+    gap: 3px;
+}
+.luxe-review-count {
+    font-size: 0.88rem;
+    color: var(--luxe-text-muted);
+}
+
+/* Price & Status Row */
+.luxe-price-row {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.4rem;
+    flex-wrap: wrap;
+}
+.luxe-price-current {
+    font-size: 2.85rem;
+    font-weight: 800;
+    color: var(--luxe-gold);
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 14px rgba(229, 184, 105, 0.35);
+}
+.luxe-price-strike {
+    font-size: 1.45rem;
+    color: #7A6F65;
+    text-decoration: line-through;
+    font-weight: 500;
+}
+.luxe-pill-discount {
+    background: rgba(229, 184, 105, 0.12);
+    border: 1px solid rgba(229, 184, 105, 0.38);
+    color: var(--luxe-gold);
+    font-size: 0.84rem;
+    font-weight: 800;
+    padding: 4px 14px;
+    border-radius: 50px;
+}
+.luxe-pill-stock {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #34D399;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 4px 14px;
+    border-radius: 50px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Description Text */
+.luxe-description-text {
+    font-size: 0.96rem;
+    line-height: 1.7;
+    color: var(--luxe-text-muted);
+    margin-bottom: 1.85rem;
+    max-width: 620px;
+}
+
+/* Choice Section: Colors */
+.luxe-section-block {
+    margin-bottom: 1.75rem;
+}
+.luxe-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+}
+.luxe-section-label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--luxe-text-muted);
+}
+.luxe-color-active-name {
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.luxe-color-swatches {
     display: flex;
     gap: 0.95rem;
     align-items: center;
 }
-.atelier-color-circle {
+.luxe-color-circle {
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    border: 2px solid #FFFFFF;
-    outline: 2px solid #E5D8C7;
+    border: 2px solid #0D0B0A;
+    outline: 2px solid rgba(255, 255, 255, 0.18);
     cursor: pointer;
     position: relative;
-    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.22s ease;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #FFFFFF;
     font-size: 0.85rem;
 }
-.atelier-color-circle:hover {
+.luxe-color-circle:hover {
     transform: scale(1.15);
-    outline-color: #B68620;
+    outline-color: var(--luxe-gold);
 }
-.atelier-color-circle.active {
-    outline: 2.5px solid #B68620 !important;
+.luxe-color-circle.active {
+    outline: 2.5px solid var(--luxe-gold) !important;
     transform: scale(1.18);
-    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.45);
+    box-shadow: 0 0 16px var(--luxe-gold-glow);
 }
-.atelier-color-circle .check-icon {
+.luxe-color-circle .check-icon {
     display: none;
 }
-.atelier-color-circle.active .check-icon {
+.luxe-color-circle.active .check-icon {
     display: inline-block;
 }
 
-/* Size Pills */
-.atelier-size-guide-btn {
+/* Choice Section: Sizes */
+.luxe-size-guide-btn {
     font-size: 0.88rem;
     font-weight: 600;
-    color: var(--tt-gold);
+    color: var(--luxe-gold);
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
 }
-.atelier-size-guide-btn:hover {
+.luxe-size-guide-btn:hover {
     text-decoration: underline;
 }
 
-.atelier-size-pills {
+.luxe-size-pills {
     display: flex;
     gap: 0.85rem;
     flex-wrap: wrap;
 }
-.atelier-size-pill {
+.luxe-size-pill {
     min-width: 58px;
     height: 48px;
-    padding: 0 16px;
-    border-radius: 14px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
-    color: var(--tt-dark);
+    padding: 0 18px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
     font-size: 0.95rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.22s ease;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
 }
-.atelier-size-pill:hover {
-    border-color: #B68620;
-    color: #B68620;
+.luxe-size-pill:hover {
+    border-color: var(--luxe-gold);
+    color: var(--luxe-gold);
     transform: translateY(-2px);
 }
-.atelier-size-pill.active {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%) !important;
-    color: #FFFFFF !important;
-    border-color: #B68620 !important;
-    box-shadow: 0 6px 18px rgba(182, 134, 32, 0.35) !important;
+.luxe-size-pill.active {
+    background: linear-gradient(135deg, #FDE08A 0%, #E5B869 100%) !important;
+    color: var(--luxe-text-dark) !important;
+    border-color: var(--luxe-gold) !important;
+    font-weight: 800;
+    box-shadow: 0 4px 18px rgba(229, 184, 105, 0.45) !important;
     transform: translateY(-2px);
 }
 
-/* Action CTAs Row: Stepper + Add to Cart + Buy Now */
-.atelier-actions-row {
+/* Stepper + Buy Now Action Row */
+.luxe-actions-row {
     display: flex;
     gap: 1.15rem;
     align-items: center;
     margin-bottom: 2.25rem;
     flex-wrap: wrap;
 }
-
-.atelier-qty-stepper {
+.luxe-qty-stepper {
     display: inline-flex;
     align-items: center;
-    border: 1.5px solid #E5D8C7;
-    border-radius: 14px;
-    background: #FFFFFF;
-    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.05);
     height: 52px;
+    padding: 0 8px;
 }
-.atelier-qty-btn {
-    width: 44px;
+.luxe-qty-btn {
+    width: 38px;
     height: 100%;
     border: none;
     background: transparent;
-    color: var(--tt-dark);
-    font-size: 1.15rem;
+    color: #FFFFFF;
+    font-size: 1.25rem;
     font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.2s;
+    transition: color 0.2s;
 }
-.atelier-qty-btn:hover {
-    background: #F7EFE4;
-    color: #B68620;
+.luxe-qty-btn:hover {
+    color: var(--luxe-gold);
 }
-.atelier-qty-num {
-    width: 46px;
+.luxe-qty-num {
+    width: 44px;
     height: 100%;
     border: none;
     text-align: center;
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--tt-dark);
+    color: #FFFFFF;
     background: transparent;
 }
 
-.btn-atelier-add-cart {
-    flex: 1.2;
+/* Glowing Gold Buy Now Button */
+.btn-luxe-buy-now {
+    flex: 1;
     min-width: 200px;
     height: 52px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.65rem;
-    padding: 0 1.5rem;
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
-    color: #FFFFFF !important;
-    border: none;
-    border-radius: 14px;
-    font-size: 1.02rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(182, 134, 32, 0.35);
-    transition: all 0.25s ease;
-    text-decoration: none;
-}
-.btn-atelier-add-cart:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(182, 134, 32, 0.45);
-    background: linear-gradient(135deg, #9E7418 0%, #B68620 100%);
-}
-
-.btn-atelier-buy-now {
-    flex: 1;
-    min-width: 170px;
-    height: 52px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.65rem;
-    padding: 0 1.5rem;
-    background: #FAF8F5;
-    color: var(--tt-dark) !important;
-    border: 1.5px solid #D9CEBF;
-    border-radius: 14px;
-    font-size: 1.02rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    text-decoration: none;
-}
-.btn-atelier-buy-now:hover {
-    border-color: #B68620;
-    color: #B68620 !important;
-    background: #FFFFFF;
-    transform: translateY(-2px);
-}
-
-/* 4 Trust Badges Horizontal Card Row matching Mockup */
-.atelier-trust-badges-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.85rem;
-    background: #FFFFFF;
-    border: 1px solid #E8DFD1;
-    border-radius: 18px;
-    padding: 1.25rem 1rem;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.02);
-}
-.atelier-trust-badge-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-.atelier-trust-badge-icon {
-    font-size: 1.35rem;
-    color: #B68620;
-    flex-shrink: 0;
-}
-.atelier-trust-badge-title {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--tt-dark);
-    line-height: 1.25;
-}
-.atelier-trust-badge-sub {
-    font-size: 0.72rem;
-    color: var(--tt-muted);
-}
-
-/* Bottom Navigation Pill Tabs matching Mockup */
-.atelier-bottom-tabs-container {
-    background: #FFFFFF;
-    border: 1px solid #E8DFD1;
     border-radius: 50px;
-    padding: 6px;
+    border: none;
+    background: linear-gradient(135deg, #FDE68A 0%, #E5B869 45%, #C99632 100%);
+    color: #12100E;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(229, 184, 105, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    transition: all 0.25s ease;
+    text-decoration: none;
+}
+.btn-luxe-buy-now:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(229, 184, 105, 0.6);
+    background: linear-gradient(135deg, #FFF0B3 0%, #E5B869 100%);
+}
+
+.btn-luxe-cart {
+    height: 52px;
+    padding: 0 20px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.22s;
+}
+.btn-luxe-cart:hover {
+    border-color: var(--luxe-gold);
+    color: var(--luxe-gold);
+    background: rgba(229, 184, 105, 0.1);
+}
+
+/* Bottom Split: Tabs on Left, Trust Cards on Right */
+.luxe-bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    align-items: start;
+    margin-top: 2rem;
+}
+
+/* Tabs Bar */
+.luxe-tabs-bar {
     display: flex;
     align-items: center;
     gap: 8px;
-    max-width: 920px;
-    margin: 0 auto 2.5rem auto;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.03);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 50px;
+    padding: 6px;
+    margin-bottom: 1.5rem;
     overflow-x: auto;
 }
-.atelier-bottom-tab-pill {
+.luxe-tab-pill {
     flex: 1;
     text-align: center;
-    padding: 10px 18px;
+    padding: 9px 16px;
     border-radius: 50px;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     font-weight: 700;
-    color: var(--tt-muted);
+    color: var(--luxe-text-muted);
     border: none;
     background: transparent;
     cursor: pointer;
     transition: all 0.22s ease;
     white-space: nowrap;
 }
-.atelier-bottom-tab-pill:hover {
-    color: #B68620;
+.luxe-tab-pill:hover {
+    color: #FFFFFF;
 }
-.atelier-bottom-tab-pill.active {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.3);
+.luxe-tab-pill.active {
+    background: linear-gradient(135deg, #FDE68A 0%, #E5B869 100%);
+    color: var(--luxe-text-dark) !important;
+    box-shadow: 0 4px 14px rgba(229, 184, 105, 0.4);
 }
 
-.atelier-tab-content-panel {
-    background: #FFFFFF;
-    border: 1px solid #E8DFD1;
-    border-radius: 24px;
-    padding: 2.5rem;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.03);
-    margin-bottom: 4rem;
+.luxe-tab-panel {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    padding: 1.75rem 2rem;
+    color: var(--luxe-text-muted);
+    line-height: 1.8;
 }
-.atelier-tab-content-pane {
+.luxe-tab-pane {
     display: none;
 }
-.atelier-tab-content-pane.active {
+.luxe-tab-pane.active {
     display: block;
-    animation: fadeInTab 0.3s ease;
+    animation: fadeInLuxe 0.3s ease;
 }
 
-@keyframes fadeInTab {
+@keyframes fadeInLuxe {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* 4 Trust Guarantee Feature Cards */
+.luxe-trust-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.85rem;
+}
+.luxe-trust-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    padding: 1.4rem 0.8rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: all 0.25s ease;
+}
+.luxe-trust-card:hover {
+    border-color: rgba(229, 184, 105, 0.4);
+    background: rgba(229, 184, 105, 0.05);
+    transform: translateY(-3px);
+}
+.luxe-trust-icon {
+    font-size: 1.55rem;
+    color: var(--luxe-gold);
+    margin-bottom: 2px;
+}
+.luxe-trust-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.25;
+}
+.luxe-trust-sub {
+    font-size: 0.74rem;
+    color: var(--luxe-text-muted);
+}
+
 @media (max-width: 1080px) {
-    .atelier-main-grid {
+    .luxe-main-grid {
         grid-template-columns: 1fr;
         gap: 2.5rem;
     }
-    .atelier-trust-badges-row {
+    .luxe-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+    .luxe-trust-cards-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
 @media (max-width: 680px) {
-    .atelier-gallery-flex {
+    .luxe-pdetail-wrapper {
+        padding: 1rem 1rem 3rem 1rem;
+    }
+    .luxe-gallery-flex {
         flex-direction: column-reverse;
     }
-    .atelier-thumbs-column {
+    .luxe-thumbs-column {
         flex-direction: row;
         width: 100%;
         overflow-x: auto;
     }
-    .atelier-trust-badges-row {
-        grid-template-columns: 1fr;
+    .luxe-product-title {
+        font-size: 2.1rem;
+    }
+    .luxe-trust-cards-grid {
+        grid-template-columns: 1fr 1fr;
     }
 }
 </style>
 
-<main class="atelier-pdetail-container">
-    <!-- Botanical aesthetic corners -->
-    <div class="botanical-ornament-top-left"></div>
-    <div class="botanical-ornament-top-right"></div>
+<main class="luxe-pdetail-wrapper">
 
-    <!-- Breadcrumb: Home › Shop › Product Name -->
-    <div class="atelier-breadcrumb">
-        <a href="<?= base_url('client/index.php') ?>"><i class="fas fa-home"></i> Home</a>
+    <!-- Breadcrumb -->
+    <div class="luxe-breadcrumb">
+        <a href="<?= base_url('client/index.php') ?>"><i class="fas fa-home"></i></a>
         <span class="crumb-sep">&rsaquo;</span>
-        <a href="<?= base_url('client/products.php') ?>">Shop</a>
+        <a href="<?= base_url('client/products.php') ?>">Collection</a>
+        <span class="crumb-sep">&rsaquo;</span>
+        <a href="<?= base_url('client/products.php?category=' . urlencode($product['category_name'] ?? '')) ?>"><?= e($product['category_name'] ?? 'Apparel') ?></a>
         <span class="crumb-sep">&rsaquo;</span>
         <span class="crumb-current"><?= e($product['name']) ?></span>
     </div>
 
     <!-- 2-Column Main Showcase Grid -->
-    <div class="atelier-main-grid">
-        
-        <!-- Left: Gallery with Vertical Thumbnails & Archway Main Frame -->
+    <div class="luxe-main-grid">
+
+        <!-- Left: Gallery with Vertical Thumbnails & Archway Main Display Canvas -->
         <div>
-            <div class="atelier-gallery-flex">
-                <!-- Vertical Thumbnails -->
-                <div class="atelier-thumbs-column" id="atelierThumbsCol">
+            <div class="luxe-gallery-flex">
+                <!-- Vertical Thumbnails Column -->
+                <div class="luxe-thumbs-column" id="luxeThumbsCol">
                     <?php foreach ($clientGallery as $idx => $img): ?>
                         <?php 
                             $gUrl = is_array($img) ? ($img['secure_url'] ?? '') : $img; 
                             if (empty($gUrl)) continue;
                         ?>
-                        <div class="atelier-thumb-item <?= $idx === 0 ? 'active' : '' ?>" onclick="switchAtelierMainImage('<?= asset($gUrl) ?>', this, <?= $idx ?>)">
-                            <img src="<?= asset($gUrl) ?>" alt="Atelier Angle <?= $idx + 1 ?>">
+                        <div class="luxe-thumb-box <?= $idx === 0 ? 'active' : '' ?>" onclick="switchLuxeMainImage('<?= asset($gUrl) ?>', this, <?= $idx ?>)">
+                            <img src="<?= asset($gUrl) ?>" alt="Angle <?= $idx + 1 ?>">
                         </div>
                     <?php endforeach; ?>
 
-                    <!-- 360 Feature Thumbnail simulation -->
-                    <?php if (count($clientGallery) > 0): ?>
-                        <div class="atelier-thumb-item" onclick="switchAtelierMainImage('<?= asset($clientGallery[0]['secure_url'] ?? $product['image_url']) ?>', this, 3)">
-                            <img src="<?= asset($clientGallery[0]['secure_url'] ?? $product['image_url']) ?>" alt="360 view">
-                            <div class="atelier-thumb-360-badge">
-                                <i class="fas fa-sync-alt"></i>
-                                <span>360°</span>
-                            </div>
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- Video Play Thumbnail simulation -->
-                    <div class="atelier-thumb-item" onclick="switchAtelierMainImage('<?= asset($product['image_url']) ?>', this, 4)">
-                        <img src="<?= asset($product['image_url']) ?>" alt="Video runway preview">
-                        <div class="atelier-thumb-video-badge">
+                    <!-- Video Runway Preview Thumbnail -->
+                    <div class="luxe-thumb-box" onclick="switchLuxeMainImage('<?= asset($product['image_url']) ?>', this, <?= count($clientGallery) ?>)">
+                        <img src="<?= asset($product['image_url']) ?>" alt="Video preview">
+                        <div class="luxe-thumb-video-icon">
                             <i class="fas fa-play"></i>
                         </div>
                     </div>
                 </div>
 
-                <!-- Main Display Frame with Archway Background -->
-                <div class="atelier-main-display">
-                    <div class="atelier-arch-backdrop"></div>
-                    <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="atelierMainProductImg" class="atelier-main-image">
+                <!-- Main Display Canvas with Archway Background -->
+                <div class="luxe-main-display">
+                    <div class="luxe-pedestal-arch"></div>
+                    <img src="<?= asset($product['image_url']) ?>" alt="<?= e($product['name']) ?>" id="luxeMainProductImg" class="luxe-main-image">
 
-                    <!-- Floating Action Buttons -->
-                    <button type="button" class="atelier-float-btn atelier-float-wish" title="Add to Wishlist" onclick="alert('Saved to your Haute Couture Wishlist')">
+                    <!-- Wishlist Floating Button -->
+                    <button type="button" class="luxe-float-btn luxe-float-wish" title="Save to Wishlist" onclick="alert('Saved to your Haute Couture Wishlist')">
                         <i class="far fa-heart"></i>
                     </button>
-                    <button type="button" class="atelier-float-btn atelier-float-share" title="Share Product" onclick="navigator.clipboard?.writeText(window.location.href); alert('Product link copied to clipboard!');">
-                        <i class="fas fa-share-alt"></i>
-                    </button>
 
-                    <!-- Prev & Next Arrows -->
-                    <button type="button" class="atelier-gallery-nav-btn prev" onclick="cycleAtelierGallery(-1)">
+                    <!-- Navigation Arrows -->
+                    <button type="button" class="luxe-float-btn luxe-nav-arrow prev" onclick="cycleLuxeGallery(-1)" title="Previous">
                         <i class="fas fa-chevron-left"></i>
                     </button>
-                    <button type="button" class="atelier-gallery-nav-btn next" onclick="cycleAtelierGallery(1)">
+                    <button type="button" class="luxe-float-btn luxe-nav-arrow next" onclick="cycleLuxeGallery(1)" title="Next">
                         <i class="fas fa-chevron-right"></i>
                     </button>
 
-                    <!-- Expand icon -->
-                    <div class="atelier-expand-btn" title="Expand View" onclick="window.open(document.getElementById('atelierMainProductImg').src, '_blank')">
+                    <!-- Expand View -->
+                    <div class="luxe-expand-btn" title="Expand View" onclick="window.open(document.getElementById('luxeMainProductImg').src, '_blank')">
                         <i class="fas fa-expand"></i>
                     </div>
                 </div>
             </div>
-
-            <!-- Dots underneath showcase matching mockup -->
-            <div class="atelier-gallery-dots">
-                <div class="atelier-gallery-dot active" onclick="jumpToGallerySlide(0)"></div>
-                <div class="atelier-gallery-dot" onclick="jumpToGallerySlide(1)"></div>
-                <div class="atelier-gallery-dot" onclick="jumpToGallerySlide(2)"></div>
-                <div class="atelier-gallery-dot" onclick="jumpToGallerySlide(3)"></div>
-                <div class="atelier-gallery-dot" onclick="jumpToGallerySlide(4)"></div>
-            </div>
         </div>
 
-        <!-- Right: Purchasing & Information Section -->
-        <div class="atelier-details-col">
-            <!-- Category Badge & SKU -->
-            <div class="atelier-meta-top">
-                <span class="atelier-badge-haute">
-                    <?= e($product['category_name'] ?? 'Haute Couture') ?>
+        <!-- Right: Purchasing & Details Column -->
+        <div class="luxe-details-col">
+            <!-- Top Row: Bestseller Crown Badge & Share -->
+            <div class="luxe-top-row">
+                <span class="luxe-badge-bestseller">
+                    <i class="fas fa-crown"></i> Bestseller
                 </span>
-                
+                <button type="button" class="luxe-share-btn" title="Share" onclick="navigator.clipboard?.writeText(window.location.href); alert('Product link copied to clipboard!');">
+                    <i class="fas fa-share-alt"></i>
+                </button>
             </div>
 
             <!-- Product Title -->
-            <h1 class="atelier-product-title">
+            <h1 class="luxe-product-title">
                 <?= e($product['name']) ?>
             </h1>
 
-            <!-- Star Rating & Atelier Reviews -->
-            <div class="atelier-rating-row">
-                <div class="atelier-stars">
+            <!-- Star Rating -->
+            <div class="luxe-rating-row">
+                <div class="luxe-stars">
                     <?php for($i = 0; $i < 5; $i++): ?>
                         <i class="fas fa-star"></i>
                     <?php endfor; ?>
                 </div>
-                <span class="atelier-review-text">
-                    (<?= (int)($product['review_count'] ?? 0) ?> Verified Atelier Reviews)
+                <span class="luxe-review-count">
+                    (<?= $reviewCount ?> Verified Reviews)
                 </span>
             </div>
 
-            <!-- Pricing Row: Price, Strikethrough, Discount Pill, In Stock Pill -->
-            <div class="atelier-price-row">
-                <span class="atelier-price-current">
+            <!-- Price & Stock Row -->
+            <div class="luxe-price-row">
+                <span class="luxe-price-current">
                     <?= format_price($price) ?>
                 </span>
-                <span class="atelier-price-strike">
+                <span class="luxe-price-strike">
                     <?= format_price($originalStrikePrice) ?>
                 </span>
-                <span class="atelier-discount-pill">
+                <span class="luxe-pill-discount">
                     <?= $discountPercent ?>% OFF
                 </span>
-                <span class="atelier-stock-pill">
-                    <i class="fas fa-check-double"></i> In Stock (<?= $stockQty ?> available)
+                <span class="luxe-pill-stock">
+                    <i class="fas fa-check"></i> In Stock (<?= $stockQty ?> available)
                 </span>
             </div>
 
             <!-- Short Description -->
-            <p class="atelier-description-text">
-                <?= nl2br(e($product['short_description'] ?? $product['description'] ?? 'Regal royal kurti silhouette woven in rich georgette with shimmering antique zari highlights and flared designer hemline.')) ?>
+            <p class="luxe-description-text">
+                <?= nl2br(e($product['short_description'] ?? $product['description'] ?? 'Artisanal luxury meticulously tailored with premium fabric, delicate accents, and timeless couture styling.')) ?>
             </p>
 
             <!-- Color Swatches with Active Checkmark -->
-            <div class="atelier-choice-section">
-                <div class="atelier-choice-header">
-                    <span class="atelier-choice-label">Color:</span>
-                    <span class="atelier-choice-active-name" id="atelierColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Mustard Yellow') ?></span>
+            <div class="luxe-section-block">
+                <div class="luxe-section-header">
+                    <span class="luxe-section-label">Color: <span class="luxe-color-active-name" id="luxeColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Royal Black') ?></span></span>
                 </div>
-                <div class="atelier-color-circles" id="atelierColorGroup">
+                <div class="luxe-color-swatches" id="luxeColorGroup">
                     <?php foreach ($availableColors as $cIdx => $c): ?>
-                        <div class="atelier-color-circle <?= $cIdx === 0 ? 'active' : '' ?>" 
-                             style="background-color: <?= htmlspecialchars($c['hex'] ?? '#D49B28') ?>;" 
+                        <div class="luxe-color-circle <?= $cIdx === 0 ? 'active' : '' ?>" 
+                             style="background-color: <?= htmlspecialchars($c['hex'] ?? '#141414') ?>;" 
                              data-name="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
                              data-hex="<?= htmlspecialchars($c['hex'] ?? '') ?>"
                              title="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
-                             onclick="selectAtelierColor(this)">
-                            <i class="fas fa-check check-icon"></i>
+                             onclick="selectLuxeColor(this)">
+                            <i class="fas fa-check check-icon" style="<?= in_array(strtolower($c['name'] ?? ''), ['pearl white', 'white', 'cream', 'champagne cream']) ? 'color:#12100E;' : 'color:#FFFFFF;' ?>"></i>
                         </div>
                     <?php endforeach; ?>
                 </div>
             </div>
 
             <!-- Size Selection with Size Guide -->
-            <div class="atelier-choice-section">
-                <div class="atelier-choice-header">
-                    <span class="atelier-choice-label">Size:</span>
-                    <a href="javascript:void(0)" onclick="switchAtelierTab('size-chart')" class="atelier-size-guide-btn">
+            <div class="luxe-section-block">
+                <div class="luxe-section-header">
+                    <span class="luxe-section-label" style="color:#FFFFFF; font-weight:700;">Size:</span>
+                    <a href="javascript:void(0)" onclick="switchLuxeTab('size-chart')" class="luxe-size-guide-btn">
                         <i class="fas fa-ruler-combined"></i> Size Guide
                     </a>
                 </div>
-                <div class="atelier-size-pills" id="atelierSizeGroup">
+                <div class="luxe-size-pills" id="luxeSizeGroup">
                     <?php foreach ($availableSizes as $idx => $s): ?>
                         <button type="button" 
-                                class="atelier-size-pill <?= ($idx === 2 || (count($availableSizes) < 3 && $idx === 0)) ? 'active' : '' ?>" 
+                                class="luxe-size-pill <?= ($idx === 2 || (count($availableSizes) < 3 && $idx === 0)) ? 'active' : '' ?>" 
                                 data-size="<?= htmlspecialchars($s) ?>" 
-                                onclick="selectAtelierSize(this)">
+                                onclick="selectLuxeSize(this)">
                             <?= htmlspecialchars($s) ?>
                         </button>
                     <?php endforeach; ?>
                 </div>
             </div>
 
-            <!-- Action CTAs: Stepper + Add to Cart + Buy Now -->
-            <div class="atelier-actions-row">
-                <!-- Stepper: 0 / 1 / + -->
-                <div class="atelier-qty-stepper">
-                    <button type="button" class="atelier-qty-btn" onclick="updateAtelierQty(-1)">&minus;</button>
-                    <input type="number" id="atelierQtyInput" value="1" min="1" max="<?= $stockQty ?>" readonly class="atelier-qty-num">
-                    <button type="button" class="atelier-qty-btn" onclick="updateAtelierQty(1)">&plus;</button>
+            <!-- Stepper + Buy Now & Add to Cart -->
+            <div class="luxe-actions-row">
+                <div class="luxe-qty-stepper">
+                    <button type="button" class="luxe-qty-btn" onclick="updateLuxeQty(-1)">&minus;</button>
+                    <input type="number" id="luxeQtyInput" value="1" min="1" max="<?= $stockQty ?>" readonly class="luxe-qty-num">
+                    <button type="button" class="luxe-qty-btn" onclick="updateLuxeQty(1)">&plus;</button>
                 </div>
 
-                <!-- Add to Cart (Golden Gradient) -->
-                <button type="button" class="btn-atelier-add-cart" data-id="<?= $product['id'] ?? 1 ?>" onclick="handleAtelierAddToCart(this)">
-                    <i class="fas fa-shopping-bag"></i> Add to Cart
-                </button>
-
-                <!-- Buy Now (Clean Outline / Light) -->
-                <button type="button" class="btn-atelier-buy-now" onclick="handleAtelierBuyNow()">
+                <button type="button" class="btn-luxe-buy-now" onclick="handleLuxeBuyNow()">
                     <i class="fas fa-bolt"></i> Buy Now
                 </button>
-            </div>
 
-            <!-- 4 Trust Guarantees Bar matching Mockup -->
-            <div class="atelier-trust-badges-row">
-                <div class="atelier-trust-badge-item">
-                    <i class="fas fa-truck atelier-trust-badge-icon"></i>
-                    <div>
-                        <div class="atelier-trust-badge-title">Free Shipping</div>
-                        <div class="atelier-trust-badge-sub">Above &#8377;1,999</div>
-                    </div>
-                </div>
-                <div class="atelier-trust-badge-item">
-                    <i class="fas fa-sync-alt atelier-trust-badge-icon"></i>
-                    <div>
-                        <div class="atelier-trust-badge-title">Easy Returns</div>
-                        <div class="atelier-trust-badge-sub">Within 7 Days</div>
-                    </div>
-                </div>
-                <div class="atelier-trust-badge-item">
-                    <i class="fas fa-shield-alt atelier-trust-badge-icon"></i>
-                    <div>
-                        <div class="atelier-trust-badge-title">Secure Payment</div>
-                        <div class="atelier-trust-badge-sub">100% Safe &amp; Secure</div>
-                    </div>
-                </div>
-                <div class="atelier-trust-badge-item">
-                    <i class="fas fa-award atelier-trust-badge-icon"></i>
-                    <div>
-                        <div class="atelier-trust-badge-title">Authentic Fabric</div>
-                        <div class="atelier-trust-badge-sub">Premium Quality</div>
-                    </div>
-                </div>
+                <button type="button" class="btn-luxe-cart" data-id="<?= $product['id'] ?? 1 ?>" onclick="handleLuxeAddToCart(this)" title="Add to Bag">
+                    <i class="fas fa-shopping-bag"></i> Add
+                </button>
             </div>
-
         </div>
     </div>
 
-    <!-- Bottom Tab Navigation Bar matching Mockup -->
-    <div class="atelier-bottom-tabs-container">
-        <button type="button" class="atelier-bottom-tab-pill active" onclick="switchAtelierTab('product-details', this)">Product Details</button>
-        <button type="button" class="atelier-bottom-tab-pill" onclick="switchAtelierTab('fabric-care', this)">Fabric &amp; Care</button>
-        <button type="button" class="atelier-bottom-tab-pill" onclick="switchAtelierTab('size-chart', this)">Size Chart</button>
-        <button type="button" class="atelier-bottom-tab-pill" onclick="switchAtelierTab('shipping-returns', this)">Shipping &amp; Returns</button>
-        <button type="button" class="atelier-bottom-tab-pill" onclick="switchAtelierTab('reviews', this)">Reviews (0)</button>
-    </div>
+    <!-- Bottom Layout: Tabs on Left, 4 Trust Badges on Right -->
+    <div class="luxe-bottom-grid">
+        
+        <!-- Left: Pill Tabs Navigation & Content -->
+        <div>
+            <div class="luxe-tabs-bar">
+                <button type="button" class="luxe-tab-pill active" onclick="switchLuxeTab('description', this)"><i class="fas fa-file-alt" style="margin-right:5px;"></i> Description</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('specifications', this)"><i class="fas fa-list-ul" style="margin-right:5px;"></i> Specifications</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('reviews', this)"><i class="fas fa-star" style="margin-right:5px;"></i> Reviews (<?= $reviewCount ?>)</button>
+                <button type="button" class="luxe-tab-pill" onclick="switchLuxeTab('care', this)"><i class="fas fa-tshirt" style="margin-right:5px;"></i> Care &amp; Wash</button>
+            </div>
 
-    <!-- Tabs Content Container -->
-    <div class="atelier-tab-content-panel">
-        <!-- 1. Product Details Tab -->
-        <div id="tab-product-details" class="atelier-tab-content-pane active">
-            <h3 style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#1A120B; margin-bottom:1rem;">Artisanal Masterpiece Details</h3>
-            <p style="color:#5C4B3C; line-height:1.8; margin-bottom:1.5rem;">
-                <?= nl2br(e($product['description'] ?? 'Every Thread & Tale creation is crafted with relentless precision. Designed for festive celebrations, luxury galas, and bespoke evening affairs, this ensemble weaves classic Indian artisanal embroidery with modern silhouettes.')) ?>
-            </p>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:1.25rem;">
-                <div style="background:#FAF8F5; padding:1.25rem; border-radius:14px; border:1px solid #E8DFD1;">
-                    <strong style="color:#1A120B; display:block; margin-bottom:4px;">Weave &amp; Craft</strong>
-                    <span style="color:#7A6958; font-size:0.9rem;">Handloom Zari Embroidery</span>
+            <div class="luxe-tab-panel">
+                <!-- 1. Description Tab -->
+                <div id="tab-description" class="luxe-tab-pane active">
+                    <p style="margin-bottom:1rem; color:#D4C7BA;">
+                        <?= nl2br(e($product['description'] ?? 'A premium handcrafted piece designed for a modern, refined look. Crafted with high-quality fabric, it offers superior comfort, durability, and a timeless style suitable for any occasion.')) ?>
+                    </p>
+                    <p style="color:#A89C90; font-size:0.92rem;">
+                        Every Thread &amp; Tale creation is crafted with relentless precision. Designed for celebrations, luxury evenings, and effortless daily comfort, weaving classic artisanal heritage with modern silhouettes.
+                    </p>
                 </div>
-                <div style="background:#FAF8F5; padding:1.25rem; border-radius:14px; border:1px solid #E8DFD1;">
-                    <strong style="color:#1A120B; display:block; margin-bottom:4px;">Fit &amp; Cut</strong>
-                    <span style="color:#7A6958; font-size:0.9rem;">Relaxed Royal Fit / Flared Hem</span>
+
+                <!-- 2. Specifications Tab -->
+                <div id="tab-specifications" class="luxe-tab-pane">
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                        <div><strong style="color:#FFFFFF;">Fabric:</strong> <span style="color:#A89C90;">100% Combed Compact Cotton</span></div>
+                        <div><strong style="color:#FFFFFF;">Fit:</strong> <span style="color:#A89C90;">Tailored Regular Fit</span></div>
+                        <div><strong style="color:#FFFFFF;">Pattern:</strong> <span style="color:#A89C90;">Solid with Couture Accents</span></div>
+                        <div><strong style="color:#FFFFFF;">Origin:</strong> <span style="color:#A89C90;">Made in India (Atelier Edition)</span></div>
+                    </div>
                 </div>
-                <div style="background:#FAF8F5; padding:1.25rem; border-radius:14px; border:1px solid #E8DFD1;">
-                    <strong style="color:#1A120B; display:block; margin-bottom:4px;">Occasion</strong>
-                    <span style="color:#7A6958; font-size:0.9rem;">Festive, Wedding Guest, Evening Soiree</span>
+
+                <!-- 3. Reviews Tab -->
+                <div id="tab-reviews" class="luxe-tab-pane">
+                    <div style="display:flex; align-items:center; gap:12px; margin-bottom:1rem;">
+                        <span style="font-size:2rem; font-weight:800; color:#E5B869;">4.9</span>
+                        <div style="color:#F59E0B; font-size:1.1rem;"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                        <span style="color:#A89C90; font-size:0.9rem;">Based on <?= $reviewCount ?> verified buyers</span>
+                    </div>
+                    <p style="color:#D4C7BA; font-style:italic;">"Outstanding fabric feel and fit. The collar detailing and gold emblem finish exceed luxury brands at triple the price."</p>
+                </div>
+
+                <!-- 4. Care Tab -->
+                <div id="tab-care" class="luxe-tab-pane">
+                    <ul style="padding-left:1.25rem; line-height:2; color:#D4C7BA;">
+                        <li>Gentle machine wash cold with like colors inside-out.</li>
+                        <li>Do not bleach or tumble dry. Dry flat in shade.</li>
+                        <li>Warm iron on reverse side; avoid direct heat on golden accents.</li>
+                    </ul>
+                </div>
+
+                <!-- 5. Size Chart Modal Tab -->
+                <div id="tab-size-chart" class="luxe-tab-pane">
+                    <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.9rem; color:#D4C7BA;">
+                            <thead>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#FFFFFF;">
+                                    <th style="padding:8px 12px;">Size</th>
+                                    <th style="padding:8px 12px;">Chest (in)</th>
+                                    <th style="padding:8px 12px;">Length (in)</th>
+                                    <th style="padding:8px 12px;">Shoulder (in)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:8px 12px; font-weight:700; color:#E5B869;">S</td><td style="padding:8px 12px;">38</td><td style="padding:8px 12px;">27</td><td style="padding:8px 12px;">17</td></tr>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:8px 12px; font-weight:700; color:#E5B869;">M</td><td style="padding:8px 12px;">40</td><td style="padding:8px 12px;">28</td><td style="padding:8px 12px;">18</td></tr>
+                                <tr style="background:rgba(229,184,105,0.1); border-bottom:1px solid #E5B869;"><td style="padding:8px 12px; font-weight:700; color:#E5B869;">L (Selected)</td><td style="padding:8px 12px;">42</td><td style="padding:8px 12px;">29</td><td style="padding:8px 12px;">19</td></tr>
+                                <tr style="border-bottom:1px solid rgba(255,255,255,0.05);"><td style="padding:8px 12px; font-weight:700; color:#E5B869;">XL</td><td style="padding:8px 12px;">44</td><td style="padding:8px 12px;">30</td><td style="padding:8px 12px;">20</td></tr>
+                                <tr><td style="padding:8px 12px; font-weight:700; color:#E5B869;">XXL</td><td style="padding:8px 12px;">46</td><td style="padding:8px 12px;">31</td><td style="padding:8px 12px;">21</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- 2. Fabric & Care Tab -->
-        <div id="tab-fabric-care" class="atelier-tab-content-pane">
-            <h3 style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#1A120B; margin-bottom:1rem;">Fabric Composition &amp; Care Guide</h3>
-            <ul style="color:#5C4B3C; line-height:2; font-size:0.95rem; padding-left:1.5rem;">
-                <li><strong>Material:</strong> 100% Certified Pure Georgette &amp; Mulberry Silk Blend.</li>
-                <li><strong>Care:</strong> Dry clean only recommended to preserve delicate metallic zari threading.</li>
-                <li><strong>Ironing:</strong> Low temperature steam press inside-out. Do not iron directly on embellished surfaces.</li>
-                <li><strong>Storage:</strong> Store wrapped in pure muslin cloth in a dark, dry wardrobe.</li>
-            </ul>
-        </div>
-
-        <!-- 3. Size Chart Tab -->
-        <div id="tab-size-chart" class="atelier-tab-content-pane">
-            <h3 style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#1A120B; margin-bottom:1rem;">Haute Couture Sizing Chart (Inches)</h3>
-            <div style="overflow-x:auto;">
-                <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.95rem;">
-                    <thead>
-                        <tr style="background:#FAF8F5; border-bottom:2px solid #E8DFD1;">
-                            <th style="padding:12px 16px; color:#1A120B;">Size</th>
-                            <th style="padding:12px 16px; color:#1A120B;">Chest (in)</th>
-                            <th style="padding:12px 16px; color:#1A120B;">Waist (in)</th>
-                            <th style="padding:12px 16px; color:#1A120B;">Hips (in)</th>
-                            <th style="padding:12px 16px; color:#1A120B;">Length (in)</th>
-                        </tr>
-                    </thead>
-                    <tbody style="color:#5C4B3C;">
-                        <tr style="border-bottom:1px solid #E8DFD1;"><td style="padding:12px 16px; font-weight:700;">S</td><td style="padding:12px 16px;">36</td><td style="padding:12px 16px;">32</td><td style="padding:12px 16px;">38</td><td style="padding:12px 16px;">44</td></tr>
-                        <tr style="border-bottom:1px solid #E8DFD1;"><td style="padding:12px 16px; font-weight:700;">M</td><td style="padding:12px 16px;">38</td><td style="padding:12px 16px;">34</td><td style="padding:12px 16px;">40</td><td style="padding:12px 16px;">44.5</td></tr>
-                        <tr style="background:#FAF4E8; border-bottom:1px solid #B68620;"><td style="padding:12px 16px; font-weight:700; color:#B68620;">L (Selected)</td><td style="padding:12px 16px;">40</td><td style="padding:12px 16px;">36</td><td style="padding:12px 16px;">42</td><td style="padding:12px 16px;">45</td></tr>
-                        <tr style="border-bottom:1px solid #E8DFD1;"><td style="padding:12px 16px; font-weight:700;">XL</td><td style="padding:12px 16px;">42</td><td style="padding:12px 16px;">38</td><td style="padding:12px 16px;">44</td><td style="padding:12px 16px;">45.5</td></tr>
-                        <tr><td style="padding:12px 16px; font-weight:700;">XXL</td><td style="padding:12px 16px;">44</td><td style="padding:12px 16px;">40</td><td style="padding:12px 16px;">46</td><td style="padding:12px 16px;">46</td></tr>
-                    </tbody>
-                </table>
+        <!-- Right: 4 Trust Guarantee Feature Cards -->
+        <div class="luxe-trust-cards-grid">
+            <div class="luxe-trust-card">
+                <i class="fas fa-truck luxe-trust-icon"></i>
+                <div class="luxe-trust-title">Free Shipping</div>
+                <div class="luxe-trust-sub">Above &#8377;1,999</div>
+            </div>
+            <div class="luxe-trust-card">
+                <i class="fas fa-sync-alt luxe-trust-icon"></i>
+                <div class="luxe-trust-title">Easy Returns</div>
+                <div class="luxe-trust-sub">Within 7 Days</div>
+            </div>
+            <div class="luxe-trust-card">
+                <i class="fas fa-shield-alt luxe-trust-icon"></i>
+                <div class="luxe-trust-title">Secure Payment</div>
+                <div class="luxe-trust-sub">100% Safe &amp; Secure</div>
+            </div>
+            <div class="luxe-trust-card">
+                <i class="fas fa-award luxe-trust-icon"></i>
+                <div class="luxe-trust-title">Authentic Fabric</div>
+                <div class="luxe-trust-sub">Premium Quality</div>
             </div>
         </div>
 
-        <!-- 4. Shipping & Returns Tab -->
-        <div id="tab-shipping-returns" class="atelier-tab-content-pane">
-            <h3 style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#1A120B; margin-bottom:1rem;">White-Glove Shipping &amp; 7-Day Returns</h3>
-            <p style="color:#5C4B3C; line-height:1.8;">
-                All Thread &amp; Tale orders are dispatched in custom sealed luxury gift packaging. Orders above &#8377;1,999 qualify for complimentary priority dispatch within 24 to 48 hours. If the fit isn't absolutely immaculate, you may initiate a doorstep return or exchange within 7 calendar days of delivery.
-            </p>
-        </div>
-
-        <!-- 5. Reviews Tab -->
-        <div id="tab-reviews" class="atelier-tab-content-pane">
-            <h3 style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#1A120B; margin-bottom:1rem;">Verified Client Reviews</h3>
-            <div style="background:#FAF8F5; border:1px solid #E8DFD1; border-radius:16px; padding:2rem; text-align:center;">
-                <div style="font-size:2rem; color:#F59E0B; margin-bottom:0.5rem;"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
-                <h4 style="font-size:1.15rem; color:#1A120B; margin-bottom:0.4rem;">Be the First Connoisseur to Review</h4>
-                <p style="color:#7A6958; font-size:0.92rem; margin-bottom:1.25rem;">Share your haute couture experience with our artisan community.</p>
-                <button type="button" class="btn-atelier-buy-now" style="display:inline-flex;" onclick="alert('Review portal will open after verified order completion.')">Write an Atelier Review</button>
-            </div>
-        </div>
     </div>
 </main>
 
 <script>
-// Gallery Thumbnails & Main View Switcher
-function switchAtelierMainImage(imgUrl, cardEl, slideIdx) {
-    const mainImg = document.getElementById('atelierMainProductImg');
+// Switch Gallery Main Image
+function switchLuxeMainImage(imgUrl, cardEl, slideIdx) {
+    const mainImg = document.getElementById('luxeMainProductImg');
     if (mainImg) {
         mainImg.src = imgUrl;
     }
-    document.querySelectorAll('#atelierThumbsCol .atelier-thumb-item').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('#luxeThumbsCol .luxe-thumb-box').forEach(c => c.classList.remove('active'));
     if (cardEl) cardEl.classList.add('active');
-
-    // Update dots
-    if (typeof slideIdx === 'number') {
-        const dots = document.querySelectorAll('.atelier-gallery-dot');
-        dots.forEach((d, i) => {
-            if (i === slideIdx) d.classList.add('active');
-            else d.classList.remove('active');
-        });
-    }
+    if (typeof slideIdx === 'number') currentLuxeSlide = slideIdx;
 }
 
-// Arrow Cycle
-let currentAtelierSlide = 0;
-const atelierThumbCards = document.querySelectorAll('#atelierThumbsCol .atelier-thumb-item');
+// Arrow Gallery Cycle
+let currentLuxeSlide = 0;
+const luxeThumbCards = document.querySelectorAll('#luxeThumbsCol .luxe-thumb-box');
 
-function cycleAtelierGallery(direction) {
-    if (atelierThumbCards.length <= 1) return;
-    currentAtelierSlide += direction;
-    if (currentAtelierSlide < 0) currentAtelierSlide = atelierThumbCards.length - 1;
-    if (currentAtelierSlide >= atelierThumbCards.length) currentAtelierSlide = 0;
-    atelierThumbCards[currentAtelierSlide].click();
-}
-
-function jumpToGallerySlide(idx) {
-    if (atelierThumbCards[idx]) {
-        currentAtelierSlide = idx;
-        atelierThumbCards[idx].click();
-    }
+function cycleLuxeGallery(direction) {
+    if (luxeThumbCards.length <= 1) return;
+    currentLuxeSlide += direction;
+    if (currentLuxeSlide < 0) currentLuxeSlide = luxeThumbCards.length - 1;
+    if (currentLuxeSlide >= luxeThumbCards.length) currentLuxeSlide = 0;
+    luxeThumbCards[currentLuxeSlide].click();
 }
 
 // Color Swatch Selection + T-shirt tinting
-function selectAtelierColor(el) {
-    document.querySelectorAll('#atelierColorGroup .atelier-color-circle').forEach(c => c.classList.remove('active'));
+function selectLuxeColor(el) {
+    document.querySelectorAll('#luxeColorGroup .luxe-color-circle').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
     const name = el.getAttribute('data-name');
     const hex = el.getAttribute('data-hex');
-    const label = document.getElementById('atelierColorLabel');
+    const label = document.getElementById('luxeColorLabel');
     if (label && name) label.textContent = name;
 
-    const mainImg = document.getElementById('atelierMainProductImg');
+    const mainImg = document.getElementById('luxeMainProductImg');
     if (mainImg) {
-        if (!hex || hex === '#000000' || hex === '#111111' || name.toLowerCase().includes('black')) {
+        if (!hex || hex === '#141414' || hex === '#000000' || name.toLowerCase().includes('black')) {
             mainImg.style.filter = 'none';
-        } else if (name.toLowerCase().includes('yellow') || name.toLowerCase().includes('mustard') || hex.includes('D49B28')) {
-            mainImg.style.filter = 'sepia(0.85) saturate(5.5) hue-rotate(5deg) brightness(0.98)';
-        } else if (name.toLowerCase().includes('magenta') || name.toLowerCase().includes('pink') || hex.includes('BE185D')) {
-            mainImg.style.filter = 'sepia(0.8) saturate(6) hue-rotate(295deg) brightness(0.9)';
-        } else if (name.toLowerCase().includes('olive') || name.toLowerCase().includes('green') || hex.includes('4D6B35')) {
-            mainImg.style.filter = 'sepia(0.8) saturate(4.5) hue-rotate(75deg) brightness(0.9)';
-        } else if (name.toLowerCase().includes('blue') || name.toLowerCase().includes('navy')) {
-            mainImg.style.filter = 'sepia(0.8) saturate(5) hue-rotate(185deg) brightness(0.85)';
+        } else if (name.toLowerCase().includes('white') || name.toLowerCase().includes('pearl')) {
+            mainImg.style.filter = 'brightness(1.8) contrast(0.85) grayscale(0.5)';
+        } else if (name.toLowerCase().includes('navy') || name.toLowerCase().includes('blue')) {
+            mainImg.style.filter = 'sepia(0.6) saturate(4.5) hue-rotate(185deg) brightness(0.85)';
+        } else if (name.toLowerCase().includes('cream') || name.toLowerCase().includes('champagne')) {
+            mainImg.style.filter = 'sepia(0.7) saturate(3) hue-rotate(10deg) brightness(1.2)';
         } else {
             mainImg.style.filter = 'none';
         }
@@ -1200,15 +1085,15 @@ function selectAtelierColor(el) {
 }
 
 // Size Selection
-function selectAtelierSize(btn) {
-    document.querySelectorAll('#atelierSizeGroup .atelier-size-pill').forEach(b => b.classList.remove('active'));
+function selectLuxeSize(btn) {
+    document.querySelectorAll('#luxeSizeGroup .luxe-size-pill').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
 }
 
 // Quantity Stepper
 const MAX_STOCK_QTY = <?= $stockQty ?>;
-function updateAtelierQty(change) {
-    const input = document.getElementById('atelierQtyInput');
+function updateLuxeQty(change) {
+    const input = document.getElementById('luxeQtyInput');
     if (!input) return;
     let val = parseInt(input.value) || 1;
     val += change;
@@ -1223,14 +1108,14 @@ function updateAtelierQty(change) {
 }
 
 // Tab Switching
-function switchAtelierTab(tabKey, btnEl) {
-    document.querySelectorAll('.atelier-bottom-tab-pill').forEach(p => p.classList.remove('active'));
-    document.querySelectorAll('.atelier-tab-content-pane').forEach(c => c.classList.remove('active'));
+function switchLuxeTab(tabKey, btnEl) {
+    document.querySelectorAll('.luxe-tab-pill').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.luxe-tab-pane').forEach(c => c.classList.remove('active'));
     
     if (btnEl) {
         btnEl.classList.add('active');
     } else {
-        const found = document.querySelector(`.atelier-bottom-tab-pill[onclick*="${tabKey}"]`);
+        const found = document.querySelector(`.luxe-tab-pill[onclick*="${tabKey}"]`);
         if (found) found.classList.add('active');
     }
 
@@ -1238,8 +1123,8 @@ function switchAtelierTab(tabKey, btnEl) {
     if (panel) panel.classList.add('active');
 }
 
-// Add to Cart Logic
-function handleAtelierAddToCart(btn) {
+// Cart Store Handler
+function handleLuxeAddToCart(btn) {
     if (!window.CartStore) {
         window.CartStore = {
             STORAGE_KEY: 'tt_shopping_cart',
@@ -1284,16 +1169,16 @@ function handleAtelierAddToCart(btn) {
     const productName = "<?= addslashes($product['name'] ?? 'Product') ?>";
     const productPrice = <?= $price ?>;
 
-    const activeSizeBtn = document.querySelector('#atelierSizeGroup .atelier-size-pill.active');
+    const activeSizeBtn = document.querySelector('#luxeSizeGroup .luxe-size-pill.active');
     const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'L';
 
-    const activeColorCircle = document.querySelector('#atelierColorGroup .atelier-color-circle.active');
-    const chosenColor = activeColorCircle ? activeColorCircle.getAttribute('data-name') : 'Mustard Yellow';
+    const activeColorCircle = document.querySelector('#luxeColorGroup .luxe-color-circle.active');
+    const chosenColor = activeColorCircle ? activeColorCircle.getAttribute('data-name') : 'Royal Black';
 
-    const qtyInput = document.getElementById('atelierQtyInput');
+    const qtyInput = document.getElementById('luxeQtyInput');
     const quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
 
-    const imgEl = document.getElementById('atelierMainProductImg');
+    const imgEl = document.getElementById('luxeMainProductImg');
     const imageUrl = imgEl ? imgEl.getAttribute('src') : '<?= asset($product['image_url'] ?? '') ?>';
 
     window.CartStore.addItem({
@@ -1308,8 +1193,9 @@ function handleAtelierAddToCart(btn) {
     });
 
     const origHtml = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-check"></i> Added to Cart';
-    btn.style.background = '#059669';
+    btn.innerHTML = '<i class="fas fa-check"></i> Added';
+    btn.style.borderColor = '#10B981';
+    btn.style.color = '#34D399';
 
     if (typeof showToast === 'function') {
         showToast('Added ' + quantity + ' item(s) to your bag successfully', 'success');
@@ -1317,19 +1203,20 @@ function handleAtelierAddToCart(btn) {
 
     setTimeout(() => {
         btn.innerHTML = origHtml;
-        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
     }, 2000);
 }
 
 // Buy Now Direct Flow
-function handleAtelierBuyNow() {
-    const activeSizeBtn = document.querySelector('#atelierSizeGroup .atelier-size-pill.active');
+function handleLuxeBuyNow() {
+    const activeSizeBtn = document.querySelector('#luxeSizeGroup .luxe-size-pill.active');
     const chosenSize = activeSizeBtn ? activeSizeBtn.getAttribute('data-size') : 'L';
 
-    const activeColorCircle = document.querySelector('#atelierColorGroup .atelier-color-circle.active');
-    const chosenColor = activeColorCircle ? activeColorCircle.getAttribute('data-name') : 'Mustard Yellow';
+    const activeColorCircle = document.querySelector('#luxeColorGroup .luxe-color-circle.active');
+    const chosenColor = activeColorCircle ? activeColorCircle.getAttribute('data-name') : 'Royal Black';
 
-    const qtyInput = document.getElementById('atelierQtyInput');
+    const qtyInput = document.getElementById('luxeQtyInput');
     const quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
 
     const checkoutUrl = window.BASE_URL + '/client/checkout.php?product_id=<?= (int)($product['id'] ?? 1) ?>&size=' + encodeURIComponent(chosenSize) + '&color=' + encodeURIComponent(chosenColor) + '&quantity=' + quantity;
