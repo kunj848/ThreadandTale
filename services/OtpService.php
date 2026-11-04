@@ -90,24 +90,7 @@ class OtpService {
         $deliveryEmail = self::resolveDeliveryEmail($loginEmail);
         $adminName = $admin['name'] ?? 'Administrator';
 
-        // Check if an existing active OTP is within cooldown
-        if (!empty($_SESSION['pending_admin_auth'])) {
-            $pending = $_SESSION['pending_admin_auth'];
-            if ($pending['login_email'] === $loginEmail && !empty($pending['resend_available_at'])) {
-                if (time() < $pending['resend_available_at']) {
-                    $waitSeconds = $pending['resend_available_at'] - time();
-                    return [
-                        'success' => true,
-                        'cached' => true,
-                        'message' => "An OTP was recently sent. Please check your inbox or wait {$waitSeconds}s to resend.",
-                        'delivery_email' => $deliveryEmail,
-                        'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                        'expires_in' => max(0, $pending['expires_at'] - time()),
-                        'resend_in' => $waitSeconds
-                    ];
-                }
-            }
-        }
+        // Fresh OTP guaranteed on every login & resend
 
         $otpCode = self::generateOtp(6);
         $expiresAt = time() + $expirySeconds;

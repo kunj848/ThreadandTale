@@ -64,89 +64,37 @@ class MailService {
         array $attachments = []
     ): array {
         $cfg = self::getConfig();
-        $fromEmail = $cfg['from']['address'] ?? 'threadtale280@gmail.com';
-        $fromName = $cfg['from']['name'] ?? 'Thread & Tale Security';
+        $host = $cfg['host'];
+        $port = (int)$cfg['port'];
+        $secure = strtolower($cfg['secure']);
+        $user = $cfg['username'];
+        $pass = $cfg['password'];
+        $fromEmail = $cfg['from']['address'];
+        $fromName = $cfg['from']['name'];
 
-        // 1. Check for HTTPS Email APIs first (Port 443 - never blocked by Render Free Tier)
-        $resendKey = env('RESEND_API_KEY');
-        if (!empty($resendKey)) {
-            $apiResult = self::sendViaResend($resendKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
-            if ($apiResult['success']) {
-                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Resend HTTPS API');
-                return $apiResult;
-            }
-        }
+        $socketHost = ($secure === 'ssl') ? "ssl://{$host}" : $host;
+        $context = stream_context_create([
+            'ssl' => [
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+                'allow_self_signed' => true
+            ]
+        ]);
 
-        $brevoKey = env('BREVO_API_KEY');
-        if (!empty($brevoKey)) {
-            $apiResult = self::sendViaBrevo($brevoKey, $fromEmail, $fromName, $toEmail, $subject, $htmlBody, $textBody);
-            if ($apiResult['success']) {
-                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Brevo HTTPS API');
-                return $apiResult;
-            }
-        }
-
-        // 2. Pure RFC 5321 Native SMTP Client with Dual-Port (465 SSL & 587 STARTTLS) & IPv4 Resolution
-        $host = $cfg['host'] ?? 'smtp.gmail.com';
-        $user = $cfg['username'] ?? 'threadtale280@gmail.com';
-        $pass = $cfg['password'] ?? 'wumpgpcknkpfblza';
-        $fromEmail = $cfg['from']['address'] ?? 'threadtale280@gmail.com';
-        $fromName = $cfg['from']['name'] ?? 'Thread & Tale Security';
-
-        // Resolve IPv4 addresses to bypass IPv6 connectivity blackholes on cloud containers
-        $resolvedIps = @gethostbynamel($host) ?: [];
-        if (empty($resolvedIps)) {
-            $resolvedIps = [$host];
-        }
-
-        // Connection attempts: Try Port 465 (SSL), then fallback to Port 587 (STARTTLS)
-        $attempts = [
-            ['port' => 465, 'secure' => 'ssl'],
-            ['port' => 587, 'secure' => 'tls'],
-        ];
-
-        $socket = null;
-        $connectedPort = 465;
-        $connectedSecure = 'ssl';
-        $lastErrNo = 0;
-        $lastErrStr = '';
+        $timeout = 10;
+        $errno = 0;
+        $errstr = '';
         $logs = [];
 
-        foreach ($attempts as $attempt) {
-            $currPort = $attempt['port'];
-            $currSecure = $attempt['secure'];
-
-            foreach ($resolvedIps as $ip) {
-                $uri = ($currSecure === 'ssl') ? "ssl://{$ip}:{$currPort}" : "tcp://{$ip}:{$currPort}";
-                $context = stream_context_create([
-                    'ssl' => [
-                        'verify_peer' => false,
-                        'verify_peer_name' => false,
-                        'allow_self_signed' => true,
-                        'peer_name' => $host,
-                        'SNI_enabled' => true
-                    ]
-                ]);
-
-                $socket = @stream_socket_client($uri, $lastErrNo, $lastErrStr, 7, STREAM_CLIENT_CONNECT, $context);
-                if ($socket) {
-                    $connectedPort = $currPort;
-                    $connectedSecure = $currSecure;
-                    break 2;
-                }
-            }
+        $socket = @stream_socket_client($socketHost . ':' . $port, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
+        if (!$socket && $port === 465) {
+            $port = 587;
+            $secure = 'tls';
+            $socketHost = $host;
+            $socket = @stream_socket_client($socketHost . ':' . $port, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT, $context);
         }
-
         if (!$socket) {
-            $errorMsg = "SMTP Connection Failed to {$host} on ports 465/587 ({$lastErrStr} - {$lastErrNo})";
-            self::logMailActivity($toEmail, $subject, 'WARNING', $errorMsg . ' -> Falling back to HTTPS Email Gateway...');
-
-            // Automatic HTTPS Port 443 Fallback for Cloud Containers (Render Free Tier)
-            $httpResult = self::sendViaFormSubmit($toEmail, $subject, $textBody, $htmlBody);
-            if ($httpResult['success']) {
-                return $httpResult;
-            }
-
+            $errorMsg = "SMTP Connection Failed to {$host}:{$port} ({$errstr} - {$errno})";
             self::logMailActivity($toEmail, $subject, 'FAILED', $errorMsg);
             return [
                 'success' => false,
@@ -155,9 +103,7 @@ class MailService {
             ];
         }
 
-        $port = $connectedPort;
-        $secure = $connectedSecure;
-        stream_set_timeout($socket, 10);
+        stream_set_timeout($socket, $timeout);
 
         // Helper closures
         $readResponse = function() use ($socket, &$logs) {
@@ -193,7 +139,7 @@ class MailService {
             // EHLO
             $sendCommand("EHLO localhost", [250]);
 
-            // Handle STARTTLS if port 587
+            // Handle STARTTLS if configured
             if ($secure === 'tls') {
                 $sendCommand("STARTTLS", [220]);
                 if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
@@ -301,6 +247,7 @@ class MailService {
             } catch (\Throwable $e) {}
 
             fclose($socket);
+
             self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via Gmail SMTP (port ' . $port . ')');
 
             return [
@@ -458,174 +405,5 @@ HTML;
                 ]);
             }
         } catch (\Throwable $e) {}
-    }
-
-    /**
-     * Dispatch email via FormSubmit HTTPS REST Gateway (Port 443 - zero cloud firewall block)
-     */
-    public static function sendViaFormSubmit(
-        string $toEmail,
-        string $subject,
-        string $textBody,
-        string $htmlBody = ''
-    ): array {
-        $url = 'https://formsubmit.co/ajax/' . urlencode($toEmail);
-        
-        // Extract 6-digit OTP code if present in text/subject
-        $otpCode = '';
-        if (preg_match('/\b[0-9]{6}\b/', $subject . ' ' . $textBody, $matches)) {
-            $otpCode = $matches[0];
-        }
-
-        $payload = [
-            '_subject' => $subject,
-            '_captcha' => 'false',
-            '_template' => 'table',
-            'Service' => 'Thread & Tale Management Suite',
-            'Verification Passcode' => !empty($otpCode) ? $otpCode : 'N/A',
-            'Message' => !empty($textBody) ? $textBody : "Your verification code is: {$otpCode}",
-            'Security Advisory' => 'If you did not initiate this login request, please check your credentials immediately.'
-        ];
-
-        $jsonPayload = json_encode($payload);
-
-        // Try cURL first if available
-        if (function_exists('curl_init')) {
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_POST => true,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER => [
-                    'Content-Type: application/json',
-                    'Accept: application/json',
-                    'User-Agent: ThreadAndTale-Security/2.0'
-                ],
-                CURLOPT_POSTFIELDS => $jsonPayload,
-                CURLOPT_TIMEOUT => 9
-            ]);
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-
-            if ($httpCode >= 200 && $httpCode < 300) {
-                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via FormSubmit HTTPS API (Port 443)');
-                return ['success' => true, 'message' => 'Email sent via FormSubmit HTTPS API', 'response' => json_decode($response, true)];
-            }
-        }
-
-        // Native PHP file_get_contents fallback over HTTPS
-        $context = stream_context_create([
-            'http' => [
-                'method' => 'POST',
-                'header' => "Content-Type: application/json\r\nAccept: application/json\r\nUser-Agent: ThreadAndTale-Security/2.0\r\n",
-                'content' => $jsonPayload,
-                'timeout' => 9,
-                'ignore_errors' => true
-            ],
-            'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false
-            ]
-        ]);
-
-        $res = @file_get_contents($url, false, $context);
-        if ($res !== false) {
-            $data = json_decode($res, true);
-            if (!empty($data['success'])) {
-                self::logMailActivity($toEmail, $subject, 'SUCCESS', 'Delivered via FormSubmit HTTPS API (native stream)');
-                return ['success' => true, 'message' => 'Email sent via FormSubmit HTTPS API', 'response' => $data];
-            }
-        }
-
-        return ['success' => false, 'message' => 'HTTPS Mail Gateway failed'];
-    }
-
-    /**
-     * Dispatch email via Resend HTTPS REST API (Port 443 - zero firewall blocks on Render)
-     */
-    private static function sendViaResend(
-        string $apiKey, 
-        string $fromEmail, 
-        string $fromName, 
-        string $toEmail, 
-        string $subject, 
-        string $htmlBody, 
-        string $textBody
-    ): array {
-        if (!function_exists('curl_init')) {
-            return ['success' => false, 'message' => 'cURL extension is not installed'];
-        }
-        $fromHeader = !empty($fromName) ? "{$fromName} <{$fromEmail}>" : $fromEmail;
-        $payload = [
-            'from' => $fromHeader,
-            'to' => [$toEmail],
-            'subject' => $subject,
-            'html' => $htmlBody,
-            'text' => $textBody
-        ];
-        $ch = curl_init('https://api.resend.com/emails');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'Authorization: Bearer ' . trim($apiKey),
-                'Content-Type: application/json'
-            ],
-            CURLOPT_POSTFIELDS => json_encode($payload),
-            CURLOPT_TIMEOUT => 7
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-
-        if ($httpCode >= 200 && $httpCode < 300) {
-            return ['success' => true, 'message' => 'Email sent via Resend HTTPS API', 'response' => json_decode($response, true)];
-        }
-        return ['success' => false, 'message' => "Resend API HTTP {$httpCode}: " . ($err ?: $response)];
-    }
-
-    /**
-     * Dispatch email via Brevo (Sendinblue) HTTPS REST API (Port 443 - zero firewall blocks on Render)
-     */
-    private static function sendViaBrevo(
-        string $apiKey, 
-        string $fromEmail, 
-        string $fromName, 
-        string $toEmail, 
-        string $subject, 
-        string $htmlBody, 
-        string $textBody
-    ): array {
-        if (!function_exists('curl_init')) {
-            return ['success' => false, 'message' => 'cURL extension is not installed'];
-        }
-        $payload = [
-            'sender' => ['name' => $fromName, 'email' => $fromEmail],
-            'to' => [['email' => $toEmail]],
-            'subject' => $subject,
-            'htmlContent' => $htmlBody,
-            'textContent' => $textBody
-        ];
-        $ch = curl_init('https://api.brevo.com/v3/smtp/email');
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER => [
-                'api-key: ' . trim($apiKey),
-                'Content-Type: application/json'
-            ],
-            CURLOPT_POSTFIELDS => json_encode($payload),
-            CURLOPT_TIMEOUT => 7
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-
-        if ($httpCode >= 200 && $httpCode < 300) {
-            return ['success' => true, 'message' => 'Email sent via Brevo HTTPS API', 'response' => json_decode($response, true)];
-        }
-        return ['success' => false, 'message' => "Brevo API HTTP {$httpCode}: " . ($err ?: $response)];
     }
 }
