@@ -246,50 +246,40 @@
                     </div>
                 </form>
 
-                <!-- 3. OTP VERIFICATION FORM (Matching Luxury Gold & Dark Theme) -->
+                <!-- 3. OTP VERIFICATION FORM (Matching Image 1 Exact Design) -->
                 <form id="modalOtpForm" style="display: none;" onsubmit="handleModalOtpVerify(event)" class="tt-animated-form">
-                    <div class="tt-otp-header">
-                        <div class="tt-otp-icon-ring">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                            </svg>
+                    <div style="text-align: center; margin-bottom: 1.25rem;">
+                        <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(197, 155, 39, 0.18); color: #F5D77F; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 0.75rem; border: 1.5px solid rgba(212, 175, 55, 0.4); box-shadow: 0 4px 14px rgba(212, 175, 55, 0.2);">
+                            <i class="fas fa-key"></i>
                         </div>
-                        <h4 class="tt-otp-title">Security Verification</h4>
-                        <p class="tt-otp-subtitle">
-                            Dispatched 6-digit confidential code to:<br>
-                            <strong id="modalOtpTargetEmail" style="color: #F5D77F;"></strong>
+                        <h4 style="font-size: 1.3rem; font-weight: 700; color: #FFFFFF; margin-bottom: 0.35rem; font-family: 'Playfair Display', Georgia, serif;">Verify Passcode</h4>
+                        <p style="color: #D6C7B2; font-size: 0.88rem; line-height: 1.4;">
+                            Enter the 6-digit code sent to:<br>
+                            <strong id="modalOtpTargetEmail" style="color: #F5D77F; font-size: 0.95rem;"></strong>
                         </p>
                     </div>
 
-                    <!-- 6-Digit Individual Boxes -->
-                    <div class="atelier-digit-group">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="0" inputmode="numeric" pattern="[0-9]*" autofocus autocomplete="one-time-code">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="1" inputmode="numeric" pattern="[0-9]*">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="2" inputmode="numeric" pattern="[0-9]*">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="3" inputmode="numeric" pattern="[0-9]*">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="4" inputmode="numeric" pattern="[0-9]*">
-                        <input type="text" maxlength="1" class="atelier-digit-box" data-index="5" inputmode="numeric" pattern="[0-9]*">
-                        <input type="hidden" id="modalOtpInput" required>
+                    <!-- Single 6-Digit OTP Box Matching Image 1 -->
+                    <div style="margin-bottom: 1.25rem; text-align: center;">
+                        <input type="text" id="modalOtpInput" maxlength="6" pattern="[0-9]{6}" required placeholder="------" class="atelier-otp-input" inputmode="numeric" autocomplete="one-time-code" style="width: 100%; max-width: 270px; height: 52px; text-align: center; font-size: 1.85rem; letter-spacing: 12px; font-weight: 700; border: 1.5px solid #D4AF37; border-radius: 14px; background: #FFFFFF; color: #1A120B; outline: none; margin: 0 auto; display: block; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);">
                     </div>
 
-                    <div class="tt-otp-meta-timer">
+                    <div class="tt-otp-meta-timer" style="margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem; color: #A3907C;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2">
                             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                         </svg>
-                        <span>Argon2id Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">10:00</strong></span>
+                        <span>Security Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">10:00</strong></span>
                     </div>
 
-                    <button type="submit" id="modalOtpSubmitBtn" class="tt-gold-submit-btn">
+                    <button type="submit" id="modalOtpSubmitBtn" class="tt-gold-submit-btn" style="width: 100%; height: 48px; border-radius: 50px; background: linear-gradient(135deg, #C59B27 0%, #D4AF37 100%); color: #FFFFFF; font-weight: 700; font-size: 0.95rem; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 6px 18px rgba(197, 155, 39, 0.35);">
                         <span>Confirm &amp; Proceed to Bag</span>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                            <polyline points="20 6 9 17 4 12"></polyline>
-                        </svg>
+                        <i class="fas fa-check"></i>
                     </button>
 
-                    <div class="tt-otp-resend-wrap">
-                        <button type="button" onclick="handleModalResendOtp()" class="tt-resend-btn">
-                            Resend Verification Code
+                    <div class="tt-otp-resend-wrap" style="text-align: center; margin-top: 1rem;">
+                        <button type="button" onclick="handleModalResendOtp()" class="tt-resend-btn" style="background: none; border: none; color: #D4AF37; font-size: 0.88rem; font-weight: 600; cursor: pointer;">
+                            <i class="fas fa-redo"></i> Resend Verification Code
                         </button>
                     </div>
                 </form>
@@ -1440,7 +1430,21 @@ async function processGoogleAccountVerification(email, name) {
             switchModalAuthTab('otp');
             const targetEl = document.getElementById('modalOtpTargetEmail');
             if (targetEl) targetEl.innerText = email;
-            showModalAlert(`Google OTP verification code sent to ${email}!` + (data.otp_demo ? ` (Demo Code: ${data.otp_demo})` : ''), 'success');
+            
+            let alertHtml = `Google OTP verification code sent to ${email}!`;
+            if (data.otp_demo) {
+                alertHtml += ` (Demo Code: ${data.otp_demo})`;
+                const otpInput = document.getElementById('modalOtpInput');
+                if (otpInput) {
+                    otpInput.value = data.otp_demo;
+                }
+            }
+            showModalAlert(alertHtml, 'success');
+            startOtpCountdown(600);
+            setTimeout(() => {
+                const otpInput = document.getElementById('modalOtpInput');
+                if (otpInput) otpInput.focus();
+            }, 100);
         } else {
             showModalAlert(data.message || 'Google verification initiation failed.');
         }
