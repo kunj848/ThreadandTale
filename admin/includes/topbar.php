@@ -169,6 +169,9 @@
             localStorage.setItem('tt_admin_theme', newTheme);
         } catch (e) {}
         syncAdminThemeUI(isDark);
+        if (typeof window.updateChartsTheme === 'function') {
+            window.updateChartsTheme(isDark);
+        }
     }
 
     function syncAdminThemeUI(isDark) {
