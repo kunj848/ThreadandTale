@@ -1,25 +1,38 @@
 <?php
 /**
  * Thread & Tale — Atelier Ultra-Luxury Split Screen Auth Modal
- * Exact Match to Uploaded Design Mockup:
- * - Left Panel: Wardrobe Couture Backdrop, Golden Glowing Arc, Monogram & "Style Your Story"
- * - Right Panel: Golden Glowing Glassmorphism Box with [ Login ] [ Register ] Switch Pills,
- *   Pill-shaped Inputs, Eye Toggle, Terms Checkbox, and Pure Gold Gradient Submit Button.
- * - Matching Luxury Dark & Gold OTP Verification Screen with 6 Digit Boxes & Auto-Fill.
- * - Full REST API Integration connecting to SQLite and MongoDB Atlas.
+ * Exact Match to Uploaded Design Mockups:
+ * - Fluid Responsive Split-Screen Layout (Fits Any Screen Without Any Cutoff)
+ * - Left Panel: Warm Boutique Wardrobe Scene, Monogram & "Style Your Story" with Floating Amber Sparks
+ * - Organic S-Curve Glowing Gold Ribbon Divider
+ * - Right Panel: Golden Glowing Glassmorphism Card with Breathing Border Glow Animation
+ * - Smooth Sliding Form Translation Animations (Login <-> Register <-> OTP)
+ * - Bulletproof Inline SVGs for All Field Icons (No missing icons)
+ * - Light-Sweep Shimmer Hover Effects on Gold Action Buttons
+ * - Matching Luxury 6-Digit OTP Verification Screen with 1-Click Auto-Fill & Countdown
+ * - Full REST API Integration connecting to SQLite and MongoDB Atlas
  */
 ?>
 <div id="atelierAuthModalOverlay" class="atelier-auth-overlay">
     <div class="atelier-auth-backdrop" onclick="closeAtelierAuthModal()"></div>
 
     <div class="atelier-auth-card">
-        <!-- Close Button -->
+        <!-- Close Button with Golden Hover Rotation -->
         <button type="button" class="atelier-auth-close-btn" onclick="closeAtelierAuthModal()" title="Close">
-            <i class="fas fa-times"></i>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M1 1L13 13M1 13L13 1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
         </button>
 
-        <!-- LEFT PANEL: Luxury Brand & Wardrobe Glow -->
+        <!-- ==============================================================================
+             LEFT PANEL: Luxury Brand Monogram, Wardrobe Atmosphere & "Style Your Story"
+             ============================================================================== -->
         <div class="atelier-brand-panel">
+            <!-- Warm Ambient Light Particles -->
+            <div class="tt-ambient-spark spark-1"></div>
+            <div class="tt-ambient-spark spark-2"></div>
+            <div class="tt-ambient-spark spark-3"></div>
+
             <div class="tt-brand-header">
                 <div class="tt-brand-monogram">T&amp;T</div>
                 <div class="tt-brand-name">THREAD &amp; TALE</div>
@@ -38,34 +51,79 @@
             </div>
         </div>
 
-        <!-- RIGHT PANEL: Floating Golden Glass Form Box -->
+        <!-- Smooth Glowing Golden S-Curve Ribbon Divider -->
+        <svg class="tt-gold-wave-curve" viewBox="0 0 70 600" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="goldWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.3" />
+                    <stop offset="30%" stop-color="#F5D77F" stop-opacity="0.95" />
+                    <stop offset="65%" stop-color="#D4AF37" stop-opacity="1" />
+                    <stop offset="100%" stop-color="#F5D77F" stop-opacity="0.4" />
+                </linearGradient>
+                <filter id="goldWaveGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+            <path d="M 15,600 Q 55,420 30,260 T 45,0" fill="none" stroke="url(#goldWaveGrad)" stroke-width="2.5" filter="url(#goldWaveGlow)" />
+        </svg>
+
+        <!-- ==============================================================================
+             RIGHT PANEL: Floating Golden Glass Form Container (Scrollable & Zero Cutoff)
+             ============================================================================== -->
         <div class="atelier-form-panel">
             <div class="tt-glow-form-container">
-                <!-- Nav Switch Pills (Login vs Register) -->
+                <!-- Login vs Register Tab Switcher -->
                 <div class="tt-nav-pill-switcher" id="modalAuthNavSwitch">
                     <button type="button" id="modalTabLoginBtn" class="tt-nav-pill-btn" onclick="switchModalAuthTab('login')">
-                        <i class="far fa-user"></i> Login
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span>Login</span>
                     </button>
                     <button type="button" id="modalTabRegisterBtn" class="tt-nav-pill-btn active" onclick="switchModalAuthTab('register')">
-                        <i class="fas fa-user-plus"></i> Register
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <line x1="20" y1="8" x2="20" y2="14"></line>
+                            <line x1="23" y1="11" x2="17" y2="11"></line>
+                        </svg>
+                        <span>Register</span>
                     </button>
                 </div>
 
-                <!-- Alert Message Banner -->
+                <!-- Alert Message Box -->
                 <div id="modalAuthAlert" class="tt-auth-alert" style="display: none;"></div>
 
                 <!-- 1. SIGN IN (LOGIN) FORM -->
-                <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on" style="display: none;">
+                <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on" style="display: none;" class="tt-animated-form">
                     <div class="tt-field-wrap">
-                        <i class="far fa-user tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </span>
                         <input type="text" id="modalLoginEmail" name="username" class="tt-pill-input" required placeholder="Email or Username" autocomplete="username">
                     </div>
 
                     <div class="tt-field-wrap">
-                        <i class="fas fa-lock tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </span>
                         <input type="password" id="modalLoginPassword" name="password" class="tt-pill-input" required placeholder="Password" autocomplete="current-password">
-                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)">
-                            <i class="far fa-eye"></i>
+                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)" title="Show/Hide Password">
+                            <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
                         </button>
                     </div>
 
@@ -74,22 +132,25 @@
                             <input type="checkbox" id="modalLoginRemember">
                             <span>Remember me</span>
                         </label>
-                        <a href="javascript:void(0)" onclick="alert('Password reset instructions will be dispatched to your registered email.')" class="tt-forgot-link">
+                        <a href="javascript:void(0)" onclick="alert('Password reset instructions will be sent to your email.')" class="tt-forgot-link">
                             Forgot Password?
                         </a>
                     </div>
 
                     <button type="submit" id="modalLoginSubmitBtn" class="tt-gold-submit-btn">
-                        <span>Sign In</span> <i class="fas fa-arrow-right"></i>
+                        <span>Sign In</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
                     </button>
 
-                    <!-- Google SSO Login Option -->
                     <div class="tt-social-divider">
                         <span>or continue with</span>
                     </div>
 
                     <button type="button" class="tt-google-auth-btn" onclick="handleContinueWithGoogle()">
-                        <svg width="18" height="18" viewBox="0 0 18 18">
+                        <svg width="17" height="17" viewBox="0 0 18 18">
                             <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
                             <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
                             <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
@@ -104,27 +165,50 @@
                 </form>
 
                 <!-- 2. REGISTER FORM -->
-                <form id="modalRegisterForm" onsubmit="handleModalRegister(event)" autocomplete="on">
+                <form id="modalRegisterForm" onsubmit="handleModalRegister(event)" autocomplete="on" class="tt-animated-form">
                     <div class="tt-field-wrap">
-                        <i class="far fa-user tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </span>
                         <input type="text" id="modalRegUsername" name="fullname" class="tt-pill-input" required placeholder="Full Name" autocomplete="name">
                     </div>
 
                     <div class="tt-field-wrap">
-                        <i class="far fa-envelope tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                        </span>
                         <input type="email" id="modalRegEmail" name="email" class="tt-pill-input" required placeholder="Email" autocomplete="email">
                     </div>
 
                     <div class="tt-field-wrap">
-                        <i class="fas fa-mobile-alt tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                            </svg>
+                        </span>
                         <input type="tel" id="modalRegPhone" name="phone" class="tt-pill-input" placeholder="Mobile Number" autocomplete="tel">
                     </div>
 
                     <div class="tt-field-wrap">
-                        <i class="fas fa-lock tt-field-icon"></i>
+                        <span class="tt-field-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                        </span>
                         <input type="password" id="modalRegPassword" name="password" class="tt-pill-input" required placeholder="Password" minlength="6" autocomplete="new-password">
-                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalRegPassword', this)">
-                            <i class="far fa-eye"></i>
+                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalRegPassword', this)" title="Show/Hide Password">
+                            <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
                         </button>
                     </div>
 
@@ -136,16 +220,19 @@
                     </div>
 
                     <button type="submit" id="modalRegSubmitBtn" class="tt-gold-submit-btn">
-                        <span>Create Account</span> <i class="fas fa-arrow-right"></i>
+                        <span>Create Account</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                            <polyline points="12 5 19 12 12 19"></polyline>
+                        </svg>
                     </button>
 
-                    <!-- Google SSO Register Option -->
                     <div class="tt-social-divider">
                         <span>or continue with</span>
                     </div>
 
                     <button type="button" class="tt-google-auth-btn" onclick="handleContinueWithGoogle()">
-                        <svg width="18" height="18" viewBox="0 0 18 18">
+                        <svg width="17" height="17" viewBox="0 0 18 18">
                             <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
                             <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
                             <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
@@ -160,10 +247,12 @@
                 </form>
 
                 <!-- 3. OTP VERIFICATION FORM (Matching Luxury Gold & Dark Theme) -->
-                <form id="modalOtpForm" style="display: none;" onsubmit="handleModalOtpVerify(event)">
+                <form id="modalOtpForm" style="display: none;" onsubmit="handleModalOtpVerify(event)" class="tt-animated-form">
                     <div class="tt-otp-header">
                         <div class="tt-otp-icon-ring">
-                            <i class="fas fa-shield-alt"></i>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
                         </div>
                         <h4 class="tt-otp-title">Security Verification</h4>
                         <p class="tt-otp-subtitle">
@@ -184,17 +273,23 @@
                     </div>
 
                     <div class="tt-otp-meta-timer">
-                        <i class="fas fa-lock" style="color: #D4AF37;"></i>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
                         <span>Argon2id Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">10:00</strong></span>
                     </div>
 
                     <button type="submit" id="modalOtpSubmitBtn" class="tt-gold-submit-btn">
-                        <span>Confirm &amp; Proceed to Bag</span> <i class="fas fa-check"></i>
+                        <span>Confirm &amp; Proceed to Bag</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
                     </button>
 
                     <div class="tt-otp-resend-wrap">
                         <button type="button" onclick="handleModalResendOtp()" class="tt-resend-btn">
-                            <i class="fas fa-redo"></i> Resend Verification Code
+                            Resend Verification Code
                         </button>
                     </div>
                 </form>
@@ -205,7 +300,7 @@
 </div>
 
 <!-- ==============================================================================
-     HAUTE COUTURE LUXURY STYLES (Matching Mockup 100%)
+     HAUTE COUTURE LUXURY STYLES (No Cutoff, Fluid Responsive & Dynamic Glow)
      ============================================================================== -->
 <style>
 :root {
@@ -213,23 +308,22 @@
     --gold-bright: #F5D77F;
     --gold-deep: #AA771C;
     --dark-base: #0B0907;
-    --dark-surface: rgba(22, 18, 14, 0.88);
+    --dark-surface: rgba(20, 16, 12, 0.92);
 }
 
+/* Master Overlay */
 .atelier-auth-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     z-index: 999999;
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem;
+    padding: 1.25rem;
     opacity: 0;
     transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     overflow-y: auto;
+    box-sizing: border-box;
 }
 .atelier-auth-overlay.show {
     display: flex;
@@ -239,22 +333,22 @@
 .atelier-auth-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(6, 5, 4, 0.88);
+    background: rgba(5, 4, 3, 0.88);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
 
-/* Master Split Card */
+/* Split Card (Fully Responsive & Clamped to Avoid Any Cutoff) */
 .atelier-auth-card {
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 1040px;
-    min-height: 590px;
+    max-width: 980px;
+    max-height: calc(100vh - 2.5rem);
     background: #0B0907;
-    border-radius: 32px;
+    border-radius: 30px;
     border: 1.5px solid rgba(212, 175, 55, 0.45);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.88), 0 0 50px rgba(212, 175, 55, 0.22);
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 55px rgba(212, 175, 55, 0.22);
     display: flex;
     overflow: hidden;
     margin: auto;
@@ -268,12 +362,12 @@
 /* Close Button */
 .atelier-auth-close-btn {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    width: 36px;
-    height: 36px;
+    top: 1.2rem;
+    right: 1.2rem;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(212, 175, 55, 0.3);
     color: #D4AF37;
     display: flex;
@@ -281,21 +375,21 @@
     justify-content: center;
     cursor: pointer;
     transition: all 0.25s ease;
-    z-index: 10;
+    z-index: 15;
 }
 .atelier-auth-close-btn:hover {
-    background: rgba(212, 175, 55, 0.2);
+    background: rgba(212, 175, 55, 0.25);
     color: #FFF0D0;
-    transform: rotate(90deg);
+    transform: rotate(90deg) scale(1.05);
 }
 
-/* LEFT PANEL (Wardrobe & Golden Curved Edge) */
+/* LEFT PANEL (Wardrobe Atmosphere & Story) */
 .atelier-brand-panel {
     flex: 1.05;
     position: relative;
-    background: linear-gradient(135deg, rgba(12, 9, 6, 0.82) 0%, rgba(18, 14, 9, 0.94) 100%),
+    background: linear-gradient(135deg, rgba(10, 8, 5, 0.82) 0%, rgba(16, 12, 8, 0.92) 100%),
                 url('<?= base_url("assets/images/wardrobe_banner.jpg") ?>') center/cover no-repeat;
-    padding: 3.5rem 3rem;
+    padding: 3rem 2.5rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -305,20 +399,38 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 75% 20%, rgba(212, 175, 55, 0.2) 0%, transparent 60%),
-                linear-gradient(to right, rgba(9, 7, 5, 0.95), rgba(15, 11, 7, 0.65));
+    background: radial-gradient(circle at 70% 25%, rgba(212, 175, 55, 0.22) 0%, transparent 60%),
+                linear-gradient(to right, rgba(8, 6, 4, 0.95), rgba(14, 10, 6, 0.65));
     pointer-events: none;
 }
-/* Radiant Curved Glow Separator */
-.atelier-brand-panel::after {
-    content: '';
+
+/* Ambient Floating Particles */
+.tt-ambient-spark {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    right: -1px;
-    width: 75px;
-    background: radial-gradient(ellipse at right, transparent 50%, rgba(212, 175, 55, 0.45) 98%, #0B0907 100%);
+    border-radius: 50%;
+    background: radial-gradient(circle, #F5D77F 0%, rgba(212, 175, 55, 0.3) 60%, transparent 100%);
     pointer-events: none;
+    filter: blur(1px);
+}
+.spark-1 {
+    width: 140px; height: 140px;
+    top: 15%; right: 10%;
+    animation: ttSparkFloat 6s ease-in-out infinite alternate;
+}
+.spark-2 {
+    width: 90px; height: 90px;
+    bottom: 25%; left: 15%;
+    animation: ttSparkFloat 8s ease-in-out infinite alternate-reverse;
+}
+.spark-3 {
+    width: 180px; height: 180px;
+    bottom: -5%; right: -5%;
+    animation: ttSparkFloat 10s ease-in-out infinite alternate;
+}
+@keyframes ttSparkFloat {
+    0% { transform: translateY(0) scale(1); opacity: 0.35; }
+    50% { transform: translateY(-16px) scale(1.15); opacity: 0.7; }
+    100% { transform: translateY(8px) scale(0.95); opacity: 0.4; }
 }
 
 .tt-brand-header {
@@ -326,8 +438,8 @@
     z-index: 2;
 }
 .tt-brand-monogram {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.8rem;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.6rem;
     font-weight: 700;
     letter-spacing: 2px;
     background: linear-gradient(135deg, #FFF0D0 0%, #D4AF37 50%, #9A7B2C 100%);
@@ -340,10 +452,10 @@
     font-weight: 700;
     color: #FAF4EB;
     letter-spacing: 3.5px;
-    font-size: 1.05rem;
+    font-size: 1rem;
 }
 .tt-brand-subtitle {
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     letter-spacing: 5px;
     color: #C8BAA7;
     text-transform: uppercase;
@@ -355,83 +467,118 @@
     position: relative;
     z-index: 2;
     margin-top: auto;
-    margin-bottom: 1.5rem;
 }
 .tt-brand-tagline {
     font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
     font-style: italic;
-    font-size: 3.3rem;
+    font-size: 3rem;
     font-weight: 500;
     line-height: 1.15;
     color: #FAF4EB;
-    margin: 0 0 0.8rem 0;
-    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+    margin: 0 0 0.75rem 0;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
 }
 .tt-brand-tagline span {
     display: block;
-    background: linear-gradient(135deg, #FFFFFF 20%, #F5D77F 70%, #D4AF37 100%);
+    background: linear-gradient(135deg, #FFFFFF 15%, #F5D77F 70%, #D4AF37 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
 .tt-brand-desc {
     color: #C3B49E;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     line-height: 1.6;
-    max-width: 320px;
+    max-width: 310px;
     margin: 0;
 }
 .tt-brand-gold-line {
-    width: 48px;
+    width: 44px;
     height: 3px;
     background: linear-gradient(90deg, #D4AF37, transparent);
     border-radius: 2px;
-    margin-top: 1.25rem;
+    margin-top: 1.15rem;
 }
 
-/* RIGHT PANEL (Glowing Form Box) */
+/* S-Curve Glowing Divider Line */
+.tt-gold-wave-curve {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 48%;
+    width: 60px;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* RIGHT PANEL (Scrollable Form Container, Never Cuts Off) */
 .atelier-form-panel {
     flex: 1.15;
     position: relative;
     background: #0D0B08;
-    padding: 2.8rem;
+    padding: 1.75rem 2.2rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    overflow-y: auto;
+    max-height: calc(100vh - 2.5rem);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(212, 175, 55, 0.3) transparent;
 }
+.atelier-form-panel::-webkit-scrollbar {
+    width: 5px;
+}
+.atelier-form-panel::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.35);
+    border-radius: 10px;
+}
+
+/* Glowing Inner Card Box */
 .tt-glow-form-container {
-    background: rgba(22, 18, 14, 0.85);
+    background: rgba(20, 16, 12, 0.88);
     border: 1.5px solid rgba(212, 175, 55, 0.55);
-    box-shadow: 0 0 35px rgba(212, 175, 55, 0.22), inset 0 0 20px rgba(212, 175, 55, 0.06);
-    border-radius: 28px;
-    padding: 2.2rem;
+    box-shadow: 0 0 35px rgba(212, 175, 55, 0.2), inset 0 0 20px rgba(212, 175, 55, 0.05);
+    border-radius: 26px;
+    padding: 1.65rem 1.85rem;
     backdrop-filter: blur(25px);
+    animation: ttGlowBreathing 5s ease-in-out infinite alternate;
+}
+@keyframes ttGlowBreathing {
+    0%, 100% {
+        border-color: rgba(212, 175, 55, 0.55);
+        box-shadow: 0 0 32px rgba(212, 175, 55, 0.18), inset 0 0 16px rgba(212, 175, 55, 0.04);
+    }
+    50% {
+        border-color: rgba(245, 215, 127, 0.75);
+        box-shadow: 0 0 42px rgba(212, 175, 55, 0.32), inset 0 0 22px rgba(212, 175, 55, 0.08);
+    }
 }
 
 /* Nav Switch Pills */
 .tt-nav-pill-switcher {
     display: flex;
-    background: rgba(12, 10, 8, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(12, 10, 8, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 50px;
-    padding: 4px;
-    margin-bottom: 1.6rem;
+    padding: 3.5px;
+    margin-bottom: 1.15rem;
     gap: 4px;
 }
 .tt-nav-pill-btn {
     flex: 1;
-    padding: 0.65rem 1rem;
+    padding: 0.55rem 0.9rem;
     border-radius: 50px;
     border: none;
     background: transparent;
     color: #BBAF9E;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    gap: 7px;
+    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .tt-nav-pill-btn.active {
     background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 55%, #AA771C 100%);
@@ -440,70 +587,92 @@
     box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
 }
 
+/* Sliding Translation for Forms */
+.tt-animated-form {
+    animation: ttFormSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes ttFormSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 /* Pill Input Wrappers */
 .tt-field-wrap {
     position: relative;
-    margin-bottom: 1.05rem;
+    margin-bottom: 0.75rem;
 }
-.tt-field-wrap i.tt-field-icon {
+.tt-field-icon {
     position: absolute;
-    left: 1.25rem;
+    left: 1.15rem;
     top: 50%;
     transform: translateY(-50%);
     color: #8C7B68;
-    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
-    transition: color 0.25s ease;
+    transition: all 0.25s ease;
 }
 .tt-pill-input {
     width: 100%;
-    background: rgba(30, 25, 20, 0.75);
+    background: rgba(28, 23, 18, 0.8);
     border: 1.2px solid rgba(255, 255, 255, 0.1);
     border-radius: 50px;
-    padding: 0.85rem 3rem 0.85rem 3.1rem;
+    padding: 0.72rem 2.8rem 0.72rem 2.85rem;
     color: #FAF4EB;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     outline: none;
-    transition: all 0.3s ease;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     box-sizing: border-box;
 }
 .tt-pill-input:focus {
     border-color: #D4AF37;
-    background: rgba(40, 32, 25, 0.95);
-    box-shadow: 0 0 15px rgba(212, 175, 55, 0.35);
+    background: rgba(36, 29, 22, 0.95);
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.35);
+    transform: translateY(-1px);
 }
-.tt-pill-input:focus + i.tt-field-icon {
-    color: #D4AF37;
+.tt-pill-input:focus ~ .tt-field-icon {
+    color: #F5D77F;
+    filter: drop-shadow(0 0 4px rgba(245, 215, 127, 0.5));
 }
 
 .tt-eye-btn {
     position: absolute;
-    right: 1.25rem;
+    right: 1.15rem;
     top: 50%;
     transform: translateY(-50%);
     background: none;
     border: none;
     color: #8C7B68;
     cursor: pointer;
-    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 4px;
+    transition: color 0.2s ease;
 }
 .tt-eye-btn:hover {
-    color: #D4AF37;
+    color: #F5D77F;
 }
 
-/* Checkboxes & Meta */
+/* Checkboxes & Meta Rows */
 .tt-meta-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 0.6rem 0.5rem 1.3rem;
-    font-size: 0.82rem;
+    margin: 0.4rem 0.4rem 1rem;
+    font-size: 0.8rem;
     color: #C3B49E;
 }
 .tt-terms-wrap {
-    margin: 0.8rem 0.5rem 1.3rem;
-    font-size: 0.82rem;
+    margin: 0.5rem 0.4rem 1rem;
+    font-size: 0.8rem;
     color: #C3B49E;
 }
 .tt-checkbox-wrap {
@@ -514,8 +683,8 @@
 }
 .tt-checkbox-wrap input[type="checkbox"] {
     accent-color: #D4AF37;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     cursor: pointer;
 }
 .tt-checkbox-wrap a, .tt-forgot-link {
@@ -530,35 +699,54 @@
     text-decoration: underline;
 }
 
-/* Pure Gold Gradient Submit Button */
+/* Pure Gold Gradient Submit Button with Light-Sheen Sweep */
 .tt-gold-submit-btn {
+    position: relative;
+    overflow: hidden;
     width: 100%;
     background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 50%, #B8860B 100%);
     color: #0E0A06;
     border: none;
     border-radius: 50px;
-    padding: 0.95rem 1.5rem;
-    font-size: 1rem;
+    padding: 0.82rem 1.4rem;
+    font-size: 0.95rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     cursor: pointer;
-    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.38);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.38);
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 8px;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tt-gold-submit-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transform: skewX(-25deg);
+    transition: left 0.65s ease;
+}
+.tt-gold-submit-btn:hover::before {
+    left: 140%;
 }
 .tt-gold-submit-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(212, 175, 55, 0.55);
+    box-shadow: 0 12px 28px rgba(212, 175, 55, 0.52);
+}
+.tt-gold-submit-btn:active {
+    transform: translateY(0);
 }
 
-/* Social Google SSO Button */
+/* Social Divider */
 .tt-social-divider {
     text-align: center;
     position: relative;
-    margin: 1.15rem 0;
+    margin: 0.75rem 0;
 }
 .tt-social-divider::before {
     content: '';
@@ -571,39 +759,42 @@
 }
 .tt-social-divider span {
     position: relative;
-    background: #16120E;
-    padding: 0 12px;
-    font-size: 0.78rem;
+    background: #14100C;
+    padding: 0 10px;
+    font-size: 0.74rem;
     color: #8C7B68;
     text-transform: uppercase;
     letter-spacing: 1px;
 }
+
+/* Google Button */
 .tt-google-auth-btn {
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    background: rgba(30, 25, 20, 0.75);
+    gap: 9px;
+    background: rgba(28, 23, 18, 0.8);
     border: 1.2px solid rgba(255, 255, 255, 0.1);
     border-radius: 50px;
-    padding: 0.75rem 1.25rem;
+    padding: 0.68rem 1.2rem;
     color: #FAF4EB;
-    font-size: 0.88rem;
+    font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.25s ease;
 }
 .tt-google-auth-btn:hover {
-    background: rgba(45, 36, 28, 0.95);
-    border-color: rgba(212, 175, 55, 0.5);
+    background: rgba(40, 32, 24, 0.95);
+    border-color: rgba(212, 175, 55, 0.45);
     color: #F5D77F;
+    transform: translateY(-1px);
 }
 
 .tt-bottom-switch-link {
     text-align: center;
-    margin-top: 1.2rem;
-    font-size: 0.86rem;
+    margin-top: 0.85rem;
+    font-size: 0.82rem;
     color: #9C8C78;
 }
 .tt-bottom-switch-link a {
@@ -616,14 +807,14 @@
     text-decoration: underline;
 }
 
-/* OTP Screen Specifics */
+/* OTP Specific Styling */
 .tt-otp-header {
     text-align: center;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
 }
 .tt-otp-icon-ring {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     background: rgba(212, 175, 55, 0.15);
     border: 1.5px solid #D4AF37;
@@ -631,19 +822,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.35rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.55rem;
     box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
 }
 .tt-otp-title {
     color: #FAF4EB;
     font-family: 'Playfair Display', serif;
-    font-size: 1.35rem;
-    margin: 0 0 4px 0;
+    font-size: 1.3rem;
+    margin: 0 0 3px 0;
 }
 .tt-otp-subtitle {
     color: #C3B49E;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
     margin: 0;
     line-height: 1.4;
 }
@@ -652,16 +842,16 @@
     display: flex;
     gap: 8px;
     justify-content: center;
-    margin: 1.5rem 0;
+    margin: 1.25rem 0;
 }
 .atelier-digit-box {
-    width: 48px;
-    height: 54px;
+    width: 44px;
+    height: 50px;
     border-radius: 12px;
     border: 1.5px solid rgba(212, 175, 55, 0.4);
-    background: rgba(30, 25, 20, 0.85);
+    background: rgba(28, 23, 18, 0.85);
     color: #F5D77F;
-    font-size: 1.5rem;
+    font-size: 1.45rem;
     font-weight: 800;
     text-align: center;
     outline: none;
@@ -670,7 +860,8 @@
 .atelier-digit-box:focus {
     border-color: #F5D77F;
     box-shadow: 0 0 16px rgba(212, 175, 55, 0.5);
-    background: rgba(45, 36, 28, 0.95);
+    background: rgba(42, 34, 26, 0.95);
+    transform: scale(1.05);
 }
 
 .tt-otp-meta-timer {
@@ -678,58 +869,62 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: #8C7B68;
-    margin-bottom: 1.35rem;
+    margin-bottom: 1.15rem;
 }
 .tt-otp-resend-wrap {
     text-align: center;
-    margin-top: 1.2rem;
+    margin-top: 1rem;
 }
 .tt-resend-btn {
     background: none;
     border: none;
     color: #F5D77F;
-    font-size: 0.86rem;
+    font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
     text-decoration: underline;
 }
 
-/* Alert Box */
+/* Alert Banner */
 .tt-auth-alert {
-    padding: 10px 14px;
-    border-radius: 12px;
-    margin-bottom: 1.2rem;
-    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 0.9rem;
+    font-size: 0.82rem;
     text-align: center;
+    animation: ttFormSlideIn 0.25s ease;
 }
 
+/* Mobile & Small Screen Responsiveness */
 @media (max-width: 860px) {
     .atelier-auth-card {
         flex-direction: column;
-        max-width: 460px;
+        max-width: 440px;
+        max-height: 92vh;
     }
-    .atelier-brand-panel {
-        padding: 2.5rem 1.8rem;
-    }
-    .atelier-brand-panel::after {
+    .tt-gold-wave-curve {
         display: none;
     }
+    .atelier-brand-panel {
+        padding: 2.2rem 1.6rem 1.8rem;
+    }
     .tt-brand-tagline {
-        font-size: 2.2rem;
+        font-size: 2.1rem;
     }
     .atelier-form-panel {
-        padding: 1.8rem;
+        padding: 1.25rem 1.4rem;
+        max-height: none;
     }
     .tt-glow-form-container {
-        padding: 1.5rem;
+        padding: 1.35rem 1.25rem;
     }
 }
 </style>
 
 <!-- ==============================================================================
-     JAVASCRIPT LOGIC & REST API CONTROLLERS
+     JAVASCRIPT CONTROLLERS (REST APIs & Smooth Transitions)
      ============================================================================== -->
 <script>
 let modalPendingRedirectUrl = null;
@@ -819,10 +1014,20 @@ function toggleModalPassword(fieldId, btn) {
     if (!field) return;
     if (field.type === 'password') {
         field.type = 'text';
-        btn.innerHTML = '<i class="far fa-eye-slash"></i>';
+        btn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+            </svg>
+        `;
     } else {
         field.type = 'password';
-        btn.innerHTML = '<i class="far fa-eye"></i>';
+        btn.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+        `;
     }
 }
 
@@ -836,7 +1041,7 @@ async function handleModalLogin(e) {
     const btn = document.getElementById('modalLoginSubmitBtn');
 
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+    btn.innerHTML = '<span>Authenticating...</span>';
 
     try {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=login', {
@@ -864,7 +1069,7 @@ async function handleModalLogin(e) {
         showModalAlert('Network connection error during sign in.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Sign In</span> <i class="fas fa-arrow-right"></i>';
+        btn.innerHTML = `<span>Sign In</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
     }
 }
 
@@ -879,7 +1084,7 @@ async function handleModalRegister(e) {
     const btn = document.getElementById('modalRegSubmitBtn');
 
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Account &amp; OTP...';
+    btn.innerHTML = '<span>Creating Account...</span>';
 
     try {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=register', {
@@ -896,9 +1101,9 @@ async function handleModalRegister(e) {
             switchModalAuthTab('otp');
             document.getElementById('modalOtpTargetEmail').innerText = email;
 
-            let successMsg = `Account created! Verification passcode dispatched to ${email}.`;
+            let successMsg = `Account created! Passcode dispatched to ${email}.`;
             if (data.otp_demo) {
-                successMsg += `<div style="margin-top:8px; display:flex; align-items:center; justify-content:center; gap:10px;"><span>Your Code: <strong style="letter-spacing:2px; font-size:1.15rem; color:#F5D77F;">${data.otp_demo}</strong></span> <button type="button" onclick="autoFillDigits('${data.otp_demo}')" style="background:#D4AF37; color:#0E0A06; border:none; padding:4px 12px; border-radius:50px; font-weight:800; cursor:pointer; font-size:0.8rem; box-shadow:0 2px 8px rgba(212,175,55,0.4);">⚡ Auto-Fill &amp; Verify</button></div>`;
+                successMsg += `<div style="margin-top:6px; display:flex; align-items:center; justify-content:center; gap:8px;"><span>Your Code: <strong style="letter-spacing:2px; font-size:1.1rem; color:#F5D77F;">${data.otp_demo}</strong></span> <button type="button" onclick="autoFillDigits('${data.otp_demo}')" style="background:#D4AF37; color:#0E0A06; border:none; padding:3px 10px; border-radius:50px; font-weight:800; cursor:pointer; font-size:0.75rem; box-shadow:0 2px 8px rgba(212,175,55,0.4);">⚡ Auto-Fill</button></div>`;
             }
             showModalAlert(successMsg, 'success');
             startOtpCountdown(600);
@@ -910,7 +1115,7 @@ async function handleModalRegister(e) {
         showModalAlert('Network or server error during registration.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Create Account</span> <i class="fas fa-arrow-right"></i>';
+        btn.innerHTML = `<span>Create Account</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
     }
 }
 
@@ -927,7 +1132,7 @@ async function handleModalOtpVerify(e) {
     }
 
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Passcode...';
+    btn.innerHTML = '<span>Verifying Passcode...</span>';
 
     const endpoint = isGoogleVerificationFlow 
         ? window.BASE_URL + '/client/api/auth.php?action=verify_google_otp'
@@ -951,7 +1156,7 @@ async function handleModalOtpVerify(e) {
                 } else {
                     window.location.reload();
                 }
-            }, 1500);
+            }, 1400);
         } else {
             showModalAlert(data.message || 'Verification failed. Invalid or expired code.');
         }
@@ -959,7 +1164,7 @@ async function handleModalOtpVerify(e) {
         showModalAlert('Network or server error during verification.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Confirm &amp; Proceed to Bag</span> <i class="fas fa-check"></i>';
+        btn.innerHTML = `<span>Confirm &amp; Proceed to Bag</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
     }
 }
 
@@ -989,7 +1194,7 @@ async function handleModalResendOtp() {
     }
 }
 
-// 5. OTP Box Navigation & Auto-Fill Helpers
+// 5. OTP Digit Helpers
 function focusFirstOtpDigit() {
     setTimeout(() => {
         const first = document.querySelector('.atelier-digit-box[data-index="0"]');
