@@ -317,16 +317,19 @@
     inset: 0;
     z-index: 999999;
     display: none;
-    align-items: center;
-    justify-content: center;
     padding: 1.25rem;
     opacity: 0;
     transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior-y: contain;
     box-sizing: border-box;
 }
 .atelier-auth-overlay.show {
     display: flex;
+    flex-direction: column;
+    align-items: center;
     opacity: 1;
 }
 
@@ -354,6 +357,7 @@
     margin: auto;
     transform: scale(0.94) translateY(12px);
     transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    touch-action: pan-y;
 }
 .atelier-auth-overlay.show .atelier-auth-card {
     transform: scale(1) translateY(0);
@@ -897,28 +901,79 @@
     animation: ttFormSlideIn 0.25s ease;
 }
 
-/* Mobile & Small Screen Responsiveness */
+/* Mobile & Small Screen Responsiveness - Smooth Native Touch Scrolling */
 @media (max-width: 860px) {
+    .atelier-auth-overlay {
+        padding: 1.25rem 0.65rem 3rem !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        touch-action: pan-y !important;
+    }
     .atelier-auth-card {
-        flex-direction: column;
-        max-width: 440px;
-        max-height: 92vh;
+        flex-direction: column !important;
+        max-width: 440px !important;
+        max-height: none !important;
+        min-height: auto !important;
+        overflow: visible !important;
+        margin: 0 auto !important;
+        touch-action: pan-y !important;
+        border-radius: 24px !important;
     }
     .tt-gold-wave-curve {
-        display: none;
+        display: none !important;
     }
     .atelier-brand-panel {
-        padding: 2.2rem 1.6rem 1.8rem;
+        padding: 1.35rem 1.35rem 0.85rem !important;
+        min-height: auto !important;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.2) !important;
+        overflow: visible !important;
+    }
+    .tt-brand-monogram {
+        font-size: 1.7rem !important;
+    }
+    .tt-brand-name {
+        font-size: 0.88rem !important;
+        letter-spacing: 2.5px !important;
+    }
+    .tt-brand-subtitle {
+        display: none !important;
+    }
+    .tt-brand-story-block {
+        margin-top: 0.35rem !important;
     }
     .tt-brand-tagline {
-        font-size: 2.1rem;
+        font-size: 1.55rem !important;
+        margin: 0 0 0.2rem 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+    }
+    .tt-brand-tagline span {
+        display: inline-block !important;
+    }
+    .tt-brand-desc {
+        font-size: 0.78rem !important;
+        line-height: 1.35 !important;
+        max-width: 100% !important;
+    }
+    .tt-brand-gold-line {
+        display: none !important;
+    }
+    .tt-ambient-spark {
+        display: none !important;
     }
     .atelier-form-panel {
-        padding: 1.25rem 1.4rem;
-        max-height: none;
+        padding: 1rem 0.85rem 1.5rem !important;
+        max-height: none !important;
+        overflow: visible !important;
+        touch-action: pan-y !important;
     }
     .tt-glow-form-container {
-        padding: 1.35rem 1.25rem;
+        padding: 1.25rem 1.05rem !important;
+        border-radius: 20px !important;
+        box-shadow: 0 0 25px rgba(212, 175, 55, 0.15) !important;
     }
 }
 </style>
@@ -944,6 +999,7 @@ function openAtelierAuthModal(redirectUrl = null) {
     modalPendingRedirectUrl = redirectUrl;
     const modal = document.getElementById('atelierAuthModalOverlay');
     if (modal) {
+        modal.scrollTop = 0;
         modal.classList.add('show');
         document.body.style.overflow = 'hidden';
     }
