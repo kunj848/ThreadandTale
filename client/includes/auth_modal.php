@@ -1340,8 +1340,55 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Google SSO Flow Hook
+// Google SSO Flow Hook - Launches Official Google Account Chooser UI
 function handleContinueWithGoogle() {
+    hideModalAlert();
+    
+    // Check if Google Identity Services SDK is loaded
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try {
+            const client = google.accounts.oauth2.initTokenClient({
+                client_id: '230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com',
+                scope: 'openid email profile',
+                prompt: 'select_account',
+                callback: async (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        showModalAlert('<i class="fas fa-spinner fa-spin"></i> Authenticating with Google...', 'success');
+                        try {
+                            const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_token_login', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ access_token: tokenResponse.access_token })
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                                showModalAlert('Signed in successfully! Entering Atelier...', 'success');
+                                setTimeout(() => {
+                                    closeAtelierAuthModal();
+                                    if (modalPendingRedirectUrl) {
+                                        window.location.href = modalPendingRedirectUrl;
+                                    } else {
+                                        window.location.reload();
+                                    }
+                                }, 600);
+                            } else {
+                                showModalAlert(data.message || 'Google sign in failed.');
+                            }
+                        } catch (e) {
+                            showModalAlert('Error completing Google login.');
+                        }
+                    }
+                }
+            });
+            client.requestAccessToken({ prompt: 'select_account' });
+            return;
+        } catch (err) {
+            console.warn('GIS TokenClient fallback to redirect:', err);
+        }
+    }
+
+    // Direct browser redirect to Google OAuth endpoint
     window.location.href = window.BASE_URL + '/client/api/google_auth_redirect.php';
 }
 </script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>

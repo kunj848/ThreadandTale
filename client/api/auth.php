@@ -138,6 +138,90 @@ switch ($action) {
         echo json_encode($result);
         exit;
 
+    case 'google_token_login':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            exit;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $token = trim($input['access_token'] ?? '');
+        if (empty($token)) {
+            echo json_encode(['success' => false, 'message' => 'Google Access Token required.']);
+            exit;
+        }
+
+        // Fetch user profile from Google UserInfo API
+        $userInfoUrl = 'https://www.googleapis.com/oauth2/v3/userinfo';
+        $ch = curl_init($userInfoUrl);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Authorization: Bearer ' . $token,
+            'Accept: application/json'
+        ]);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        $userResponse = curl_exec($ch);
+        curl_close($ch);
+
+        $userData = json_decode($userResponse, true);
+        if (empty($userData['email'])) {
+            echo json_encode(['success' => false, 'message' => 'Failed to verify Google profile.']);
+            exit;
+        }
+
+        $email = strtolower(trim($userData['email']));
+        $name = trim($userData['name'] ?? '');
+        $googleSub = trim($userData['sub'] ?? '');
+
+        $db = Database::getInstance();
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+
+        if (!$user) {
+            $username = !empty($name) ? $name : explode('@', $email)[0];
+            $custId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+            $tempPass = substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$'), 0, 8);
+            $hashedPass = password_hash($tempPass, PASSWORD_BCRYPT);
+
+            $db->query(
+                "INSERT INTO users (username, email, password_hash, customer_uid, auth_provider, google_id, is_verified, created_at, updated_at) 
+                 VALUES (:u, :e, :p, :c, 'google', :gid, 1, datetime('now'), datetime('now'))",
+                [
+                    'u' => $username,
+                    'e' => $email,
+                    'p' => $hashedPass,
+                    'c' => $custId,
+                    'gid' => $googleSub
+                ]
+            );
+            $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+        } else {
+            $db->query(
+                "UPDATE users SET is_verified = 1, auth_provider = 'google', google_id = :gid, updated_at = datetime('now') WHERE id = :id",
+                [
+                    'gid' => $googleSub ?: ($user['google_id'] ?? ''),
+                    'id'  => $user['id']
+                ]
+            );
+        }
+
+        UserAuthService::establishSession($user);
+
+        try {
+            UserAuthService::syncUserToMongo($user);
+        } catch (Exception $e) {}
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Signed in with Google successfully.',
+            'user' => [
+                'id' => $user['id'],
+                'username' => $user['username'],
+                'email' => $user['email']
+            ]
+        ]);
+        exit;
+
     case 'logout':
         UserAuthService::logout();
         echo json_encode(['success' => true, 'message' => 'Logged out successfully.']);
