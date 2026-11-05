@@ -3435,7 +3435,8 @@ html, body {
         padding: 1.5rem !important;
     }
     .mobile-bottom-nav {
-        height: 52px !important;
+        height: auto !important;
+        min-height: 58px !important;
     }
 }
 

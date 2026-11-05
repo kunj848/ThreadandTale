@@ -11,6 +11,12 @@ require_once dirname(__DIR__, 3) . '/services/ProductService.php';
 require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
 require_once dirname(__DIR__, 3) . '/services/MailService.php';
 require_once dirname(__DIR__, 3) . '/services/PdfInvoiceService.php';
+require_once dirname(__DIR__, 3) . '/services/UserAuthService.php';
+require_once dirname(__DIR__, 3) . '/services/SmsService.php';
+
+if (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -26,14 +32,21 @@ if (!$input || !is_array($input)) {
 }
 
 // 1. Validate Buyer Details
+$loggedInUser = class_exists('UserAuthService') ? UserAuthService::user() : null;
+$registeredEmail = '';
 $userId = !empty($input['user_id']) ? (int)$input['user_id'] : 0;
-if ($userId <= 0 && class_exists('UserAuthService')) {
-    $u = UserAuthService::user();
-    if ($u) $userId = (int)($u['id'] ?? 0);
+if ($loggedInUser) {
+    if ($userId <= 0) $userId = (int)($loggedInUser['id'] ?? 0);
+    $registeredEmail = trim($loggedInUser['email'] ?? '');
+} elseif (!empty($_SESSION['user_email'])) {
+    $registeredEmail = trim($_SESSION['user_email']);
 }
 
 $customerName = trim($input['customer_name'] ?? '');
 $customerEmail = trim($input['customer_email'] ?? '');
+if (empty($customerEmail) && !empty($registeredEmail)) {
+    $customerEmail = $registeredEmail;
+}
 $customerPhone = trim($input['customer_phone'] ?? '');
 $shippingAddress = trim($input['shipping_address'] ?? '');
 $permanentAddress = trim($input['permanent_address'] ?? $shippingAddress);
@@ -263,6 +276,15 @@ try {
 } catch (\Throwable $e) {}
 
 // 9. Send Email Notifications with Attachments
+// Ensure PDF file exists on disk
+if (!file_exists($pdfFullPath)) {
+    try {
+        PdfInvoiceService::generateOrderPdf($orderDataForPdf, $orderItemsToInsert, $pdfFullPath);
+    } catch (\Throwable $pdfGenErr) {
+        error_log("[PdfInvoiceService Checkout Generation Error] " . $pdfGenErr->getMessage());
+    }
+}
+
 // Prepare PDF Attachment array
 $pdfAttachment = [];
 if (file_exists($pdfFullPath)) {
@@ -273,7 +295,7 @@ if (file_exists($pdfFullPath)) {
     ];
 }
 
-// A. Email to Client with Delivery Notice & PDF Invoice
+// A. Email to Client / Registered User with Delivery Notice & Attached PDF Invoice
 try {
     $clientSubject = "Order Confirmed: #{$orderNumber} - Your Bespoke Attire Will Arrive in 1-2 Days!";
     $clientBody = "
@@ -287,21 +309,43 @@ try {
             <p><strong>Permanent Address:</strong> {$permanentAddress}</p>
             <p><strong>Payment Mode:</strong> Cash On Delivery</p>
         </div>
-        <p>Your official tax invoice PDF has been attached to this email and can be downloaded from: <br>
+        <p>Your official tax invoice PDF has been attached to this email and can also be downloaded from: <br>
            <a href='" . base_url($pdfRelativePath) . "' style='color: #B68620; font-weight: bold;'>Download Official Invoice PDF</a>
         </p>
         <p style='font-size: 13px; color: #7A6958;'>Certified Authentic & Handcrafted &bull; Thread &amp; Tale Atelier</p>
     </div>";
 
-    MailService::sendMail(
-        $customerEmail,
-        $customerName,
-        $clientSubject,
-        $clientBody,
-        "Your order #{$orderNumber} is confirmed and will be delivered within 1-2 days. Invoice: " . base_url($pdfRelativePath),
-        $pdfAttachment
-    );
-} catch (\Throwable $e) {}
+    // 1. Primary dispatch to checkout buyer email
+    if (!empty($customerEmail)) {
+        MailService::sendMail(
+            $customerEmail,
+            $customerName,
+            $clientSubject,
+            $clientBody,
+            "Your order #{$orderNumber} is confirmed and will be delivered within 1-2 days. Invoice attached. Direct download: " . base_url($pdfRelativePath),
+            $pdfAttachment
+        );
+    }
+
+    // 2. Guaranteed dispatch to logged-in user registered email if different
+    if (!empty($registeredEmail) && strtolower($registeredEmail) !== strtolower($customerEmail)) {
+        MailService::sendMail(
+            $registeredEmail,
+            $customerName,
+            $clientSubject,
+            $clientBody,
+            "Your order #{$orderNumber} is confirmed and will be delivered within 1-2 days. Invoice attached. Direct download: " . base_url($pdfRelativePath),
+            $pdfAttachment
+        );
+    }
+
+    // 3. Dispatch SMS Order Confirmation
+    if (!empty($customerPhone) && class_exists('SmsService')) {
+        @SmsService::sendOtpSms($customerPhone, "Thread & Tale: Order #{$orderNumber} confirmed! Delivery within 1-2 days. Tax Invoice PDF dispatched to {$customerEmail}.");
+    }
+} catch (\Throwable $e) {
+    error_log("[Checkout Email Notification Error] " . $e->getMessage());
+}
 
 // B. Email to Administrator with Full Order Details & Stock Summary
 try {

@@ -209,12 +209,18 @@ class MailService {
             $hasLogo = file_exists($logoPath);
             $logoData = $hasLogo ? chunk_split(base64_encode(file_get_contents($logoPath))) : null;
 
-            // Compose RFC 2387 multipart/related MIME message
+            // Compose RFC 2046 / RFC 2387 MIME message (Multipart/Mixed with Multipart/Related and Attachments)
+            $hasAttachments = !empty($attachments);
+            $mixedBoundary = '=_tt_mix_' . md5(uniqid((string)mt_rand(), true));
             $relBoundary = '=_tt_rel_' . md5(uniqid((string)mt_rand(), true));
             $altBoundary = '=_tt_alt_' . md5(uniqid((string)mt_rand(), true));
             $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
             $encodedFromName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
             $encodedToName = '=?UTF-8?B?' . base64_encode($toName) . '?=';
+
+            $topContentType = $hasAttachments 
+                ? "multipart/mixed; boundary=\"{$mixedBoundary}\"" 
+                : "multipart/related; boundary=\"{$relBoundary}\"";
 
             $headers = [
                 'Date: ' . date('r'),
@@ -222,12 +228,17 @@ class MailService {
                 "To: {$encodedToName} <{$toEmail}>",
                 "Subject: {$encodedSubject}",
                 'MIME-Version: 1.0',
-                "Content-Type: multipart/related; boundary=\"{$relBoundary}\"",
+                "Content-Type: {$topContentType}",
                 'X-Mailer: ThreadAndTale-PHP-SMTP/2.0',
                 'X-Priority: 1 (Highest)'
             ];
 
             $message = implode("\r\n", $headers) . "\r\n\r\n";
+
+            if ($hasAttachments) {
+                $message .= "--{$mixedBoundary}\r\n";
+                $message .= "Content-Type: multipart/related; boundary=\"{$relBoundary}\"\r\n\r\n";
+            }
 
             // Part 1: multipart/alternative (Plain Text + HTML)
             $message .= "--{$relBoundary}\r\n";
@@ -256,24 +267,25 @@ class MailService {
                 $message .= $logoData . "\r\n";
             }
 
-            // Part 3: Optional File Attachments (e.g. Stock Summary PDF)
-            if (!empty($attachments)) {
+            $message .= "--{$relBoundary}--\r\n\r\n";
+
+            // Part 3: RFC File Attachments (e.g. Tax Invoice PDF)
+            if ($hasAttachments) {
                 foreach ($attachments as $att) {
                     $attData = isset($att['content']) ? $att['content'] : (isset($att['path']) && file_exists($att['path']) ? file_get_contents($att['path']) : '');
                     if (empty($attData)) continue;
-                    $attName = $att['name'] ?? 'Stock_Summary.pdf';
+                    $attName = $att['name'] ?? 'Tax_Invoice.pdf';
                     $attType = $att['type'] ?? 'application/pdf';
                     $encodedAtt = chunk_split(base64_encode($attData));
 
-                    $message .= "--{$relBoundary}\r\n";
+                    $message .= "--{$mixedBoundary}\r\n";
                     $message .= "Content-Type: {$attType}; name=\"{$attName}\"\r\n";
                     $message .= "Content-Transfer-Encoding: base64\r\n";
                     $message .= "Content-Disposition: attachment; filename=\"{$attName}\"\r\n\r\n";
                     $message .= $encodedAtt . "\r\n";
                 }
+                $message .= "--{$mixedBoundary}--\r\n";
             }
-
-            $message .= "--{$relBoundary}--\r\n";
             $message .= ".\r\n";
 
             fputs($socket, $message);

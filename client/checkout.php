@@ -1529,10 +1529,19 @@ function attachFormHandler() {
             return;
         }
 
+        let emailVal = document.getElementById('buyerEmail').value.trim();
+        if (!emailVal) {
+            const activeUser = localStorage.getItem('tt_active_cart_user');
+            if (activeUser && activeUser.includes('@')) {
+                emailVal = activeUser.trim();
+                document.getElementById('buyerEmail').value = emailVal;
+            }
+        }
+
         const payload = {
             user_id: <?= (int)($currentUser['id'] ?? 0) ?>,
             customer_name: document.getElementById('buyerFullName').value.trim(),
-            customer_email: document.getElementById('buyerEmail').value.trim(),
+            customer_email: emailVal,
             customer_phone: document.getElementById('buyerPhone').value.trim(),
             shipping_address: document.getElementById('shippingAddressInput').value.trim(),
             permanent_address: document.getElementById('permanentAddressInput').value.trim(),

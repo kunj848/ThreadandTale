@@ -151,3 +151,4 @@ class SmsService {
         @file_put_contents($logFile, $entry, FILE_APPEND);
     }
 }
+
