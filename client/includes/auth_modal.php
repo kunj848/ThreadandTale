@@ -1099,6 +1099,10 @@ async function handleModalLogin(e) {
         const data = await res.json();
 
         if (data.success) {
+            const userKey = (data.user && data.user.email ? data.user.email : email).toLowerCase().trim();
+            localStorage.setItem('tt_active_cart_user', userKey);
+            if (window.CartStore) window.CartStore.updateBadges();
+
             showModalAlert('Welcome back! Loading your bespoke session...', 'success');
             setTimeout(() => {
                 closeAtelierAuthModal();
@@ -1144,6 +1148,15 @@ async function handleModalRegister(e) {
         if (data.success) {
             modalAuthTargetEmail = email;
             isGoogleVerificationFlow = false;
+            
+            // New user registration — clean cart so new user starts completely empty
+            const newEmailKey = email.toLowerCase().trim();
+            localStorage.setItem('tt_active_cart_user', newEmailKey);
+            localStorage.removeItem(`tt_shopping_cart_${newEmailKey}`);
+            localStorage.removeItem('tt_shopping_cart');
+            localStorage.removeItem('tt_cart_checkout_data');
+            if (window.CartStore) window.CartStore.updateBadges();
+
             switchModalAuthTab('otp');
             document.getElementById('modalOtpTargetEmail').innerText = email;
 
@@ -1194,6 +1207,17 @@ async function handleModalOtpVerify(e) {
         const data = await res.json();
 
         if (data.success) {
+            const verifiedEmail = (modalAuthTargetEmail || '').toLowerCase().trim();
+            if (verifiedEmail) {
+                localStorage.setItem('tt_active_cart_user', verifiedEmail);
+                const userCartKey = `tt_shopping_cart_${verifiedEmail}`;
+                if (!localStorage.getItem(userCartKey)) {
+                    localStorage.removeItem('tt_shopping_cart');
+                    localStorage.removeItem('tt_cart_checkout_data');
+                }
+                if (window.CartStore) window.CartStore.updateBadges();
+            }
+
             showModalAlert('Account verified successfully — Welcome to Thread & Tale! Redirecting...', 'success');
             setTimeout(() => {
                 closeAtelierAuthModal();
@@ -1415,6 +1439,18 @@ function handleContinueWithGoogle() {
 async function processGoogleAccountVerification(email, name) {
     modalAuthTargetEmail = email;
     isGoogleVerificationFlow = true;
+
+    // Isolate cart for this Google user
+    const googleEmailKey = (email || '').toLowerCase().trim();
+    if (googleEmailKey) {
+        localStorage.setItem('tt_active_cart_user', googleEmailKey);
+        const gCartKey = `tt_shopping_cart_${googleEmailKey}`;
+        if (!localStorage.getItem(gCartKey)) {
+            localStorage.removeItem('tt_shopping_cart');
+            localStorage.removeItem('tt_cart_checkout_data');
+        }
+        if (window.CartStore) window.CartStore.updateBadges();
+    }
 
     showModalAlert('<i class="fas fa-spinner fa-spin"></i> Connecting to Google &amp; preparing OTP...', 'success');
 

@@ -117,12 +117,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3200);
     };
 
-    // Global Shopping Cart State Management (Synchronized across Header & Bottom Nav)
+    // Global Shopping Cart State Management (Synchronized across Header & Bottom Nav & Isolated Per User)
     window.CartStore = {
-        STORAGE_KEY: 'tt_shopping_cart',
+        BASE_STORAGE_KEY: 'tt_shopping_cart',
+        getStorageKey: function() {
+            try {
+                const activeUser = localStorage.getItem('tt_active_cart_user');
+                return activeUser ? `tt_shopping_cart_${activeUser}` : this.BASE_STORAGE_KEY;
+            } catch (e) {
+                return this.BASE_STORAGE_KEY;
+            }
+        },
         getItems: function() {
             try {
-                const data = localStorage.getItem(this.STORAGE_KEY);
+                const data = localStorage.getItem(this.getStorageKey());
                 return data ? JSON.parse(data) : [];
             } catch (e) {
                 return [];
@@ -130,7 +138,15 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         saveItems: function(items) {
             try {
-                localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items));
+                localStorage.setItem(this.getStorageKey(), JSON.stringify(items));
+            } catch (e) {}
+            this.updateBadges();
+        },
+        clear: function() {
+            try {
+                localStorage.removeItem(this.getStorageKey());
+                localStorage.removeItem(this.BASE_STORAGE_KEY);
+                localStorage.removeItem('tt_cart_checkout_data');
             } catch (e) {}
             this.updateBadges();
         },
@@ -588,6 +604,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 const displayName = user.username || user.name || (user.email ? user.email.split('@')[0] : 'Client');
                 const email = user.email || '';
                 const initial = displayName.charAt(0).toUpperCase();
+
+                // Sync active cart user key for cart isolation
+                const currentEmail = (user.email || user.username || '').toLowerCase().trim();
+                localStorage.setItem('tt_active_cart_user', currentEmail);
+                if (window.CartStore) {
+                    window.CartStore.updateBadges();
+                }
 
                 const profileBtns = document.querySelectorAll('.header-actions .user-profile-circle, .header-actions a[onclick*="openAtelierAuthModal"]');
                 profileBtns.forEach(btn => {

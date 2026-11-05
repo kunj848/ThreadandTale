@@ -115,6 +115,11 @@ UserAuthService::logout();
     </div>
 
     <script>
+        try {
+            localStorage.removeItem('tt_active_cart_user');
+            localStorage.removeItem('tt_shopping_cart');
+            localStorage.removeItem('tt_cart_checkout_data');
+        } catch(e) {}
         let s = 3;
         const cd = document.getElementById('cd');
         const timer = setInterval(() => {

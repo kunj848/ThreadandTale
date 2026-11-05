@@ -1278,17 +1278,25 @@ function handleLuxeWishlist(btn) {
 
 // Add to Cart Logic (Hero Button)
 function handleLuxeAddToCart(btn) {
-    if (!window.CartStore) {
+    if (!window.CartStore || !window.CartStore.getStorageKey) {
         window.CartStore = {
-            STORAGE_KEY: 'tt_shopping_cart',
+            BASE_STORAGE_KEY: 'tt_shopping_cart',
+            getStorageKey: function() {
+                try {
+                    const activeUser = localStorage.getItem('tt_active_cart_user');
+                    return activeUser ? `tt_shopping_cart_${activeUser}` : this.BASE_STORAGE_KEY;
+                } catch (e) {
+                    return this.BASE_STORAGE_KEY;
+                }
+            },
             getItems: function() {
                 try {
-                    const data = localStorage.getItem(this.STORAGE_KEY);
+                    const data = localStorage.getItem(this.getStorageKey());
                     return data ? JSON.parse(data) : [];
                 } catch (e) { return []; }
             },
             saveItems: function(items) {
-                try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items)); } catch(e){}
+                try { localStorage.setItem(this.getStorageKey(), JSON.stringify(items)); } catch(e){}
                 this.updateBadges();
             },
             updateBadges: function() {

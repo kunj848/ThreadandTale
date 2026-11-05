@@ -1011,18 +1011,34 @@ require_once __DIR__ . '/includes/header.php';
 let activeCouponDiscount = 0;
 let appliedCouponCode = '';
 
-// Fallback CartStore definition
-if (!window.CartStore) {
+// User-Isolated CartStore definition
+if (!window.CartStore || !window.CartStore.getStorageKey) {
     window.CartStore = {
-        STORAGE_KEY: 'tt_shopping_cart',
+        BASE_STORAGE_KEY: 'tt_shopping_cart',
+        getStorageKey: function() {
+            try {
+                const activeUser = localStorage.getItem('tt_active_cart_user');
+                return activeUser ? `tt_shopping_cart_${activeUser}` : this.BASE_STORAGE_KEY;
+            } catch (e) {
+                return this.BASE_STORAGE_KEY;
+            }
+        },
         getItems: function() {
             try {
-                const data = localStorage.getItem(this.STORAGE_KEY);
+                const data = localStorage.getItem(this.getStorageKey());
                 return data ? JSON.parse(data) : [];
             } catch (e) { return []; }
         },
         saveItems: function(items) {
-            try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(items)); } catch(e){}
+            try { localStorage.setItem(this.getStorageKey(), JSON.stringify(items)); } catch(e){}
+            this.updateBadges();
+        },
+        clear: function() {
+            try {
+                localStorage.removeItem(this.getStorageKey());
+                localStorage.removeItem(this.BASE_STORAGE_KEY);
+                localStorage.removeItem('tt_cart_checkout_data');
+            } catch (e) {}
             this.updateBadges();
         },
         getCount: function() {
