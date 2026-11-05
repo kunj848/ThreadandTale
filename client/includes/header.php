@@ -26,6 +26,8 @@ $categories = ProductService::getCategories(true);
     <script>
         window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";
     </script>
+    <!-- Google Identity Services SDK -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <!-- Real-Time Atelier Hot Reload & Live Sync Listener -->
     <script>

@@ -1340,55 +1340,112 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Google SSO Flow Hook - Launches Official Google Account Chooser UI
+// ==============================================================================
+// Google SSO Flow Hook — Official Google Identity Services SDK Integration
+// Opens Native Google Account Chooser ("Choose an account to continue to Thread & Tale Atelier")
+// ==============================================================================
+const GOOGLE_CLIENT_ID = "230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com";
+
+// Initialize Google One-Tap & Token Client
+window.addEventListener('load', function() {
+    if (window.google && google.accounts && google.accounts.id) {
+        try {
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: onGoogleCredentialResponse,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+        } catch(e) {
+            console.warn('GIS ID init warning:', e);
+        }
+    }
+});
+
+function onGoogleCredentialResponse(response) {
+    if (!response || !response.credential) return;
+    try {
+        const base64Url = response.credential.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        const profile = JSON.parse(jsonPayload);
+        if (profile && profile.email) {
+            processGoogleAccountVerification(profile.email, profile.name || profile.email.split('@')[0]);
+        }
+    } catch(e) {
+        showModalAlert('Could not parse Google credentials.');
+    }
+}
+
+// Trigger Google OAuth Native Account Chooser (Image 2: accounts.google.com/v3/signin/accountchooser)
 function handleContinueWithGoogle() {
     hideModalAlert();
-    
-    // Check if Google Identity Services SDK is loaded
-    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+    if (window.google && google.accounts && google.accounts.oauth2) {
         try {
             const client = google.accounts.oauth2.initTokenClient({
-                client_id: '230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com',
-                scope: 'openid email profile',
+                client_id: GOOGLE_CLIENT_ID,
+                scope: 'email profile openid',
                 prompt: 'select_account',
-                callback: async (tokenResponse) => {
+                callback: (tokenResponse) => {
                     if (tokenResponse && tokenResponse.access_token) {
-                        showModalAlert('<i class="fas fa-spinner fa-spin"></i> Authenticating with Google...', 'success');
-                        try {
-                            const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_token_login', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ access_token: tokenResponse.access_token })
-                            });
-                            const data = await res.json();
-                            if (data.success) {
-                                showModalAlert('Signed in successfully! Entering Atelier...', 'success');
-                                setTimeout(() => {
-                                    closeAtelierAuthModal();
-                                    if (modalPendingRedirectUrl) {
-                                        window.location.href = modalPendingRedirectUrl;
-                                    } else {
-                                        window.location.reload();
-                                    }
-                                }, 600);
+                        showModalAlert('<i class="fas fa-spinner fa-spin"></i> Retrieving Google account profile...', 'success');
+                        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                            headers: { 'Authorization': `Bearer ${tokenResponse.access_token}` }
+                        })
+                        .then(r => r.json())
+                        .then(profile => {
+                            if (profile && profile.email) {
+                                processGoogleAccountVerification(profile.email, profile.name || 'Atelier Client');
                             } else {
-                                showModalAlert(data.message || 'Google sign in failed.');
+                                showModalAlert('Could not retrieve email from selected Google account.');
                             }
-                        } catch (e) {
-                            showModalAlert('Error completing Google login.');
-                        }
+                        })
+                        .catch(() => {
+                            showModalAlert('Network error while verifying Google account.');
+                        });
                     }
                 }
             });
             client.requestAccessToken({ prompt: 'select_account' });
             return;
         } catch (err) {
-            console.warn('GIS TokenClient fallback to redirect:', err);
+            console.warn('GIS TokenClient error:', err);
         }
     }
+    
+    if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.prompt();
+    } else {
+        showModalAlert('Google authentication services are loading. Please try again in a moment.');
+    }
+}
 
-    // Direct browser redirect to Google OAuth endpoint
-    window.location.href = window.BASE_URL + '/client/api/google_auth_redirect.php';
+async function processGoogleAccountVerification(email, name) {
+    modalAuthTargetEmail = email;
+    isGoogleVerificationFlow = true;
+
+    showModalAlert('<i class="fas fa-spinner fa-spin"></i> Connecting to Google &amp; preparing OTP...', 'success');
+
+    try {
+        const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, name })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            switchModalAuthTab('otp');
+            const targetEl = document.getElementById('modalOtpTargetEmail');
+            if (targetEl) targetEl.innerText = email;
+            showModalAlert(`Google OTP verification code sent to ${email}!` + (data.otp_demo ? ` (Demo Code: ${data.otp_demo})` : ''), 'success');
+        } else {
+            showModalAlert(data.message || 'Google verification initiation failed.');
+        }
+    } catch(err) {
+        showModalAlert('Network error during Google sign in.');
+    }
 }
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
