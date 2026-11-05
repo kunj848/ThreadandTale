@@ -102,9 +102,18 @@ foreach ($items as $item) {
     $rowTotal = $qty * $price;
     $subtotal += $rowTotal;
 
+    $itemImg = $item['image'] ?? ($item['image_url'] ?? ($item['imageUrl'] ?? ''));
+    if (empty($itemImg) && class_exists('ProductService')) {
+        $pObj = ProductService::getProductById($pId);
+        if ($pObj) {
+            $itemImg = $pObj['image_url'] ?? ($pObj['imageUrl'] ?? ($pObj['images'][0] ?? ''));
+        }
+    }
+
     $orderItemsToInsert[] = [
         'product_id' => $pId,
         'product_name' => $displayName,
+        'image_url' => $itemImg,
         'size' => $size,
         'color' => $color,
         'sku' => $sku,
@@ -237,6 +246,7 @@ try {
             'total_amount' => (float)$totalAmount,
             'status' => 'confirmed',
             'payment_status' => 'cod',
+            'item_image' => $orderItemsToInsert[0]['image_url'] ?? '',
             'items' => $orderItemsToInsert,
             'stock_deductions' => $stockDeductionSummary,
             'invoice_pdf' => $pdfRelativePath,

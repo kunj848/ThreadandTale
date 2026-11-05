@@ -31,6 +31,20 @@
 
     <!-- Actions & Profile matching mockup -->
     <div class="topbar-actions">
+        <!-- Deployment & Synchronization Action Buttons -->
+        <div class="deploy-sync-group">
+            <button type="button" class="deploy-btn deploy-localhost" onclick="triggerEnvironmentDeployment('localhost', this)" id="btnDeployLocalhost" title="Synchronize all recent changes to Localhost XAMPP (Admin & Client)">
+                <span class="deploy-dot localhost-dot"></span>
+                <i class="fas fa-desktop"></i>
+                <span class="btn-text">Localhost Deployed</span>
+            </button>
+            <button type="button" class="deploy-btn deploy-render" onclick="triggerEnvironmentDeployment('render', this)" id="btnDeployRender" title="Deploy all recent changes to Render Cloud (Live Production)">
+                <span class="deploy-dot render-dot"></span>
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span class="btn-text">Render Deployed</span>
+            </button>
+        </div>
+
         <!-- Real-Time WebSocket Status Indicator -->
         <div id="adminWsStatusIndicator" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 50px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11.5px; font-weight: 700; color: #059669;" title="Real-Time WebSocket Connected">
             <span style="width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981; animation: wsPulse 2s infinite;"></span>
@@ -38,6 +52,83 @@
         </div>
 
         <style>
+        .deploy-sync-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0 4px;
+        }
+        .deploy-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid transparent;
+        }
+        .deploy-btn:active {
+            transform: scale(0.94);
+        }
+        .deploy-localhost {
+            background: rgba(212, 175, 55, 0.12);
+            border-color: rgba(212, 175, 55, 0.38);
+            color: #B68620;
+        }
+        .deploy-localhost:hover {
+            background: #B68620;
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
+        }
+        .deploy-render {
+            background: rgba(37, 99, 235, 0.10);
+            border-color: rgba(37, 99, 235, 0.35);
+            color: #2563EB;
+        }
+        .deploy-render:hover {
+            background: #2563EB;
+            color: #FFFFFF;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+        }
+        .deploy-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .localhost-dot {
+            background: #B68620;
+            box-shadow: 0 0 6px rgba(182, 134, 32, 0.6);
+        }
+        .render-dot {
+            background: #2563EB;
+            box-shadow: 0 0 6px rgba(37, 99, 235, 0.6);
+        }
+        .deploy-toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: #1A120B;
+            color: #FAF5EE;
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 14px;
+            padding: 12px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: toastSlideIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes toastSlideIn {
+            0% { transform: translateY(-20px); opacity: 0; }
+            100% { transform: translateY(0); opacity: 1; }
+        }
         @keyframes wsPulse {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(0.85); }
@@ -205,4 +296,60 @@
         }
         syncAdminThemeUI(isDark);
     });
+
+    // Environment Deployment Handler (Localhost & Render Cloud)
+    function triggerEnvironmentDeployment(target, btn) {
+        if (!btn) btn = (target === 'localhost') ? document.getElementById('btnDeployLocalhost') : document.getElementById('btnDeployRender');
+        var originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Deploying...</span>';
+
+        var baseUrl = window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : (window.location.pathname.startsWith('/s_website') ? '/s_website' : '');
+        fetch(baseUrl + '/admin/api/deploy_action.php?target=' + target, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ target: target })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            btn.disabled = false;
+            if (data && data.success) {
+                btn.innerHTML = '<i class="fas fa-check"></i> <span>Deployed ✓</span>';
+                showDeployToast('success', data.message, data.url);
+                setTimeout(function() { btn.innerHTML = originalHtml; }, 4000);
+            } else {
+                btn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> <span>Error</span>';
+                showDeployToast('error', (data && data.message) ? data.message : 'Deployment failed.');
+                setTimeout(function() { btn.innerHTML = originalHtml; }, 4000);
+            }
+        })
+        .catch(function(err) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            showDeployToast('error', 'Network error while triggering deployment.');
+        });
+    }
+
+    function showDeployToast(type, msg, url) {
+        var existing = document.getElementById('globalDeployToast');
+        if (existing) existing.remove();
+
+        var toast = document.createElement('div');
+        toast.id = 'globalDeployToast';
+        toast.className = 'deploy-toast';
+        var icon = (type === 'success') 
+            ? '<i class="fas fa-check-circle" style="color:#10B981; font-size:18px;"></i>' 
+            : '<i class="fas fa-exclamation-circle" style="color:#EF4444; font-size:18px;"></i>';
+        var linkHtml = url ? ' <a href="' + url + '" target="_blank" style="color:#D4AF37; text-decoration:underline; margin-left:8px; font-weight:700;">Open &rarr;</a>' : '';
+        toast.innerHTML = icon + '<div style="display:flex; flex-direction:column; gap:2px;"><span>' + msg + '</span>' + (url ? '<span style="font-size:11px; color:#A3907C;">Target: ' + linkHtml + '</span>' : '') + '</div>';
+        document.body.appendChild(toast);
+
+        setTimeout(function() {
+            toast.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(-10px)';
+            setTimeout(function() { toast.remove(); }, 400);
+        }, 5500);
+    }
 </script>

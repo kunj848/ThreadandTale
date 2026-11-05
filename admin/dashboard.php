@@ -147,6 +147,23 @@ $totalRegisteredUsers = count($allUsers);
 $recentClients = array_slice($allUsers, 0, 5);
 $recentOrders = array_slice($allOrders, 0, 4);
 
+// Comprehensive Product Image Lookup Map for Accurate Thumbnails
+$productImageMap = [];
+foreach ($allProducts as $p) {
+    $img = $p['image_url'] ?? ($p['imageUrl'] ?? ($p['images'][0] ?? ''));
+    if (empty($img)) continue;
+    if (isset($p['_id']['$oid'])) $productImageMap[(string)$p['_id']['$oid']] = $img;
+    if (isset($p['id_str'])) $productImageMap[(string)$p['id_str']] = $img;
+    if (isset($p['_id']) && is_string($p['_id'])) $productImageMap[$p['_id']] = $img;
+    if (isset($p['id'])) $productImageMap[(string)$p['id']] = $img;
+    if (isset($p['sqlite_id'])) $productImageMap[(string)$p['sqlite_id']] = $img;
+    if (isset($p['sku'])) $productImageMap[trim(strtolower((string)$p['sku']))] = $img;
+    if (isset($p['name'])) {
+        $pNameClean = trim(strtolower((string)$p['name']));
+        $productImageMap[$pNameClean] = $img;
+    }
+}
+
 // Map category IDs to names
 $catNameMap = [];
 foreach ($allCategories as $c) {
@@ -1375,7 +1392,34 @@ if ($totalRevenue > 0) {
                         </div>
                     <?php else: ?>
                         <?php foreach ($recentOrders as $ro): 
-                            $orderImg = !empty($ro['item_image']) ? asset($ro['item_image']) : asset('assets/images/kurti.jpg');
+                            $rawImg = $ro['item_image'] ?? '';
+                            if (empty($rawImg) && !empty($ro['items'][0])) {
+                                $firstItem = $ro['items'][0];
+                                if (!empty($firstItem['image_url'])) {
+                                    $rawImg = $firstItem['image_url'];
+                                } elseif (!empty($firstItem['product_id']) && isset($productImageMap[(string)$firstItem['product_id']])) {
+                                    $rawImg = $productImageMap[(string)$firstItem['product_id']];
+                                } elseif (!empty($firstItem['product_name'])) {
+                                    $baseName = trim(strtolower(preg_replace('/\s*\(.*?\)/', '', $firstItem['product_name'])));
+                                    if (isset($productImageMap[$baseName])) {
+                                        $rawImg = $productImageMap[$baseName];
+                                    } else {
+                                        foreach ($productImageMap as $k => $v) {
+                                            if ($k !== '' && (str_contains($baseName, $k) || str_contains($k, $baseName))) {
+                                                $rawImg = $v;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (empty($rawImg) && !empty($ro['items'][0]['product_id']) && class_exists('ProductService')) {
+                                $pObj = ProductService::getProductById($ro['items'][0]['product_id']);
+                                if ($pObj) {
+                                    $rawImg = $pObj['image_url'] ?? ($pObj['imageUrl'] ?? ($pObj['images'][0] ?? ''));
+                                }
+                            }
+                            $orderImg = !empty($rawImg) ? (str_starts_with($rawImg, 'http') ? $rawImg : asset(ltrim($rawImg, '/'))) : asset('assets/images/kurti.jpg');
                             $roStatus = strtolower($ro['status'] ?? 'confirmed');
                             $statusClass = in_array($roStatus, ['completed', 'confirmed', 'delivered']) ? 'completed' : ($roStatus === 'processing' ? 'processing' : ($roStatus === 'shipped' ? 'shipped' : 'neg'));
                         ?>
