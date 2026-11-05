@@ -186,13 +186,14 @@ require_once __DIR__ . '/includes/sidebar.php';
                         <th style="text-align: center;">Orders</th>
                         <th>Total Spend</th>
                         <th>Status</th>
-                        <th>Registered Date</th>
+                        <th>Registered Date &amp; Time</th>
+                        <th>Last Login Date &amp; Time</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($customers)): ?>
                         <tr>
-                            <td colspan="9" style="text-align: center; padding: 3.5rem 1rem; color: #796856;">
+                            <td colspan="10" style="text-align: center; padding: 3.5rem 1rem; color: #796856;">
                                 <i class="fas fa-users-slash" style="font-size: 2.5rem; color: #C59B27; margin-bottom: 0.75rem; display: block;"></i>
                                 No customer accounts found matching criteria.
                             </td>
@@ -248,8 +249,25 @@ require_once __DIR__ . '/includes/sidebar.php';
                                         <span class="cust-badge badge-pending"><i class="fas fa-clock"></i> Pending</span>
                                     <?php endif; ?>
                                 </td>
-                                <td style="color: #796856; font-size: 0.85rem;">
-                                    <?= date('M d, Y', strtotime($c['created_at'])) ?>
+                                <td>
+                                    <div style="font-weight: 700; color: #1A120B;">
+                                        <?= !empty($c['created_at']) ? date('M d, Y', strtotime($c['created_at'])) : '—' ?>
+                                    </div>
+                                    <div style="font-size: 0.75rem; color: #796856;">
+                                        <i class="far fa-clock"></i> <?= !empty($c['created_at']) ? date('h:i:s A', strtotime($c['created_at'])) : '' ?>
+                                    </div>
+                                </td>
+                                <td>
+                                    <?php if (!empty($c['last_login_at'])): ?>
+                                        <div style="font-weight: 700; color: #059669;">
+                                            <?= date('M d, Y', strtotime($c['last_login_at'])) ?>
+                                        </div>
+                                        <div style="font-size: 0.75rem; color: #796856;">
+                                            <i class="far fa-clock"></i> <?= date('h:i:s A', strtotime($c['last_login_at'])) ?>
+                                        </div>
+                                    <?php else: ?>
+                                        <span style="color: #A39281; font-size: 0.85rem;">Never logged in</span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

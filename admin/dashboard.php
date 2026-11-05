@@ -5,11 +5,50 @@ require_once dirname(__DIR__) . '/services/ProductService.php';
 $stats = ProductService::getDashboardStats();
 
 // Query Registered & Logged-in Users and Live Revenue from MongoDB Atlas
+$recentClients = [];
 try {
     $mongo = MongoDBService::getInstance();
+    $dbInstance = Database::getInstance();
+
     if ($mongo->isConnected()) {
-        $totalRegisteredUsers = max(1, $mongo->count('users'));
-        $totalLoggedInUsers = max(1, $mongo->count('users', ['is_verified' => 1]));
+        $mongoUserCount = $mongo->count('users');
+        $mongoLoggedInCount = $mongo->count('users', ['is_verified' => 1]);
+        $totalRegisteredUsers = max($mongoUserCount, (int)($dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users")['cnt'] ?? 0));
+        $totalLoggedInUsers = max($mongoLoggedInCount, (int)($dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users WHERE last_login_at IS NOT NULL")['cnt'] ?? 0));
+
+        // Pull recent clients from MongoDB Atlas for live display
+        $recentClients = $mongo->find('users', [], ['sort' => ['created_at' => -1], 'limit' => 5]);
+
+        // Sync MongoDB users into SQLite so local XAMPP and Cloud are 100% unified
+        try {
+            foreach ($recentClients as $mu) {
+                $uEmail = strtolower(trim($mu['email'] ?? ''));
+                if (!$uEmail) continue;
+                $exists = $dbInstance->fetchOne("SELECT id FROM users WHERE LOWER(email) = ?", [$uEmail]);
+                if (!$exists) {
+                    $dbInstance->insert('users', [
+                        'username' => trim($mu['username'] ?? 'client'),
+                        'email' => $uEmail,
+                        'customer_uid' => trim($mu['customer_uid'] ?? ''),
+                        'password_hash' => $mu['password_hash'] ?? '',
+                        'raw_temp_pass' => $mu['raw_temp_pass'] ?? null,
+                        'phone' => $mu['phone'] ?? '',
+                        'is_verified' => (int)($mu['is_verified'] ?? 1),
+                        'role' => 'customer',
+                        'last_login_at' => $mu['last_login_at'] ?? null,
+                        'created_at' => $mu['created_at'] ?? date('Y-m-d H:i:s'),
+                        'updated_at' => $mu['updated_at'] ?? date('Y-m-d H:i:s')
+                    ]);
+                } else {
+                    $dbInstance->update('users', [
+                        'last_login_at' => $mu['last_login_at'] ?? null,
+                        'is_verified' => (int)($mu['is_verified'] ?? 1),
+                        'customer_uid' => trim($mu['customer_uid'] ?? '')
+                    ], 'id = :id', ['id' => $exists['id']]);
+                }
+            }
+        } catch (\Throwable $sEx) {}
+
         $mongoOrdersCount = $mongo->count('orders');
         if ($mongoOrdersCount > 0) {
             $stats['total_orders'] = $mongoOrdersCount;
@@ -23,15 +62,15 @@ try {
             }
         }
     } else {
-        $dbInstance = Database::getInstance();
         $rReg = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users");
         $totalRegisteredUsers = (int)($rReg['cnt'] ?? 0);
         $rLog = $dbInstance->fetchOne("SELECT COUNT(*) as cnt FROM users WHERE last_login_at IS NOT NULL");
         $totalLoggedInUsers = (int)($rLog['cnt'] ?? 0);
+        $recentClients = $dbInstance->fetchAll("SELECT * FROM users ORDER BY created_at DESC LIMIT 5");
     }
 } catch (\Throwable $e) {
-    $totalRegisteredUsers = 1;
-    $totalLoggedInUsers = 1;
+    $totalRegisteredUsers = max(1, $totalRegisteredUsers ?? 1);
+    $totalLoggedInUsers = max(1, $totalLoggedInUsers ?? 1);
 }
 $lowStockAlerts = ProductService::getLowStockAlerts(4);
 $productsData = ProductService::getProducts([], 1, 5);
@@ -483,6 +522,118 @@ $salesAnalytics = ProductService::getSalesAnalytics();
                     <button class="page-pill">50</button>
                     <button class="page-pill" aria-label="Next page"><i class="fas fa-chevron-right" style="font-size:0.7rem;"></i></button>
                 </div>
+            </div>
+        </section>
+
+        <!-- Live Global Client Activity (MongoDB Atlas) -->
+        <section class="table-card" style="margin-top: 2rem;" aria-label="Live Global Client Activity">
+            <div class="card-header-row" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2 class="card-main-title" style="display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-users-cog" style="color: var(--accent-gold);"></i>
+                        Global Client Activity &amp; Real-Time Logins
+                    </h2>
+                    <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+                        Real-time synchronization with MongoDB Atlas cloud database. Displays registration and login timestamps.
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 50px; background: rgba(5, 150, 105, 0.12); color: #059669; font-weight: 700; font-size: 0.8rem; border: 1px solid rgba(5, 150, 105, 0.25);">
+                        <i class="fas fa-satellite-dish fa-spin"></i> Live MongoDB Atlas Feed
+                    </span>
+                    <a href="<?= base_url('admin/customers.php') ?>" class="btn-primary-action" style="padding: 7px 16px; font-size: 0.84rem; text-decoration: none; border-radius: 10px;">
+                        View All Customers &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Client ID</th>
+                            <th>Client Name</th>
+                            <th>Email Address</th>
+                            <th>Auth Provider</th>
+                            <th>Status</th>
+                            <th>Registered Date &amp; Time</th>
+                            <th>Last Login Date &amp; Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($recentClients)): ?>
+                            <tr>
+                                <td colspan="7" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+                                    <i class="fas fa-user-clock" style="font-size: 2rem; color: var(--accent-gold); margin-bottom: 0.5rem; display: block;"></i>
+                                    No registered clients found yet.
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($recentClients as $rc): 
+                                $rInitial = strtoupper(substr($rc['username'] ?: ($rc['email'] ?: 'U'), 0, 1));
+                                $rcUid = $rc['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($rc['email'] ?? 'demo'), 0, 6)));
+                                $rCreated = !empty($rc['created_at']) ? strtotime($rc['created_at']) : time();
+                                $rLogin = !empty($rc['last_login_at']) ? strtotime($rc['last_login_at']) : null;
+                            ?>
+                                <tr>
+                                    <td>
+                                        <strong style="color: var(--accent-gold); letter-spacing: 0.5px;"><?= e($rcUid) ?></strong>
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FAF5EE 0%, #E8DFD1 100%); border: 1.5px solid var(--accent-gold); color: #1A120B; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.85rem;">
+                                                <?= $rInitial ?>
+                                            </div>
+                                            <div>
+                                                <div style="font-weight: 700; color: var(--text-main);"><?= e($rc['username'] ?? 'Client') ?></div>
+                                                <div style="font-size: 0.72rem; color: var(--text-muted);">Registered Client</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 600; color: var(--text-main);"><?= e($rc['email'] ?? '—') ?></span>
+                                    </td>
+                                    <td>
+                                        <?php if (($rc['auth_provider'] ?? '') === 'google'): ?>
+                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 50px; background: rgba(66, 133, 244, 0.1); color: #1A73E8; font-size: 0.76rem; font-weight: 700;">
+                                                <i class="fab fa-google"></i> Google
+                                            </span>
+                                        <?php else: ?>
+                                            <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 50px; background: rgba(107, 114, 128, 0.1); color: #4B5563; font-size: 0.76rem; font-weight: 700;">
+                                                <i class="fas fa-envelope"></i> Email
+                                            </span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 50px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.76rem; font-weight: 700;">
+                                            <i class="fas fa-check-circle"></i> Verified
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight: 700; color: var(--text-main);">
+                                            <?= date('M d, Y', $rCreated) ?>
+                                        </div>
+                                        <div style="font-size: 0.74rem; color: var(--text-muted);">
+                                            <i class="far fa-clock"></i> <?= date('h:i:s A', $rCreated) ?>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <?php if ($rLogin): ?>
+                                            <div style="font-weight: 700; color: #059669;">
+                                                <?= date('M d, Y', $rLogin) ?>
+                                            </div>
+                                            <div style="font-size: 0.74rem; color: var(--text-muted);">
+                                                <i class="far fa-clock"></i> <?= date('h:i:s A', $rLogin) ?>
+                                            </div>
+                                        <?php else: ?>
+                                            <span style="color: var(--text-muted); font-size: 0.8rem;">Never logged in</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
         </section>
     </main>

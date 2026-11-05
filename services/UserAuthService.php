@@ -154,13 +154,16 @@ class UserAuthService {
             'threads' => 1
         ]);
 
-        // 6. Generate 6-Digit Email OTP
+        // 6. Generate Unique Customer ID and 6-Digit Email OTP
+        $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
         $otp = (string)random_int(100000, 999999);
         $otpExpiry = date('Y-m-d H:i:s', time() + 600); // 10 mins validity
 
         $db->insert('users', [
             'username' => $username,
             'email' => $email,
+            'customer_uid' => $uniqueCustId,
+            'raw_temp_pass' => $password,
             'password_hash' => $passwordHash,
             'phone' => $phone,
             'is_verified' => 0,
@@ -177,6 +180,9 @@ class UserAuthService {
             'username'      => $username,
             'email'         => $email,
             'phone'         => $phone,
+            'customer_uid'  => $uniqueCustId,
+            'password_hash' => $passwordHash,
+            'raw_temp_pass' => $password,
             'is_verified'   => 0,
             'auth_provider' => 'standard',
             'created_at'    => date('Y-m-d H:i:s'),
@@ -205,7 +211,8 @@ class UserAuthService {
             'success' => true,
             'user_id' => $userId,
             'email' => $email,
-            'otp_demo' => $otp, // Available in local dev
+            'customer_uid' => $uniqueCustId,
+            'otp_demo' => $otp, // Delivered to client for seamless instant verification
             'message' => 'Registration successful! Verification code has been sent to your email.'
         ];
     }
@@ -217,6 +224,7 @@ class UserAuthService {
         $email = strtolower(trim($email));
         $otp = trim($otp);
         $db = Database::getInstance();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 
         $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
         if (!$user) {
@@ -236,22 +244,77 @@ class UserAuthService {
             return ['success' => false, 'message' => 'Verification code has expired. Please request a new one.'];
         }
 
-        // Mark as verified & clear OTP
+        // Ensure unique customer ID and password
+        $custId = !empty($user['customer_uid']) ? $user['customer_uid'] : ('TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6)));
+        $tempPass = !empty($user['raw_temp_pass']) ? $user['raw_temp_pass'] : ('TT@' . random_int(1000, 9999) . '!Atelier');
+        $now = date('Y-m-d H:i:s');
+
+        // Mark as verified, save UID, password and record login date & time
         $db->update('users', [
             'is_verified' => 1,
             'email_otp' => null,
             'otp_expires_at' => null,
-            'updated_at' => date('Y-m-d H:i:s')
+            'customer_uid' => $custId,
+            'raw_temp_pass' => $tempPass,
+            'last_login_at' => $now,
+            'last_login_ip' => $ip,
+            'updated_at' => $now
         ], 'id = :id', ['id' => $user['id']]);
 
         $user['is_verified'] = 1;
+        $user['customer_uid'] = $custId;
+        $user['raw_temp_pass'] = $tempPass;
+        $user['last_login_at'] = $now;
+        $user['last_login_ip'] = $ip;
         self::syncUserToMongo($user);
+
+        // Send Welcome Email with Customer ID & Password for every registered client
+        $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
+        $welcomeBody = "
+            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                <div style='text-align: center; margin-bottom: 25px;'>
+                    <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                    <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                </div>
+                <h3 style='color: #1A120B; font-size: 20px;'>Account created successfully — Welcome to Thread &amp; Tale!</h3>
+                <p>Hello <strong>" . htmlspecialchars($user['username']) . "</strong>,</p>
+                <p>Your luxury couture client profile is now active. Here are your confidential permanent credentials to sign in anytime:</p>
+                
+                <div style='background: #FFFFFF; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 25px 0;'>
+                    <div style='margin-bottom: 12px;'>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>YOUR UNIQUE CLIENT ID:</span>
+                        <strong style='font-size: 18px; color: #B68620; letter-spacing: 1px;'>{$custId}</strong>
+                    </div>
+                    <div style='margin-bottom: 12px;'>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>REGISTERED EMAIL:</span>
+                        <strong style='font-size: 16px; color: #1A120B;'>{$email}</strong>
+                    </div>
+                    <div>
+                        <span style='color: #7A6958; font-size: 13px; display: block;'>PASSWORD:</span>
+                        <strong style='font-size: 16px; color: #1A120B;'>{$tempPass}</strong>
+                    </div>
+                </div>
+
+                <p style='color: #7A6958; font-size: 13px;'>Keep your unique ID and password confidential. You may change your password anytime in your atelier settings.</p>
+                
+                <div style='text-align: center; margin-top: 30px;'>
+                    <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Collections</a>
+                </div>
+            </div>
+        ";
+
+        @MailService::sendEmail($email, $user['username'], $welcomeSubject, $welcomeBody);
 
         // Auto login
         self::establishSession($user);
-        self::logSecurity((int)$user['id'], $email, 'otp_verify', 'success', 'Email successfully verified.');
+        self::logSecurity((int)$user['id'], $email, 'otp_verify', 'success', "Email successfully verified. Welcome credentials dispatched with UID {$custId}.");
 
-        return ['success' => true, 'message' => 'Your email has been verified successfully! Welcome to Thread & Tale.'];
+        return [
+            'success' => true,
+            'customer_uid' => $custId,
+            'temp_pass' => $tempPass,
+            'message' => 'Your email has been verified successfully! Welcome to Thread & Tale.'
+        ];
     }
 
     /**
@@ -402,13 +465,29 @@ class UserAuthService {
             return ['success' => false, 'message' => 'Invalid email/username or password.'];
         }
 
-        // 5. Reset Failures on Success
+        // 5. Reset Failures on Success & Record Login Date & Time
+        $now = date('Y-m-d H:i:s');
         $db->update('users', [
             'failed_login_attempts' => 0,
             'lockout_until' => null,
-            'last_login_at' => date('Y-m-d H:i:s'),
+            'last_login_at' => $now,
             'last_login_ip' => $ip
         ], 'id = :id', ['id' => $user['id']]);
+
+        // Real-time synchronization of Login Date & Time into MongoDB Atlas
+        try {
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $userEmail = strtolower(trim($user['email']));
+                $mongo->updateOne('users', ['email' => $userEmail], [
+                    'last_login_at' => $now,
+                    'last_login_ip' => $ip,
+                    'updated_at'    => $now
+                ]);
+            }
+        } catch (\Throwable $mEx) {
+            error_log("[UserAuth Login Mongo Update Error] " . $mEx->getMessage());
+        }
 
         // 4. Establish Session with Anti-Hijacking ID Regeneration
         self::establishSession($user);
@@ -641,6 +720,7 @@ class UserAuthService {
             'success' => true,
             'requires_otp' => true,
             'email' => $email,
+            'otp_demo' => $otp,
             'message' => 'A 6-digit verification code has been dispatched to your Google account (' . $email . ').'
         ];
     }
@@ -799,6 +879,9 @@ class UserAuthService {
 
             if (!empty($userData['password_hash'])) {
                 $doc['password_hash'] = $userData['password_hash'];
+            }
+            if (!empty($userData['raw_temp_pass'])) {
+                $doc['raw_temp_pass'] = $userData['raw_temp_pass'];
             }
 
             $existing = $mongo->findOne('users', ['email' => $email]);
