@@ -114,13 +114,14 @@ switch ($action) {
         $email = trim($input['email'] ?? '');
         $name = trim($input['name'] ?? '');
         $googleId = trim($input['google_id'] ?? '');
+        $phone = trim($input['phone'] ?? '');
 
         if (empty($email)) {
             echo json_encode(['success' => false, 'message' => 'Google account email is required.']);
             exit;
         }
 
-        $result = UserAuthService::initiateGoogleAuth($email, $name, $googleId);
+        $result = UserAuthService::initiateGoogleAuth($email, $name, $googleId, $phone);
         echo json_encode($result);
         exit;
 

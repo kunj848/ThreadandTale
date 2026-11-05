@@ -21,6 +21,7 @@
 require_once dirname(__DIR__) . '/config/app.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once __DIR__ . '/MailService.php';
+require_once __DIR__ . '/SmsService.php';
 require_once __DIR__ . '/MongoDBService.php';
 
 class UserAuthService {
@@ -203,7 +204,10 @@ class UserAuthService {
             </div>
         ";
 
-        @MailService::sendEmail($email, $username, $mailSubject, $mailBody);
+        @MailService::sendEmail($email, $username, $mailSubject, $mailBody, "Your Thread & Tale verification code is: {$otp}");
+        if (!empty($phone)) {
+            @SmsService::sendOtpSms($phone, $otp);
+        }
 
         self::logSecurity($userId, $email, 'registration', 'success', 'New user registered; OTP dispatched.');
 
@@ -344,7 +348,10 @@ class UserAuthService {
                 <div style='font-size: 26px; font-weight: bold; letter-spacing: 4px; padding: 15px;'>{$otp}</div>
             </div>
         ";
-        @MailService::sendEmail($email, $user['username'], $mailSubject, $mailBody);
+        @MailService::sendEmail($email, $user['username'], $mailSubject, $mailBody, "Your Thread & Tale verification code is: {$otp}");
+        if (!empty($user['phone'])) {
+            @SmsService::sendOtpSms($user['phone'], $otp);
+        }
 
         return ['success' => true, 'otp_demo' => $otp, 'message' => 'A fresh verification code has been dispatched to your email.'];
     }
@@ -533,7 +540,10 @@ class UserAuthService {
                 </p>
             </div>
         ";
-        @MailService::sendEmail($user['email'], $user['username'], $welcomeSubject, $welcomeEmailHtml);
+        @MailService::sendEmail($user['email'], $user['username'], $welcomeSubject, $welcomeEmailHtml, "Welcome back to Thread & Tale Atelier!");
+        if (!empty($user['phone'])) {
+            @SmsService::sendOtpSms($user['phone'], "Thread & Tale: You have successfully signed in to your account ({$user['email']}).");
+        }
 
         return [
             'success' => true, 
@@ -619,7 +629,7 @@ class UserAuthService {
      * - Auto-generated Unique Customer ID (e.g. TT-USER-84920)
      * - Auto-generated secure Password for future direct sign-ins
      */
-    public static function initiateGoogleAuth(string $email, string $name, ?string $googleId = null): array {
+    public static function initiateGoogleAuth(string $email, string $name, ?string $googleId = null, ?string $phone = null): array {
         $email = strtolower(trim($email));
         $name = trim($name);
         $db = Database::getInstance();
@@ -659,6 +669,7 @@ class UserAuthService {
                 'customer_uid' => $uniqueCustId,
                 'raw_temp_pass' => $autoPass,
                 'password_hash' => $pwdHash,
+                'phone' => $phone ?? '',
                 'is_verified' => 0,
                 'email_otp' => $otp,
                 'otp_expires_at' => $otpExpiry,
@@ -667,16 +678,16 @@ class UserAuthService {
             ]);
             $userId = $db->lastInsertId();
 
-        // Sync new user to MongoDB Atlas cloud database
-        self::syncUserToMongo([
-            'username'      => $username,
-            'email'         => $email,
-            'phone'         => $phone,
-            'is_verified'   => 0,
-            'auth_provider' => 'standard',
-            'created_at'    => date('Y-m-d H:i:s'),
-            'updated_at'    => date('Y-m-d H:i:s')
-        ]);
+            // Sync new user to MongoDB Atlas cloud database
+            self::syncUserToMongo([
+                'username'      => $username,
+                'email'         => $email,
+                'phone'         => $phone ?? '',
+                'is_verified'   => 0,
+                'auth_provider' => 'google',
+                'created_at'    => date('Y-m-d H:i:s'),
+                'updated_at'    => date('Y-m-d H:i:s')
+            ]);
             $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $userId]);
         } else {
             // Existing user: ensure has unique customer ID
@@ -688,10 +699,16 @@ class UserAuthService {
                 $uniqueCustId = $user['customer_uid'];
             }
 
-            $db->update('users', [
+            $updateData = [
                 'email_otp' => $otp,
                 'otp_expires_at' => $otpExpiry
-            ], 'id = :id', ['id' => $user['id']]);
+            ];
+            if (!empty($phone) && empty($user['phone'])) {
+                $updateData['phone'] = $phone;
+                $user['phone'] = $phone;
+            }
+
+            $db->update('users', $updateData, 'id = :id', ['id' => $user['id']]);
         }
 
         // Send OTP Verification Email directly to user's Google Account
@@ -712,7 +729,12 @@ class UserAuthService {
                 <p style='color: #7A6958; font-size: 13px; line-height: 1.5;'>This passcode is valid for 15 minutes. Enter this code into your screen to complete verification.</p>
             </div>
         ";
-        @MailService::sendEmail($email, $name ?: $user['username'], $mailSubject, $mailBody);
+        @MailService::sendEmail($email, $name ?: $user['username'], $mailSubject, $mailBody, "Your Thread & Tale verification code is: {$otp}");
+        
+        $dispatchPhone = !empty($phone) ? $phone : ($user['phone'] ?? null);
+        if (!empty($dispatchPhone)) {
+            @SmsService::sendOtpSms($dispatchPhone, $otp);
+        }
 
         self::logSecurity((int)$user['id'], $email, 'google_otp_dispatched', 'success', 'Google sign-in OTP dispatched.');
 
