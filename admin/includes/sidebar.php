@@ -92,3 +92,51 @@ if (empty($currentPage)) {
         </div>
     </div>
 </aside>
+
+<!-- Global Admin Mobile Drawer Sidebar Controller -->
+<script>
+    if (typeof window.toggleAdminSidebar !== 'function') {
+        window.toggleAdminSidebar = function(forceState) {
+            const sidebar = document.getElementById('adminSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar) return;
+            
+            const shouldOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+            if (shouldOpen) {
+                sidebar.classList.add('open');
+                if (backdrop) backdrop.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            } else {
+                sidebar.classList.remove('open');
+                if (backdrop) backdrop.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Close mobile sidebar on nav link tap
+            const sidebarLinks = document.querySelectorAll('#adminSidebar .sidebar-link');
+            sidebarLinks.forEach(function(link) {
+                link.addEventListener('click', function() {
+                    if (window.innerWidth <= 992) {
+                        window.toggleAdminSidebar(false);
+                    }
+                });
+            });
+
+            // Close mobile sidebar on Escape key
+            window.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    window.toggleAdminSidebar(false);
+                }
+            });
+
+            // Close mobile drawer when window resized to desktop
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 992) {
+                    window.toggleAdminSidebar(false);
+                }
+            });
+        });
+    }
+</script>

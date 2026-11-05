@@ -52,310 +52,894 @@ if (empty($checkoutItems) && ($productId > 0 || !empty($productSlug))) {
 }
 
 $subtotal = array_sum(array_map(fn($item) => ((float)($item['price'] ?? 0)) * ((int)($item['quantity'] ?? 1)), $checkoutItems));
-$shipping = ($subtotal >= 999 || $subtotal === 0.0) ? 0.00 : 99.00;
+$shipping = ($subtotal >= 1999 || $subtotal === 0.0) ? 0.00 : 99.00;
 $total = $subtotal + $shipping;
 ?>
 
+<!-- Haute Couture Luxury Checkout Styles Matching Official Mockup -->
 <style>
-.checkout-wrapper { padding-top: 2.5rem; padding-bottom: 6rem; }
-.checkout-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 3.5rem; align-items: start; }
-.checkout-card { background: #FFFFFF; background: var(--bg-card, #FFFFFF); border: 1px solid var(--border-color, #E8DFD1); border-radius: 24px; padding: 2.5rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04); }
-.checkout-section-title { font-family: var(--font-serif, "Playfair Display", serif); font-size: 1.6rem; font-weight: 700; color: var(--text-primary, #1A120B); margin: 0 0 1.5rem 0; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-color, #E8DFD1); display: flex; align-items: center; gap: 0.75rem; }
-.checkout-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
-.checkout-form-full { margin-bottom: 1.25rem; }
-.checkout-label { display: block; font-size: 0.85rem; font-weight: 700; color: #4A3B2C; margin-bottom: 0.45rem; letter-spacing: 0.02em; }
-.checkout-input { width: 100%; height: 48px; padding: 0 1rem; border-radius: 12px; border: 1.5px solid #E8DFD1; background: #FFFFFF; color: #1A120B; font-size: 0.95rem; transition: all 0.25s ease; box-sizing: border-box; }
-.checkout-input:focus { outline: none; border-color: #B68620; box-shadow: 0 0 0 4px rgba(182, 134, 32, 0.12); }
-.checkout-item-row { display: flex; align-items: center; gap: 1.25rem; padding: 1rem 0; border-bottom: 1px dashed #E8DFD1; }
-.checkout-item-img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 1px solid #E8DFD1; background: #FAF5EE; }
-.checkout-item-name { font-weight: 700; font-size: 0.95rem; color: #1A120B; margin-bottom: 0.25rem; }
-.checkout-item-meta { font-size: 0.8rem; color: #796856; display: flex; gap: 0.75rem; }
-.checkout-item-price { font-weight: 700; font-size: 1.05rem; color: #1A120B; white-space: nowrap; }
-.btn-place-order { width: 100%; height: 54px; border-radius: 14px; background: linear-gradient(135deg, #B68620 0%, #C59B27 100%); color: #FFFFFF; font-size: 1.05rem; font-weight: 700; border: none; cursor: pointer; box-shadow: 0 8px 24px rgba(182, 134, 32, 0.3); transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 0.65rem; }
-.btn-place-order:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(182, 134, 32, 0.4); }
-@media (max-width: 992px) {
-    .checkout-wrapper { padding-top: 1.5rem; padding-bottom: 5rem; }
-    .checkout-grid {
-        display: flex !important;
-        flex-direction: column !important;
-        gap: 1.5rem !important;
+:root {
+    --bag-bg: radial-gradient(circle at 10% 20%, #FFFDF9 0%, #FBF8F3 40%, #F4EFE6 100%);
+    --card-surface: #FFFFFF;
+    --card-border: #E8DFD1;
+    --gold-primary: #C5A059;
+    --gold-dark: #8C6A29;
+    --text-heading: #1A120B;
+    --text-muted: #796856;
+}
+
+.checkout-page-wrap {
+    background: var(--bag-bg);
+    min-height: 85vh;
+    padding-top: 2rem;
+    padding-bottom: 5rem;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Ambient Silk Glow */
+.ambient-silk-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(circle, rgba(197, 160, 89, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+    top: -100px;
+    right: -100px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* 1. Header & Stepper Row */
+.checkout-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2.25rem;
+    position: relative;
+    z-index: 2;
+}
+
+.checkout-title-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+}
+
+.gold-bag-icon-pill {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #FBF4E4 0%, #EBD5A7 100%);
+    border: 1.5px solid #DFC79E;
+    box-shadow: 0 8px 20px rgba(197, 160, 89, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    color: #8C6A29;
+    flex-shrink: 0;
+}
+
+.checkout-main-heading {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--text-heading);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.checkout-sub-text {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-weight: 500;
+}
+
+/* Stepper Progress Bar */
+.checkout-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(230, 218, 202, 0.85);
+    border-radius: 50px;
+    padding: 8px 18px;
+    box-shadow: 0 4px 16px rgba(45, 30, 18, 0.03);
+}
+
+.step-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    padding: 0 8px;
+}
+
+.step-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    background: #FAF8F5;
+    color: #8C8074;
+    border: 1.5px solid #E8DFD1;
+}
+
+.step-node.active .step-circle {
+    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
+    color: #FFFFFF;
+    border-color: #B68620;
+    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
+}
+
+.step-node.completed .step-circle {
+    background: #10B981;
+    color: #FFFFFF;
+    border-color: #10B981;
+}
+
+.step-name {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #8C8074;
+    text-transform: capitalize;
+}
+
+.step-node.active .step-name {
+    color: #1A120B;
+    font-weight: 800;
+}
+
+.step-connector-line {
+    width: 38px;
+    height: 2px;
+    background: #E8DFD1;
+    margin: 0 4px 14px 4px;
+}
+
+.step-connector-line.active {
+    background: #C5A059;
+}
+
+/* 2. Main Grid Layout */
+.checkout-grid-layout {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 2.5rem;
+    align-items: start;
+    position: relative;
+    z-index: 2;
+}
+
+/* 3. Form Cards on Left */
+.luxury-form-card {
+    background: var(--card-surface);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 10px 30px rgba(45, 30, 18, 0.04);
+    margin-bottom: 1.75rem;
+}
+
+.card-title-pill {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #1A120B;
+    margin: 0 0 1.5rem 0;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(230, 218, 202, 0.6);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.card-title-pill i {
+    color: #B68620;
+    font-size: 1.25rem;
+}
+
+.form-grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.form-group-full {
+    margin-bottom: 1.25rem;
+}
+
+.luxury-input-label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #4A3B2C;
+    margin-bottom: 0.45rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.luxury-text-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 1.15rem;
+    border-radius: 12px;
+    border: 1.5px solid #E8DFD1;
+    background: #FAF8F5;
+    color: #1A120B;
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: inherit;
+    transition: all 0.25s ease;
+    box-sizing: border-box;
+}
+
+.luxury-text-input:focus {
+    outline: none;
+    background: #FFFFFF;
+    border-color: #C5A059;
+    box-shadow: 0 0 0 4px rgba(197, 160, 89, 0.15);
+}
+
+/* Payment Option Card */
+.payment-choice-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 1.35rem 1.5rem;
+    border: 2px solid #C59B27;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #FFFDF9 0%, #FAF5EE 100%);
+    box-shadow: 0 4px 18px rgba(182, 134, 32, 0.1);
+    cursor: default;
+}
+
+.payment-choice-box input[type="radio"] {
+    width: 22px;
+    height: 22px;
+    accent-color: #B68620;
+    cursor: pointer;
+}
+
+.payment-choice-meta .pay-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: #1A120B;
+}
+
+.payment-choice-meta .pay-desc {
+    font-size: 0.82rem;
+    color: #796856;
+    margin-top: 4px;
+    line-height: 1.4;
+}
+
+.payment-choice-icon {
+    font-size: 2rem;
+    color: #B68620;
+    flex-shrink: 0;
+}
+
+/* 4. Right Column: Order Summary & Coupon */
+.checkout-summary-column {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+/* Luxury Black Obsidian Card Header */
+.summary-luxury-card {
+    background: #FFFFFF;
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 15px 40px rgba(45, 30, 18, 0.06);
+}
+
+.summary-obsidian-header {
+    background: linear-gradient(135deg, #1C140E 0%, #100B07 100%);
+    padding: 1.75rem 1.85rem;
+    position: relative;
+    overflow: hidden;
+    color: #FFFFFF;
+    border-bottom: 2px solid #C5A059;
+}
+
+.summary-bag-deco {
+    position: absolute;
+    right: 15px;
+    top: 8px;
+    width: 82px;
+    height: 90px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.summary-header-content {
+    position: relative;
+    z-index: 2;
+    max-width: 70%;
+}
+
+.summary-title-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #FFFDF9;
+    letter-spacing: 0.3px;
+}
+
+.summary-title-pill i {
+    color: #C5A059;
+    font-size: 1.15rem;
+}
+
+.summary-subtitle {
+    font-size: 0.8rem;
+    color: #D4B681;
+    margin-top: 3px;
+    font-weight: 500;
+}
+
+/* Items Preview List */
+.checkout-items-preview-list {
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 0 1.85rem;
+    margin-top: 1rem;
+}
+
+.checkout-items-preview-list::-webkit-scrollbar {
+    width: 5px;
+}
+.checkout-items-preview-list::-webkit-scrollbar-thumb {
+    background: #C5A059;
+    border-radius: 10px;
+}
+
+.checkout-preview-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.85rem 0;
+    border-bottom: 1px dashed rgba(230, 218, 202, 0.7);
+}
+
+.preview-thumb {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid rgba(230, 218, 202, 0.7);
+    background: #FAF5EE;
+    flex-shrink: 0;
+}
+
+.preview-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.preview-name {
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: #1A120B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.preview-sub {
+    font-size: 0.75rem;
+    color: #796856;
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.preview-price {
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #1A120B;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Summary Price Body */
+.summary-price-body {
+    padding: 1.5rem 1.85rem;
+}
+
+.summary-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+    font-size: 0.92rem;
+    color: #4A3B2C;
+}
+
+.summary-price-row .price-val {
+    font-weight: 700;
+    color: #1A120B;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-divider {
+    height: 1px;
+    background: rgba(230, 218, 202, 0.7);
+    margin: 1.25rem 0;
+}
+
+.grand-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.grand-total-label {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #1A120B;
+}
+
+.grand-total-pill-badge {
+    background: linear-gradient(135deg, #FBF4E4 0%, #F5E5C4 100%);
+    border: 1.5px solid #DFC79E;
+    color: #1A120B;
+    font-size: 1.45rem;
+    font-weight: 800;
+    padding: 6px 16px;
+    border-radius: 12px;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.12);
+}
+
+.btn-complete-order-luxury {
+    width: 100%;
+    height: 56px;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #1A120B 0%, #2A1D13 100%);
+    border: 1.5px solid rgba(197, 160, 89, 0.4);
+    color: #FFFFFF;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 8px 25px rgba(26, 18, 11, 0.35);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-complete-order-luxury:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, #261A10 0%, #1A120B 100%);
+    border-color: #C5A059;
+    box-shadow: 0 12px 30px rgba(197, 160, 89, 0.35);
+}
+
+/* Trust Badges Card */
+.trust-badges-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 12px 8px;
+    text-align: center;
+}
+
+.trust-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 0 4px;
+}
+
+.trust-item:not(:last-child) {
+    border-right: 1px solid rgba(230, 218, 202, 0.7);
+}
+
+.trust-item i {
+    font-size: 1.15rem;
+    color: #8C6A29;
+}
+
+.trust-title {
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #1A120B;
+}
+
+.trust-desc {
+    font-size: 0.68rem;
+    color: #8C8074;
+}
+
+/* Responsive Media Queries */
+@media (max-width: 1080px) {
+    .checkout-grid-layout {
+        grid-template-columns: 1fr;
+        gap: 2rem;
     }
-    .checkout-summary-col {
-        order: -1 !important; /* Puts Selected Product Preview on TOP on mobile so buyer sees their items immediately */
-        width: 100% !important;
-    }
-    .checkout-summary-col .checkout-card {
-        position: static !important;
-        padding: 1.5rem !important;
-    }
-    .checkout-forms-col {
-        width: 100% !important;
-    }
-    .checkout-card {
-        padding: 1.5rem !important;
-        border-radius: 18px !important;
-    }
-    .checkout-form-grid {
-        grid-template-columns: 1fr !important;
-        gap: 1rem !important;
+    .checkout-summary-column {
+        position: static;
+        order: -1;
     }
 }
 
-@media (max-width: 480px) {
-    .checkout-wrapper { padding-top: 1rem; padding-left: 0.65rem; padding-right: 0.65rem; }
-    .checkout-card { padding: 1.15rem 0.95rem !important; border-radius: 16px !important; }
-    .checkout-section-title { font-size: 1.25rem !important; margin-bottom: 1rem !important; }
-    .checkout-item-row { gap: 0.75rem !important; }
-    .checkout-item-img { width: 52px !important; height: 52px !important; border-radius: 10px !important; }
-    .checkout-item-name { font-size: 0.88rem !important; }
-    .checkout-item-price { font-size: 0.95rem !important; }
-    .btn-place-order { height: 48px !important; font-size: 0.95rem !important; }
+@media (max-width: 768px) {
+    .checkout-page-wrap {
+        padding-top: 1.25rem;
+    }
+    .checkout-header-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1.25rem;
+    }
+    .luxury-form-card {
+        padding: 1.35rem 1.15rem;
+        border-radius: 18px;
+    }
+    .form-grid-2col {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+    }
+    .checkout-main-heading {
+        font-size: 1.7rem;
+    }
+    .summary-obsidian-header {
+        padding: 1.25rem;
+    }
+    .summary-bag-deco {
+        display: none;
+    }
+    .summary-header-content {
+        max-width: 100%;
+    }
+    .trust-badges-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .trust-item:not(:last-child) {
+        border-right: none;
+        border-bottom: 1px solid rgba(230, 218, 202, 0.7);
+        padding-bottom: 8px;
+    }
 }
-[data-theme="dark"] .checkout-wrapper h1,
-[data-theme="dark"] .checkout-wrapper h2,
-[data-theme="dark"] .checkout-wrapper h3,
-[data-theme="dark"] .checkout-section-title,
-[data-theme="dark"] .checkout-item-name { color: #FBF8F3 !important; }
-[data-theme="dark"] .checkout-card { background: #18110B !important; border-color: rgba(197, 155, 39, 0.28) !important; }
-[data-theme="dark"] .checkout-label { color: #FBF8F3 !important; }
-[data-theme="dark"] .checkout-input { background: #201710 !important; color: #FBF8F3 !important; border-color: rgba(197, 155, 39, 0.35) !important; }
-[data-theme="dark"] .checkout-item-price { color: #F59E0B !important; }
-[data-theme="dark"] .checkout-item-meta { color: #A39281 !important; }
-[data-theme="dark"] .checkout-item-row { border-bottom-color: rgba(197, 155, 39, 0.2) !important; }
-[data-theme="dark"] .checkout-item-img { background: #251B12 !important; border-color: rgba(197, 155, 39, 0.25) !important; }
 </style>
 
-<main class="container checkout-wrapper">
-    <div style="margin-bottom: 2rem;">
-        <div style="font-size: 0.85rem; color: #8C7866; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.35rem;">
-            Home &rsaquo; Shop &rsaquo; Checkout
+<main class="checkout-page-wrap">
+    <div class="ambient-silk-glow"></div>
+
+    <div class="container" style="position: relative; z-index: 1;">
+        <!-- 1. Header & Stepper Row -->
+        <div class="checkout-header-row">
+            <div class="checkout-title-wrapper">
+                <div class="gold-bag-icon-pill">
+                    <i class="fas fa-truck-fast"></i>
+                </div>
+                <div>
+                    <h1 class="checkout-main-heading">Checkout &amp; Delivery</h1>
+                    <div class="checkout-sub-text">Enter shipping address and complete your cash on delivery order</div>
+                </div>
+            </div>
+
+            <!-- Stepper Progress Bar -->
+            <div class="checkout-stepper">
+                <div class="step-node completed">
+                    <div class="step-circle"><i class="fas fa-check"></i></div>
+                    <span class="step-name">Cart</span>
+                </div>
+                <div class="step-connector-line active"></div>
+                <div class="step-node active">
+                    <div class="step-circle"><i class="fas fa-map-marker-alt"></i></div>
+                    <span class="step-name">Address</span>
+                </div>
+                <div class="step-connector-line active"></div>
+                <div class="step-node active">
+                    <div class="step-circle"><i class="fas fa-credit-card"></i></div>
+                    <span class="step-name">Payment</span>
+                </div>
+                <div class="step-connector-line"></div>
+                <div class="step-node">
+                    <div class="step-circle"><i class="fas fa-check"></i></div>
+                    <span class="step-name">Complete</span>
+                </div>
+            </div>
         </div>
-        <h1 class="font-heading" style="font-size: 2.2rem; color: var(--text-primary, #1A120B); margin: 0;">
-            Haute Couture Order Checkout
-        </h1>
-    </div>
 
-    <!-- Checkout Form -->
-    <form id="bespokeCheckoutForm">
-        <?= csrf_field() ?>
-        <div class="checkout-grid">
-            
-            <!-- Left: Full Buyer Details, Addresses, Cascading Selectors & Payment -->
-            <div class="checkout-forms-col">
-                <!-- 1. Buyer Contact Details -->
-                <div class="checkout-card" style="margin-bottom: 2rem;">
-                    <h2 class="checkout-section-title">
-                        <i class="fas fa-user-circle" style="color: #B68620;"></i>
-                        Buyer Identification &amp; Contact
-                    </h2>
+        <!-- 2. Main Two Column Grid Form -->
+        <form id="bespokeCheckoutForm">
+            <?= csrf_field() ?>
+            <div class="checkout-grid-layout">
+                
+                <!-- Left: Full Buyer Details, Addresses & Cash on Delivery Option -->
+                <div class="checkout-forms-column">
+                    
+                    <!-- 1. Buyer Contact Details -->
+                    <div class="luxury-form-card">
+                        <h2 class="card-title-pill">
+                            <i class="fas fa-user-circle"></i>
+                            <span>Buyer Identification &amp; Contact</span>
+                        </h2>
 
-                    <div class="checkout-form-grid">
-                        <div>
-                            <label class="checkout-label">Buyer Full Name *</label>
-                            <input type="text" id="buyerFullName" name="customer_name" required placeholder="Enter buyer full name" value="<?= e($currentUser['username'] ?? '') ?>" class="checkout-input">
+                        <div class="form-grid-2col">
+                            <div>
+                                <label class="luxury-input-label">Buyer Full Name *</label>
+                                <input type="text" id="buyerFullName" name="customer_name" required placeholder="Enter buyer full name" value="<?= e($currentUser['username'] ?? '') ?>" class="luxury-text-input">
+                            </div>
+                            <div>
+                                <label class="luxury-input-label">Email Address *</label>
+                                <input type="email" id="buyerEmail" name="customer_email" required placeholder="name@domain.com" value="<?= e($currentUser['email'] ?? '') ?>" class="luxury-text-input">
+                            </div>
                         </div>
-                        <div>
-                            <label class="checkout-label">Email Address *</label>
-                            <input type="email" id="buyerEmail" name="customer_email" required placeholder="name@domain.com" value="<?= e($currentUser['email'] ?? '') ?>" class="checkout-input">
-                        </div>
-                    </div>
 
-                    <div class="checkout-form-grid" style="margin-bottom: 0;">
-                        <div>
-                            <label class="checkout-label">Contact Phone Number *</label>
-                            <input type="tel" id="buyerPhone" name="customer_phone" required placeholder="e.g. +91 98765 43210" value="<?= e($currentUser['phone'] ?? '') ?>" class="checkout-input">
-                        </div>
-                        <div>
-                            <label class="checkout-label">Alternative / WhatsApp Number</label>
-                            <input type="tel" id="buyerAltPhone" name="alt_phone" placeholder="e.g. +91 98220 11223" class="checkout-input">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2. Delivery & Permanent Address Card -->
-                <div class="checkout-card" style="margin-bottom: 2rem;">
-                    <h2 class="checkout-section-title">
-                        <i class="fas fa-shipping-fast" style="color: #B68620;"></i>
-                        Delivery &amp; Permanent Address
-                    </h2>
-
-                    <div class="checkout-form-full">
-                        <label class="checkout-label">Current Shipping Address (House / Flat / Street / Landmark) *</label>
-                        <input type="text" id="shippingAddressInput" name="shipping_address" required placeholder="Enter complete delivery street address with landmark" class="checkout-input">
-                    </div>
-
-                    <div style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px;">
-                        <input type="checkbox" id="sameAsShippingCheckbox" style="width: 18px; height: 18px; accent-color: #B68620; cursor: pointer;">
-                        <label for="sameAsShippingCheckbox" style="font-size: 0.92rem; font-weight: 600; color: #4A3B2C; cursor: pointer; user-select: none;">
-                            Permanent address is same as current shipping address
-                        </label>
-                    </div>
-
-                    <div class="checkout-form-full">
-                        <label class="checkout-label">Permanent Address (For Tax Invoicing &amp; White-Glove Record) *</label>
-                        <input type="text" id="permanentAddressInput" name="permanent_address" required placeholder="Enter permanent address" class="checkout-input">
-                    </div>
-
-                    <!-- Hierarchical State, District, Taluka & PIN Code Selector (NO DEFAULT SELECTION) -->
-                    <div class="checkout-form-grid" style="margin-bottom: 1.25rem;">
-                        <div>
-                            <label class="checkout-label" for="checkoutStateSelect">State / Province *</label>
-                            <select name="state" id="checkoutStateSelect" required class="checkout-input" style="cursor: pointer; background: #FFFFFF;">
-                                <option value="" selected disabled>-- Select State --</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="checkout-label" for="checkoutDistrictSelect">District / City *</label>
-                            <select name="city" id="checkoutDistrictSelect" required class="checkout-input" style="cursor: pointer; background: #FFFFFF;" disabled>
-                                <option value="" selected disabled>-- Select District --</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="checkout-form-grid" style="margin-bottom: 1.25rem;">
-                        <div>
-                            <label class="checkout-label" for="checkoutTalukaSelect">Taluka / Sub-District *</label>
-                            <select name="taluka" id="checkoutTalukaSelect" required class="checkout-input" style="cursor: pointer; background: #FFFFFF;" disabled>
-                                <option value="" selected disabled>-- Select Taluka --</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="checkout-label" for="checkoutPincodeInput">Postal / PIN Code *</label>
-                            <div style="position: relative;">
-                                <input type="text" name="zip" id="checkoutPincodeInput" required value="" maxlength="6" class="checkout-input" placeholder="e.g. 380001" style="font-weight: 700; letter-spacing: 1px; color: #1A120B;">
-                                <span id="pincodeAutoFillBadge" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; background: rgba(5, 150, 105, 0.1); color: #059669; padding: 3px 8px; border-radius: 6px; font-weight: 700; display: none; align-items: center; gap: 4px;">
-                                    <i class="fas fa-check-circle"></i> AUTO
-                                </span>
+                        <div class="form-grid-2col" style="margin-bottom: 0;">
+                            <div>
+                                <label class="luxury-input-label">Contact Phone Number *</label>
+                                <input type="tel" id="buyerPhone" name="customer_phone" required placeholder="e.g. +91 98765 43210" value="<?= e($currentUser['phone'] ?? '') ?>" class="luxury-text-input">
+                            </div>
+                            <div>
+                                <label class="luxury-input-label">Alternative / WhatsApp Number</label>
+                                <input type="tel" id="buyerAltPhone" name="alt_phone" placeholder="e.g. +91 98220 11223" class="luxury-text-input">
                             </div>
                         </div>
                     </div>
 
-                    <div class="checkout-form-grid" style="margin-bottom: 0;">
-                        <div>
-                            <label class="checkout-label">Country</label>
-                            <input type="text" name="country" readonly value="India" class="checkout-input" style="background: #F4EFE6; cursor: not-allowed; color: #796856;">
+                    <!-- 2. Delivery & Permanent Address Card -->
+                    <div class="luxury-form-card">
+                        <h2 class="card-title-pill">
+                            <i class="fas fa-shipping-fast"></i>
+                            <span>Delivery &amp; Permanent Address</span>
+                        </h2>
+
+                        <div class="form-group-full">
+                            <label class="luxury-input-label">Current Shipping Address (House / Flat / Street / Landmark) *</label>
+                            <input type="text" id="shippingAddressInput" name="shipping_address" required placeholder="Enter complete delivery street address with landmark" class="luxury-text-input">
                         </div>
-                        <div style="display: flex; flex-direction: column; justify-content: flex-end;">
-                            <div id="pincodeStatusBadge" style="padding: 10px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 8px; background: rgba(182, 134, 32, 0.08); color: #B68620; border: 1px solid rgba(182, 134, 32, 0.2);">
-                                <i class="fas fa-truck-fast"></i>
-                                <span id="pincodeStatusText">Select State, District &amp; Taluka for Express Delivery</span>
+
+                        <div style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px;">
+                            <input type="checkbox" id="sameAsShippingCheckbox" style="width: 18px; height: 18px; accent-color: #B68620; cursor: pointer;">
+                            <label for="sameAsShippingCheckbox" style="font-size: 0.9rem; font-weight: 700; color: #4A3B2C; cursor: pointer; user-select: none;">
+                                Permanent address is same as current shipping address
+                            </label>
+                        </div>
+
+                        <div class="form-group-full">
+                            <label class="luxury-input-label">Permanent Address (For Tax Invoicing &amp; White-Glove Record) *</label>
+                            <input type="text" id="permanentAddressInput" name="permanent_address" required placeholder="Enter permanent address" class="luxury-text-input">
+                        </div>
+
+                        <!-- Hierarchical State, District, Taluka & PIN Code Selector (NO DEFAULT SELECTION) -->
+                        <div class="form-grid-2col">
+                            <div>
+                                <label class="luxury-input-label" for="checkoutStateSelect">State / Province *</label>
+                                <select name="state" id="checkoutStateSelect" required class="luxury-text-input" style="cursor: pointer;">
+                                    <option value="" selected disabled>-- Select State --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="luxury-input-label" for="checkoutDistrictSelect">District / City *</label>
+                                <select name="city" id="checkoutDistrictSelect" required class="luxury-text-input" style="cursor: pointer;" disabled>
+                                    <option value="" selected disabled>-- Select District --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2col">
+                            <div>
+                                <label class="luxury-input-label" for="checkoutTalukaSelect">Taluka / Sub-District *</label>
+                                <select name="taluka" id="checkoutTalukaSelect" required class="luxury-text-input" style="cursor: pointer;" disabled>
+                                    <option value="" selected disabled>-- Select Taluka --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="luxury-input-label" for="checkoutPincodeInput">Postal / PIN Code *</label>
+                                <div style="position: relative;">
+                                    <input type="text" name="zip" id="checkoutPincodeInput" required value="" maxlength="6" class="luxury-text-input" placeholder="e.g. 380001" style="font-weight: 700; letter-spacing: 1px;">
+                                    <span id="pincodeAutoFillBadge" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.75rem; background: rgba(5, 150, 105, 0.12); color: #059669; padding: 3px 8px; border-radius: 6px; font-weight: 800; display: none; align-items: center; gap: 4px;">
+                                        <i class="fas fa-check-circle"></i> AUTO
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2col" style="margin-bottom: 0;">
+                            <div>
+                                <label class="luxury-input-label">Country</label>
+                                <input type="text" name="country" readonly value="India" class="luxury-text-input" style="background: #F4EFE6; cursor: not-allowed; color: #796856;">
+                            </div>
+                            <div style="display: flex; flex-direction: column; justify-content: flex-end;">
+                                <div id="pincodeStatusBadge" style="padding: 10px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; gap: 8px; background: rgba(182, 134, 32, 0.1); color: #B68620; border: 1px solid rgba(182, 134, 32, 0.25);">
+                                    <i class="fas fa-truck-fast"></i>
+                                    <span id="pincodeStatusText">Select State, District &amp; Taluka for Express Delivery</span>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- 3. Payment Option: ONLY CASH ON DELIVERY (Pre-selected) -->
-                <div class="checkout-card">
-                    <h2 class="checkout-section-title">
-                        <i class="fas fa-shield-alt" style="color: #B68620;"></i>
-                        Payment Option
-                    </h2>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 14px; padding: 1.25rem; border: 2px solid #C59B27; border-radius: 14px; background: #FFFDF9; cursor: default;">
-                            <input type="radio" name="payment_method" value="cod" checked style="accent-color: #B68620; width: 20px; height: 20px;">
-                            <div style="flex: 1;">
-                                <div style="font-weight: 800; font-size: 1.05rem; color: #1A120B;">Cash On Delivery (White-Glove Handover)</div>
-                                <div style="font-size: 0.82rem; color: #796856; margin-top: 3px;">
+                    <!-- 3. Payment Option: ONLY CASH ON DELIVERY (Pre-selected) -->
+                    <div class="luxury-form-card">
+                        <h2 class="card-title-pill">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Payment Option</span>
+                        </h2>
+                        
+                        <div class="payment-choice-box">
+                            <input type="radio" name="payment_method" value="cod" checked>
+                            <div class="payment-choice-meta" style="flex: 1;">
+                                <div class="pay-title">Cash On Delivery (White-Glove Handover)</div>
+                                <div class="pay-desc">
                                     Inspect luxury embroidery &amp; try bespoke fit before payment. Delivered within 1 to 2 business days.
                                 </div>
                             </div>
-                            <i class="fas fa-hand-holding-usd" style="font-size: 1.8rem; color: #B68620;"></i>
-                        </label>
+                            <i class="fas fa-hand-holding-usd payment-choice-icon"></i>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Right: Order Summary (Strictly Selected Items Only) -->
-            <div class="checkout-summary-col">
-                <div class="checkout-card" style="position: sticky; top: 100px;">
-                    <h2 class="checkout-section-title">
-                        <i class="fas fa-shopping-bag" style="color: #B68620;"></i>
-                        Selected Items (<span id="checkoutItemCount"><?= count($checkoutItems) ?></span>)
-                    </h2>
+                <!-- Right Column: Order Summary, Items Preview, & Trust -->
+                <div class="checkout-summary-column">
+                    
+                    <!-- Luxury Obsidian Card Header -->
+                    <div class="summary-luxury-card">
+                        <div class="summary-obsidian-header">
+                            <div class="summary-header-content">
+                                <div class="summary-title-pill">
+                                    <i class="fas fa-layer-group"></i>
+                                    <span>Order Summary</span>
+                                </div>
+                                <div class="summary-subtitle">Price details of your order (<span id="checkoutItemCount"><?= count($checkoutItems) ?></span> Items)</div>
+                            </div>
 
-                    <div id="checkoutItemsList" style="margin-bottom: 1.5rem; max-height: 380px; overflow-y: auto;">
-                        <?php foreach ($checkoutItems as $item): 
-                            $imgSrc = !empty($item['image_url']) ? $item['image_url'] : (!empty($item['image']) ? $item['image'] : '');
-                            if (empty($imgSrc) || strpos($imgSrc, 'kurti.jpg') !== false) {
-                                $imgSrc = 'assets/images/threadtale_hero_editorial.jpg';
-                            }
-                            $itemQty = max(1, (int)($item['quantity'] ?? 1));
-                            $itemPrice = (float)($item['price'] ?? 0);
-                            $itemTotal = $itemQty * $itemPrice;
-                            $itemSize = strtoupper(e($item['size'] ?? 'M'));
-                        ?>
-                            <div class="checkout-item-row">
-                                <img src="<?= asset($imgSrc) ?>" alt="<?= e($item['name']) ?>" class="checkout-item-img">
-                                <div style="flex: 1;">
-                                    <div class="checkout-item-name"><?= e($item['name']) ?></div>
-                                    <div class="checkout-item-meta" style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
-                                        <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;">
-                                            <?= $itemSize ?> &times; <?= $itemQty ?>
-                                        </span>
-                                        <span style="color: #8C7866; font-size: 0.8rem;">&#8377;<?= number_format($itemPrice, 2) ?> each</span>
+                            <!-- 3D Luxury Black Shopping Bag Silhouette with Gold Ribbon Overlay -->
+                            <div class="summary-bag-deco">
+                                <svg viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4));">
+                                    <path d="M15 32H85L80 100H20L15 32Z" fill="#140E0A" stroke="#C5A059" stroke-width="1.5"/>
+                                    <path d="M35 32V20C35 12 65 12 65 20V32" stroke="#DFC79E" stroke-width="2.5" stroke-linecap="round"/>
+                                    <text x="50" y="68" fill="#F5D77F" font-family="'Playfair Display', serif" font-weight="bold" font-size="14" text-anchor="middle" letter-spacing="1">T&amp;T</text>
+                                    <path d="M5 80C30 95 70 70 95 85" stroke="url(#goldRibbonGradCheckout)" stroke-width="5" stroke-linecap="round"/>
+                                    <defs>
+                                        <linearGradient id="goldRibbonGradCheckout" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#FFDF78"/>
+                                            <stop offset="50%" stop-color="#D4AF37"/>
+                                            <stop offset="100%" stop-color="#996515"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Selected Items Preview List -->
+                        <div class="checkout-items-preview-list" id="checkoutItemsList">
+                            <?php foreach ($checkoutItems as $item): 
+                                $imgSrc = !empty($item['image_url']) ? $item['image_url'] : (!empty($item['image']) ? $item['image'] : '');
+                                if (empty($imgSrc) || strpos($imgSrc, 'kurti.jpg') !== false) {
+                                    $imgSrc = 'assets/images/threadtale_hero_editorial.jpg';
+                                }
+                                $itemQty = max(1, (int)($item['quantity'] ?? 1));
+                                $itemPrice = (float)($item['price'] ?? 0);
+                                $itemTotal = $itemQty * $itemPrice;
+                                $itemSize = strtoupper(e($item['size'] ?? 'M'));
+                            ?>
+                                <div class="checkout-preview-item">
+                                    <img src="<?= asset($imgSrc) ?>" alt="<?= e($item['name']) ?>" class="preview-thumb">
+                                    <div class="preview-meta">
+                                        <div class="preview-name"><?= e($item['name']) ?></div>
+                                        <div class="preview-sub">
+                                            <span style="background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 0.75rem;">
+                                                <?= $itemSize ?> &times; <?= $itemQty ?>
+                                            </span>
+                                            <span>&#8377;<?= number_format($itemPrice, 2) ?> each</span>
+                                        </div>
+                                    </div>
+                                    <div class="preview-price">
+                                        <?= format_price($itemTotal) ?>
                                     </div>
                                 </div>
-                                <div class="checkout-item-price">
-                                    <?= format_price($itemTotal) ?>
-                                </div>
+                            <?php endforeach; ?>
+                        </div>
+
+                        <!-- Summary Body -->
+                        <div class="summary-price-body">
+                            <div class="summary-price-row">
+                                <span>Bag Subtotal</span>
+                                <span class="price-val" id="checkoutSubtotalText"><?= format_price($subtotal) ?></span>
                             </div>
-                        <?php endforeach; ?>
+
+                            <div class="summary-price-row">
+                                <span style="display: inline-flex; align-items: center; gap: 4px;">
+                                    White-Glove Shipping <i class="fas fa-info-circle" style="color: #8C8074; font-size: 0.78rem;"></i>
+                                </span>
+                                <span class="price-val" id="checkoutShippingText" style="color: <?= $shipping === 0.0 ? '#059669' : '#1A120B' ?>;">
+                                    <?= $shipping === 0.00 ? 'FREE (Special Offer)' : format_price($shipping) ?>
+                                </span>
+                            </div>
+
+                            <div class="summary-divider"></div>
+
+                            <div class="grand-total-row">
+                                <div class="grand-total-label">Grand Total</div>
+                                <div class="grand-total-pill-badge" id="checkoutGrandTotalText"><?= format_price($total) ?></div>
+                            </div>
+
+                            <button type="submit" id="btnSubmitOrder" class="btn-complete-order-luxury">
+                                <i class="fas fa-lock"></i> Complete Cash On Delivery Order
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- Price Breakdown -->
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem; color: #6B5B4E; font-size: 0.95rem;">
-                        <span>Bag Subtotal</span>
-                        <span id="checkoutSubtotalText" style="font-weight: 700; color: #1A120B;"><?= format_price($subtotal) ?></span>
+                    <!-- Trust Badges 3-Column Pill -->
+                    <div class="trust-badges-row">
+                        <div class="trust-item">
+                            <i class="fas fa-truck"></i>
+                            <div class="trust-title">Free Shipping</div>
+                            <div class="trust-desc">Above ₹1,999</div>
+                        </div>
+                        <div class="trust-item">
+                            <i class="fas fa-shield-alt"></i>
+                            <div class="trust-title">Secure Order</div>
+                            <div class="trust-desc">100% Safe &amp; Verified</div>
+                        </div>
+                        <div class="trust-item">
+                            <i class="fas fa-sync-alt"></i>
+                            <div class="trust-title">Easy Returns</div>
+                            <div class="trust-desc">Within 7 Days</div>
+                        </div>
                     </div>
 
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.75rem; color: #6B5B4E; font-size: 0.95rem;">
-                        <span>White-Glove Shipping</span>
-                        <span id="checkoutShippingText" style="font-weight: 700; color: #059669;">
-                            <?= $shipping === 0.00 ? 'FREE (Special Offer)' : format_price($shipping) ?>
-                        </span>
-                    </div>
-
-                    <div style="display: flex; justify-content: space-between; padding-top: 1.25rem; border-top: 1.5px solid #E8DFD1; margin-top: 1rem; margin-bottom: 1.5rem;">
-                        <span style="font-size: 1.2rem; font-weight: 700; color: #1A120B;">Grand Total</span>
-                        <span id="checkoutGrandTotalText" style="font-size: 1.6rem; font-weight: 800; color: #B68620;"><?= format_price($total) ?></span>
-                    </div>
-
-                    <button type="submit" id="btnSubmitOrder" class="btn-place-order">
-                        <i class="fas fa-lock"></i> Complete Cash On Delivery Order
-                    </button>
-
-                    <div style="text-align: center; margin-top: 1.25rem; font-size: 0.8rem; color: #8C7866;">
-                        <i class="fas fa-truck" style="color: #B68620;"></i> Guaranteed Delivery Within 7 Days
-                    </div>
                 </div>
             </div>
-        </div>
-    </form>
+        </form>
 
-    <!-- Celebration Modal -->
-    <div id="orderSuccessCelebrationModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 100000; align-items: center; justify-content: center; padding: 20px;">
-        <div style="background: #FFFDF9; border: 2px solid #C59B27; border-radius: 24px; padding: 3rem 2.5rem; max-width: 540px; width: 100%; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.3); animation: scaleUp 0.35s ease;">
-            <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 1.5rem;">
-                <i class="fas fa-check-circle"></i>
-            </div>
-            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.9rem; color: #1A120B; margin-bottom: 0.5rem;">Order Successfully Placed!</h2>
-            <div style="font-size: 1.15rem; font-weight: 800; color: #B68620; margin-bottom: 1.25rem;" id="successOrderNum">ORD-20261103</div>
-            
-            <p style="color: #4A3B2C; font-size: 1rem; line-height: 1.6; margin-bottom: 1.5rem;">
-                <strong>Your order will be delivered within 1 or 2 days arrival!</strong><br>
-                Official Tax Invoice has been generated and dispatched to your email and admin panel.
-            </p>
+        <!-- Celebration Modal -->
+        <div id="orderSuccessCelebrationModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 100000; align-items: center; justify-content: center; padding: 20px;">
+            <div style="background: #FFFDF9; border: 2px solid #C59B27; border-radius: 24px; padding: 3rem 2.5rem; max-width: 540px; width: 100%; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.3); animation: scaleUp 0.35s ease;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 1.5rem;">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h2 style="font-family: 'Playfair Display', serif; font-size: 1.9rem; color: #1A120B; margin-bottom: 0.5rem;">Order Successfully Placed!</h2>
+                <div style="font-size: 1.15rem; font-weight: 800; color: #B68620; margin-bottom: 1.25rem;" id="successOrderNum">ORD-20261103</div>
+                
+                <p style="color: #4A3B2C; font-size: 1rem; line-height: 1.6; margin-bottom: 1.5rem;">
+                    <strong>Your order will be delivered within 1 or 2 days arrival!</strong><br>
+                    Official Tax Invoice has been generated and dispatched to your email and admin panel.
+                </p>
 
-            <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-                <a id="successInvoiceLink" href="#" target="_blank" style="padding: 12px 24px; border-radius: 12px; background: #1A120B; color: #FFFFFF; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-file-pdf" style="color: #C59B27;"></i> Download Invoice PDF
-                </a>
-                <a href="<?= base_url('client/orders.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: #FAF5EE; color: #1A120B; border: 1.5px solid #C59B27; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-box-open" style="color: #B68620;"></i> View My Orders
-                </a>
-                <a href="<?= base_url('client/index.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: linear-gradient(135deg, #B68620, #C59B27); color: #FFFFFF; text-decoration: none; font-weight: 700;">
-                    Continue Shopping
-                </a>
+                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                    <a id="successInvoiceLink" href="#" target="_blank" style="padding: 12px 24px; border-radius: 12px; background: #1A120B; color: #FFFFFF; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-file-pdf" style="color: #C59B27;"></i> Download Invoice PDF
+                    </a>
+                    <a href="<?= base_url('client/orders.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: #FAF5EE; color: #1A120B; border: 1.5px solid #C59B27; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-box-open" style="color: #B68620;"></i> View My Orders
+                    </a>
+                    <a href="<?= base_url('client/index.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: linear-gradient(135deg, #B68620, #C59B27); color: #FFFFFF; text-decoration: none; font-weight: 700;">
+                        Continue Shopping
+                    </a>
+                </div>
             </div>
         </div>
     </div>
@@ -736,7 +1320,9 @@ let ACTIVE_CHECKOUT_ITEMS = <?= json_encode($checkoutItems) ?>;
 document.addEventListener('DOMContentLoaded', function() {
     // If not passed via PHP, pull directly from localStorage
     if ((!ACTIVE_CHECKOUT_ITEMS || ACTIVE_CHECKOUT_ITEMS.length === 0) && window.CartStore) {
-        ACTIVE_CHECKOUT_ITEMS = window.CartStore.getItems();
+        const bag = window.CartStore.getItems();
+        const sel = Array.isArray(bag) ? bag.filter(i => i.is_checked !== false) : [];
+        ACTIVE_CHECKOUT_ITEMS = sel.length > 0 ? sel : bag;
     }
 
     renderCheckoutItems();
@@ -756,7 +1342,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 permanentInput.style.cursor = 'not-allowed';
             } else {
                 permanentInput.readOnly = false;
-                permanentInput.style.backgroundColor = '#FFFFFF';
+                permanentInput.style.backgroundColor = '#FAF8F5';
                 permanentInput.style.cursor = 'text';
             }
         });
@@ -801,24 +1387,24 @@ function renderCheckoutItems() {
 
         const itemSize = String(item.size || 'M').toUpperCase();
         const row = document.createElement('div');
-        row.className = 'checkout-item-row';
+        row.className = 'checkout-preview-item';
         row.innerHTML = `
-            <img src="${itemImg}" alt="${item.name}" class="checkout-item-img">
-            <div style="flex: 1;">
-                <div class="checkout-item-name">${item.name}</div>
-                <div class="checkout-item-meta" style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
-                    <span style="display: inline-flex; align-items: center; gap: 4px; background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.5px;">
+            <img src="${itemImg}" alt="${item.name}" class="preview-thumb">
+            <div class="preview-meta">
+                <div class="preview-name">${item.name}</div>
+                <div class="preview-sub">
+                    <span style="background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 0.75rem;">
                         ${itemSize} &times; ${qty}
                     </span>
-                    <span style="color: #8C7866; font-size: 0.8rem;">&#8377;${price.toLocaleString('en-IN', {minimumFractionDigits: 2})} each</span>
+                    <span>&#8377;${price.toLocaleString('en-IN', {minimumFractionDigits: 2})} each</span>
                 </div>
             </div>
-            <div class="checkout-item-price">&#8377;${rowTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+            <div class="preview-price">&#8377;${rowTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
         `;
         listEl.appendChild(row);
     });
 
-    const shipping = subtotal >= 999 ? 0 : 99;
+    const shipping = subtotal >= 1999 ? 0 : 99;
     const grandTotal = subtotal + shipping;
 
     const countEl = document.getElementById('checkoutItemCount');
@@ -826,6 +1412,12 @@ function renderCheckoutItems() {
 
     const subEl = document.getElementById('checkoutSubtotalText');
     if (subEl) subEl.innerHTML = '&#8377;' + subtotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+    const shipEl = document.getElementById('checkoutShippingText');
+    if (shipEl) {
+        shipEl.innerHTML = shipping === 0 ? 'FREE (Special Offer)' : '&#8377;' + shipping.toFixed(2);
+        shipEl.style.color = shipping === 0 ? '#059669' : '#1A120B';
+    }
 
     const totalEl = document.getElementById('checkoutGrandTotalText');
     if (totalEl) totalEl.innerHTML = '&#8377;' + grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
@@ -955,7 +1547,8 @@ function attachFormHandler() {
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Bespoke Order &amp; Invoice...';
 
         try {
-            let apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/orders/checkout.php';
+            let baseUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : (window.location.pathname.startsWith('/s_website') ? '/s_website' : ''));
+            let apiUrl = baseUrl ? (baseUrl + '/api/v1/orders/checkout.php') : '../api/v1/orders/checkout.php';
             let res;
             try {
                 res = await fetch(apiUrl, {

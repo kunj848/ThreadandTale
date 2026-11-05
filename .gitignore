@@ -23,6 +23,7 @@ Thumbs.db
 .DS_Store
 
 # Node Dependencies & Scratch Scripts
+scratch/
 node_modules/
 package-lock.json
 build_*.js

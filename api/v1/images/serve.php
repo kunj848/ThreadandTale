@@ -65,3 +65,4 @@ if (file_exists($placeholder)) {
 
 http_response_code(404);
 die('Image not found');
+

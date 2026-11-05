@@ -3478,3 +3478,156 @@ body.dark-theme .help-modal-box {
 
 
 
+
+@media (max-width: 768px) {
+    .admin-topbar {
+        margin: 0.75rem 0.85rem 0;
+        padding: 0.45rem 0.75rem;
+        border-radius: 20px;
+        gap: 0.5rem;
+    }
+    .topbar-left-wrap {
+        gap: 0.5rem;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+    .topbar-search {
+        min-width: 0;
+        flex: 1 1 auto;
+        max-width: none;
+    }
+    .topbar-search input {
+        padding: 0.5rem 0.75rem 0.5rem 2.2rem !important;
+        font-size: 0.82rem;
+        height: 38px;
+    }
+    .topbar-search-icon {
+        left: 0.75rem;
+        font-size: 0.82rem;
+    }
+    .search-shortcut {
+        display: none !important;
+    }
+    .topbar-actions {
+        gap: 0.35rem;
+        flex-shrink: 0;
+    }
+    .admin-name,
+    .admin-role {
+        display: none !important;
+    }
+    .admin-profile-pill {
+        padding: 0.2rem !important;
+        border-radius: 50% !important;
+        gap: 0 !important;
+    }
+    .admin-avatar {
+        width: 34px;
+        height: 34px;
+    }
+    .topbar-divider {
+        display: none !important;
+    }
+    #adminWsStatusIndicator {
+        padding: 6px 8px !important;
+        gap: 0 !important;
+        font-size: 0 !important;
+    }
+    #adminWsStatusIndicator span:first-child {
+        display: inline-block !important;
+        margin: 0 !important;
+    }
+    #adminWsStatusIndicator span:last-child {
+        display: none !important;
+    }
+    .sidebar-toggle-btn {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+    }
+    .topbar-theme-toggle {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+    }
+    .topbar-icon-pill {
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .admin-topbar {
+        margin: 0.5rem 0.65rem 0;
+        padding: 0.4rem 0.65rem;
+        border-radius: 18px;
+    }
+    .admin-content {
+        padding: 1rem 0.65rem 2rem;
+    }
+    .stats-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+    }
+    .action-text {
+        display: none;
+    }
+    .fashion-cursive-tag {
+        font-size: 1.75rem;
+    }
+    .dashboard-title {
+        font-size: 1.6rem;
+    }
+    .lux-card,
+    .table-card {
+        padding: 1rem;
+        border-radius: 16px;
+    }
+}
+
+/* ==============================================================================
+   Responsive Table Container & Luxury Scrollbars
+   ============================================================================== */
+.table-responsive-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 16px;
+    position: relative;
+}
+
+.table-responsive-wrapper::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive-wrapper::-webkit-scrollbar-track {
+    background: rgba(230, 218, 202, 0.25);
+    border-radius: 10px;
+}
+
+.table-responsive-wrapper::-webkit-scrollbar-thumb {
+    background: #C5A059;
+    border-radius: 10px;
+}
+
+html[data-theme="dark"] .table-responsive-wrapper::-webkit-scrollbar-track,
+body.dark-theme .table-responsive-wrapper::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+html[data-theme="dark"] .table-responsive-wrapper::-webkit-scrollbar-thumb,
+body.dark-theme .table-responsive-wrapper::-webkit-scrollbar-thumb {
+    background: #8C6A29;
+}
+
+/* Prevent flex container overflow on mobile */
+.admin-main {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+.admin-content {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
