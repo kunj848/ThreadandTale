@@ -303,17 +303,116 @@ if ($totalRevenue > 0) {
         border: 1.5px solid var(--tt-sidebar-border) !important;
         box-shadow: 0 0 35px rgba(212, 175, 55, 0.15), 0 20px 50px rgba(0, 0, 0, 0.4) !important;
         border-radius: 26px !important;
-        margin: 1.25rem 0 1.25rem 1.25rem !important;
         height: calc(100vh - 2.5rem) !important;
         backdrop-filter: blur(25px) !important;
-        z-index: 100 !important;
         overflow-y: auto !important;
         scrollbar-width: none !important;
         -ms-overflow-style: none !important;
-        transition: all 0.3s ease !important;
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease !important;
     }
     .admin-sidebar::-webkit-scrollbar {
         display: none !important;
+    }
+
+    /* Desktop View: Fixed Docked Left Sidebar */
+    @media (min-width: 993px) {
+        .admin-sidebar {
+            position: fixed !important;
+            top: 1.25rem !important;
+            left: 1.25rem !important;
+            bottom: 1.25rem !important;
+            width: 260px !important;
+            margin: 0 !important;
+            z-index: 1000 !important;
+            transform: none !important;
+        }
+        .admin-main {
+            margin-left: 285px !important;
+            width: calc(100% - 285px) !important;
+            padding: 1.25rem 1.5rem 2.5rem 1rem !important;
+        }
+        .sidebar-toggle-btn {
+            display: none !important;
+        }
+        .sidebar-close-btn {
+            display: none !important;
+        }
+        .sidebar-backdrop {
+            display: none !important;
+        }
+    }
+
+    /* Mobile & Tablet View: Off-canvas Floating Drawer Sidebar */
+    @media (max-width: 992px) {
+        .admin-sidebar {
+            position: fixed !important;
+            top: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            width: 280px !important;
+            max-width: 85vw !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            border-radius: 0 24px 24px 0 !important;
+            border-left: none !important;
+            z-index: 99999 !important;
+            transform: translateX(-105%) !important;
+            box-shadow: none !important;
+        }
+        .admin-sidebar.open {
+            transform: translateX(0) !important;
+            box-shadow: 15px 0 50px rgba(0, 0, 0, 0.85) !important;
+        }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed !important;
+            inset: 0 !important;
+            background: rgba(10, 6, 4, 0.75) !important;
+            backdrop-filter: blur(8px) !important;
+            -webkit-backdrop-filter: blur(8px) !important;
+            z-index: 99990 !important;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-backdrop.active {
+            display: block !important;
+            opacity: 1 !important;
+        }
+        .sidebar-close-btn {
+            display: flex !important;
+            position: absolute !important;
+            top: 1rem !important;
+            right: 1rem !important;
+            width: 36px !important;
+            height: 36px !important;
+            border-radius: 50% !important;
+            background: rgba(212, 175, 55, 0.15) !important;
+            border: 1px solid var(--tt-card-border) !important;
+            color: var(--tt-gold-bright) !important;
+            font-size: 1rem !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            z-index: 100000 !important;
+        }
+        .sidebar-toggle-btn {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 38px !important;
+            height: 38px !important;
+            border-radius: 50% !important;
+            background: var(--tt-pill-bg) !important;
+            border: 1px solid var(--tt-card-border) !important;
+            color: var(--tt-text-main) !important;
+            cursor: pointer !important;
+            flex-shrink: 0 !important;
+        }
+        .admin-main {
+            margin-left: 0 !important;
+            width: 100% !important;
+            padding: 0.75rem 0.65rem 2.5rem !important;
+        }
     }
 
     .sidebar-header {
@@ -940,32 +1039,139 @@ if ($totalRevenue > 0) {
         margin-left: auto;
     }
 
-    /* Responsive */
+    /* Comprehensive Responsive Overrides */
     @media (max-width: 1200px) {
         .stats-grid-5 {
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 1rem !important;
         }
         .analytics-grid-3 {
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr !important;
+            gap: 1.25rem !important;
         }
         .hero-mannequin-wrap {
-            display: none;
+            display: none !important;
         }
     }
-    @media (max-width: 860px) {
-        .stats-grid-5 {
-            grid-template-columns: 1fr;
+
+    @media (max-width: 992px) {
+        .admin-topbar {
+            margin-bottom: 1rem !important;
+            padding: 0.5rem 0.85rem !important;
+            border-radius: 20px !important;
         }
-        .admin-main {
-            padding: 1rem;
+        .topbar-search {
+            max-width: 220px !important;
+        }
+        .search-shortcut {
+            display: none !important;
+        }
+        .hero-silk-banner {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            padding: 1.6rem 1.4rem !important;
+            gap: 1.25rem !important;
+            border-radius: 20px !important;
+        }
+        .hero-banner-right {
+            align-items: flex-start !important;
+            width: 100% !important;
+        }
+        .dashboard-title {
+            font-size: 2rem !important;
+        }
+        .fashion-cursive-tag {
+            font-size: 1.7rem !important;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-grid-5 {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 0.85rem !important;
+        }
+        .stat-glass-card {
+            padding: 1.1rem 1rem !important;
+        }
+        .stat-card-value {
+            font-size: 1.55rem !important;
+        }
+        .analytics-glass-card,
+        .table-card {
+            padding: 1.15rem 1rem !important;
+            border-radius: 18px !important;
+        }
+        .revenue-highlight-amount {
+            font-size: 1.85rem !important;
+        }
+        .categories-flex-wrap {
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+        }
+        .category-legend-list {
+            width: 100% !important;
         }
         .product-filter-bar {
-            flex-direction: column;
-            align-items: stretch;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            padding: 0.85rem !important;
+            gap: 9px !important;
+        }
+        .filter-input-wrap {
+            min-width: 100% !important;
+            width: 100% !important;
+        }
+        .card-filter-select {
+            width: 100% !important;
         }
         .filter-counter-badge {
-            margin-left: 0;
-            text-align: right;
+            margin-left: 0 !important;
+            text-align: right !important;
+        }
+        .card-header-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 0.85rem !important;
+        }
+        .admin-table {
+            min-width: 650px !important;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .stats-grid-5 {
+            grid-template-columns: 1fr !important;
+            gap: 0.75rem !important;
+        }
+        .topbar-search {
+            max-width: 150px !important;
+        }
+        .topbar-search input {
+            font-size: 0.78rem !important;
+        }
+        .admin-role {
+            display: none !important;
+        }
+        .admin-name {
+            font-size: 0.76rem !important;
+            max-width: 80px !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+        #adminWsStatusIndicator span:last-child {
+            display: none !important;
+        }
+        .dashboard-title {
+            font-size: 1.7rem !important;
+        }
+        .dashboard-subtitle {
+            font-size: 0.84rem !important;
+        }
+        .date-range-pill {
+            font-size: 0.78rem !important;
+            padding: 0.45rem 0.85rem !important;
         }
     }
     </style>
@@ -1817,7 +2023,33 @@ if ($totalRevenue > 0) {
         }
     };
 
-    document.addEventListener('DOMContentLoaded', initDashboardCharts);
+    document.addEventListener('DOMContentLoaded', function() {
+        initDashboardCharts();
+
+        // Close sidebar on link click in mobile view
+        const sidebarLinks = document.querySelectorAll('#adminSidebar .sidebar-link');
+        sidebarLinks.forEach(function(link) {
+            link.addEventListener('click', function() {
+                if (window.innerWidth <= 992) {
+                    toggleAdminSidebar(false);
+                }
+            });
+        });
+
+        // Close sidebar on Escape key
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                toggleAdminSidebar(false);
+            }
+        });
+
+        // Automatically close drawer if resized to desktop
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 992) {
+                toggleAdminSidebar(false);
+            }
+        });
+    });
 </script>
 </body>
 </html>
