@@ -126,3 +126,4 @@ if ($target === 'localhost') {
     echo json_encode(['success' => false, 'message' => 'Unknown deployment target.']);
     exit;
 }
+

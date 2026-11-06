@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /client/index.php
+    healthCheckPath: /api/v1/keepalive.php
     envVars:
       - key: APP_NAME
         value: "Thread & Tale"

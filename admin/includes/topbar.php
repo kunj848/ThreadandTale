@@ -14,6 +14,11 @@
     })();
 </script>
 
+<?php
+// Haute Couture Luxury Admin Preloader
+require_once __DIR__ . '/preloader.php';
+?>
+
 <header class="admin-topbar">
     <div class="topbar-left-wrap">
         <!-- Mobile Sidebar Toggle Hamburger -->

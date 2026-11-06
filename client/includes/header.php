@@ -91,6 +91,11 @@ $categories = ProductService::getCategories(true);
 </head>
 <body>
 
+<?php
+// Haute Couture Luxury Preloader / Splash Guard
+require_once __DIR__ . '/preloader.php';
+?>
+
 <!-- 1. Top Festive Promo Announcement Bar (Matching Reference Mockup) -->
 <div class="top-promo-bar">
     <div class="container top-promo-container">
