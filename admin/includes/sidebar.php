@@ -30,12 +30,12 @@ if (empty($currentPage)) {
         </a>
 
         <!-- Products with Collapsible Submenu matching mockup -->
-        <div class="sidebar-menu-group <?= in_array($currentPage, ['products', 'product-add', 'product-edit', 'categories']) ? 'expanded' : '' ?>">
-            <a href="<?= base_url('admin/products.php') ?>" class="sidebar-link <?= in_array($currentPage, ['products', 'product-add', 'product-edit']) ? 'active' : '' ?>">
+        <div class="sidebar-menu-group <?= in_array($currentPage, ['products', 'product-add', 'product-edit', 'categories']) ? 'expanded' : '' ?>" id="productsMenuGroup">
+            <div class="sidebar-link <?= in_array($currentPage, ['products', 'product-add', 'product-edit']) ? 'active' : '' ?>" onclick="toggleSidebarMenu('productsMenuGroup')" style="cursor: pointer;">
                 <i class="fas fa-box"></i>
                 <span>Products</span>
                 <i class="fas fa-chevron-down sidebar-chevron"></i>
-            </a>
+            </div>
             <div class="sidebar-submenu">
                 <a href="<?= base_url('admin/product-add.php') ?>" class="submenu-link <?= $currentPage === 'product-add' ? 'active' : '' ?>">
                     <span class="sub-dot"></span> Add New Product
@@ -55,11 +55,13 @@ if (empty($currentPage)) {
             </div>
         </div>
 
-        <a href="<?= base_url('admin/inventory.php') ?>" class="sidebar-link <?= $currentPage === 'inventory' ? 'active' : '' ?>">
-            <i class="fas fa-warehouse"></i>
-            <span>Inventory</span>
-            <i class="fas fa-chevron-down sidebar-chevron"></i>
-        </a>
+        <div class="sidebar-menu-group" id="inventoryMenuGroup">
+            <a href="<?= base_url('admin/inventory.php') ?>" class="sidebar-link <?= $currentPage === 'inventory' ? 'active' : '' ?>">
+                <i class="fas fa-warehouse"></i>
+                <span>Inventory</span>
+                <i class="fas fa-chevron-down sidebar-chevron"></i>
+            </a>
+        </div>
 
         <a href="<?= base_url('admin/orders.php') ?>" class="sidebar-link <?= $currentPage === 'orders' ? 'active' : '' ?>">
             <i class="fas fa-shopping-cart"></i>
@@ -110,6 +112,13 @@ if (empty($currentPage)) {
 
 <!-- Global Admin Mobile Drawer Sidebar Controller -->
 <script>
+    function toggleSidebarMenu(groupId) {
+        const group = document.getElementById(groupId);
+        if (group) {
+            group.classList.toggle('expanded');
+        }
+    }
+
     if (typeof window.toggleAdminSidebar !== 'function') {
         window.toggleAdminSidebar = function(forceState) {
             const sidebar = document.getElementById('adminSidebar');

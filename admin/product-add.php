@@ -483,7 +483,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             color: #5B21B6;
         }
 
-        /* Size Stock Distribution Boxes */
+        /* Color Variant Row Styling matching mockup */
+        .color-variant-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #F8F7FD;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: 1px solid #EDE9FE;
+            transition: all 0.2s ease;
+        }
+        .color-variant-row:hover {
+            border-color: #DDD6FE;
+            background: #F5F3FF;
+        }
+        .color-swatch-box {
+            width: 38px;
+            height: 24px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .color-swatch-box:hover {
+            transform: scale(1.08);
+        }
+        .color-name-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1F2937;
+        }
+        .color-name-input::placeholder {
+            color: #9CA3AF;
+            font-weight: 500;
+        }
+        .color-hex-tag {
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6B7280;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #E5E7EB;
+            cursor: pointer;
+        }
+        .color-trash-btn {
+            background: none;
+            border: none;
+            color: #EF4444;
+            cursor: pointer;
+            font-size: 15px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .color-trash-btn:hover {
+            color: #DC2626;
+            background: #FEE2E2;
+        }
         .variant-stock-grid {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -1037,15 +1103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             </div>
 
                             <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[0][hex]" value="#1E3A8A" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[0][name]" value="Royal Navy Blue" placeholder="Color Name (e.g. Royal Navy Blue)" class="padd-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                                <div class="color-variant-row" id="colorRow_0">
+                                    <div class="color-swatch-box" id="colorSwatch_0" style="background-color: #162D88;" onclick="document.getElementById('colorInput_0').click()" title="Click to pick color"></div>
+                                    <input type="color" name="colors[0][hex]" id="colorInput_0" value="#162D88" style="display: none;" onchange="updateColorRow(0, this.value)">
+                                    <input type="text" name="colors[0][name]" value="Royal Navy Blue" placeholder="Color Name (e.g. Royal Navy Blue)" class="color-name-input" required>
+                                    <span class="color-hex-tag" id="colorHexText_0" onclick="document.getElementById('colorInput_0').click()">#162D88</span>
+                                    <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
                                 </div>
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[1][hex]" value="#B68620" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[1][name]" value="Antique Gold" placeholder="Color Name (e.g. Antique Gold)" class="padd-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                                <div class="color-variant-row" id="colorRow_1">
+                                    <div class="color-swatch-box" id="colorSwatch_1" style="background-color: #C9A227;" onclick="document.getElementById('colorInput_1').click()" title="Click to pick color"></div>
+                                    <input type="color" name="colors[1][hex]" id="colorInput_1" value="#C9A227" style="display: none;" onchange="updateColorRow(1, this.value)">
+                                    <input type="text" name="colors[1][name]" value="Antique Gold" placeholder="Color Name (e.g. Antique Gold)" class="color-name-input" required>
+                                    <span class="color-hex-tag" id="colorHexText_1" onclick="document.getElementById('colorInput_1').click()">#C9A227</span>
+                                    <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -1499,16 +1569,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    function updateColorRow(idx, hexVal) {
+        var swatch = document.getElementById('colorSwatch_' + idx);
+        var hexTag = document.getElementById('colorHexText_' + idx);
+        if (swatch) swatch.style.backgroundColor = hexVal;
+        if (hexTag) hexTag.textContent = hexVal.toUpperCase();
+    }
+
     function addColorRow() {
         var container = document.getElementById('colorsContainer');
-        var idx = container.children.length;
+        var idx = new Date().getTime(); // unique index
+        var defaultHex = '#7C3AED';
         var div = document.createElement('div');
         div.className = 'color-variant-row';
-        div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+        div.id = 'colorRow_' + idx;
         div.innerHTML = `
-            <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-            <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name (e.g. Lavender Violet)" class="padd-input" style="flex: 1; height: 38px;">
-            <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${defaultHex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color"></div>
+            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="display: none;" onchange="updateColorRow('${idx}', this.value)">
+            <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name (e.g. Lavender Violet)" class="color-name-input" required>
+            <span class="color-hex-tag" id="colorHexText_${idx}" onclick="document.getElementById('colorInput_${idx}').click()">${defaultHex.toUpperCase()}</span>
+            <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
         `;
         container.appendChild(div);
     }

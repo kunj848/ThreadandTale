@@ -800,11 +800,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
 
                         <div id="editColorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                            <?php foreach ($savedColors as $cIdx => $col): ?>
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[<?= $cIdx ?>][hex]" value="<?= htmlspecialchars($col['hex'] ?? '#000000') ?>" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[<?= $cIdx ?>][name]" value="<?= htmlspecialchars($col['name'] ?? '') ?>" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                            <?php foreach ($savedColors as $cIdx => $col): 
+                                $hexVal = !empty($col['hex']) ? $col['hex'] : '#162D88';
+                                $colName = !empty($col['name']) ? $col['name'] : '';
+                            ?>
+                                <div class="color-variant-row" id="editColorRow_<?= $cIdx ?>" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #F8F7FD; padding: 10px 16px; border-radius: 12px; border: 1px solid #EDE9FE;">
+                                    <div class="color-swatch-box" id="editColorSwatch_<?= $cIdx ?>" style="width: 38px; height: 24px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0 2px 6px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer; background-color: <?= htmlspecialchars($hexVal) ?>;" onclick="document.getElementById('editColorInput_<?= $cIdx ?>').click()" title="Click to pick color"></div>
+                                    <input type="color" name="colors[<?= $cIdx ?>][hex]" id="editColorInput_<?= $cIdx ?>" value="<?= htmlspecialchars($hexVal) ?>" style="display: none;" onchange="updateEditColorRow('<?= $cIdx ?>', this.value)">
+                                    <input type="text" name="colors[<?= $cIdx ?>][name]" value="<?= htmlspecialchars($colName) ?>" placeholder="Color Name" class="epi-input" style="flex: 1; border: none; background: transparent; font-weight: 600; outline: none;" required>
+                                    <span class="color-hex-tag" id="editColorHexText_<?= $cIdx ?>" onclick="document.getElementById('editColorInput_<?= $cIdx ?>').click()" style="font-family: monospace; font-size: 12px; font-weight: 600; color: #6B7280; background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB; cursor: pointer;"><?= strtoupper(htmlspecialchars($hexVal)) ?></span>
+                                    <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" style="background: none; border: none; color: #EF4444; cursor: pointer; font-size: 15px; padding: 6px 8px; border-radius: 6px;" title="Delete color"><i class="fas fa-trash-alt"></i></button>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -996,16 +1001,27 @@ function handleMultiImageSelect(input) {
     }
 }
 
+function updateEditColorRow(idx, hexVal) {
+    var swatch = document.getElementById('editColorSwatch_' + idx);
+    var hexTag = document.getElementById('editColorHexText_' + idx);
+    if (swatch) swatch.style.backgroundColor = hexVal;
+    if (hexTag) hexTag.textContent = hexVal.toUpperCase();
+}
+
 function addEditColorRow() {
     var container = document.getElementById('editColorsContainer');
-    var idx = container.children.length;
+    var idx = new Date().getTime();
+    var defaultHex = '#7C3AED';
     var div = document.createElement('div');
     div.className = 'color-variant-row';
-    div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+    div.id = 'editColorRow_' + idx;
+    div.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #F8F7FD; padding: 10px 16px; border-radius: 12px; border: 1px solid #EDE9FE;';
     div.innerHTML = `
-        <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-        <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
-        <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+        <div class="color-swatch-box" id="editColorSwatch_${idx}" style="width: 38px; height: 24px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0 2px 6px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer; background-color: ${defaultHex};" onclick="document.getElementById('editColorInput_${idx}').click()" title="Click to pick color"></div>
+        <input type="color" name="colors[${idx}][hex]" id="editColorInput_${idx}" value="${defaultHex}" style="display: none;" onchange="updateEditColorRow('${idx}', this.value)">
+        <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name" class="epi-input" style="flex: 1; border: none; background: transparent; font-weight: 600; outline: none;" required>
+        <span class="color-hex-tag" id="editColorHexText_${idx}" onclick="document.getElementById('editColorInput_${idx}').click()" style="font-family: monospace; font-size: 12px; font-weight: 600; color: #6B7280; background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB; cursor: pointer;">${defaultHex.toUpperCase()}</span>
+        <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" style="background: none; border: none; color: #EF4444; cursor: pointer; font-size: 15px; padding: 6px 8px; border-radius: 6px;" title="Delete color"><i class="fas fa-trash-alt"></i></button>
     `;
     container.appendChild(div);
 }
