@@ -1245,8 +1245,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
                                 <!-- Item 1: Royal Navy Blue -->
                                 <div class="color-variant-row" id="colorRow_0">
-                                    <div class="color-swatch-box" id="colorSwatch_0" style="background-color: #162D88;" onclick="document.getElementById('colorInput_0').click()" title="Click to pick color"></div>
-                                    <input type="color" name="colors[0][hex]" id="colorInput_0" value="#162D88" style="display: none;" onchange="updateColorRow(0, this.value)">
+                                    <div class="color-swatch-box" id="colorSwatch_0" style="background-color: #162D88; position: relative;" onclick="document.getElementById('colorInput_0').click()" title="Click to pick color">
+                                        <input type="color" name="colors[0][hex]" id="colorInput_0" value="#162D88" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow(0, this.value)">
+                                    </div>
                                     
                                     <div class="color-info-col">
                                         <input type="text" name="colors[0][name]" id="colorName_0" value="Royal Navy Blue" placeholder="Color Name" class="color-name-input" required>
@@ -1276,8 +1277,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                                 <!-- Item 2: Antique Gold -->
                                 <div class="color-variant-row" id="colorRow_1">
-                                    <div class="color-swatch-box" id="colorSwatch_1" style="background-color: #C9A227;" onclick="document.getElementById('colorInput_1').click()" title="Click to pick color"></div>
-                                    <input type="color" name="colors[1][hex]" id="colorInput_1" value="#C9A227" style="display: none;" onchange="updateColorRow(1, this.value)">
+                                    <div class="color-swatch-box" id="colorSwatch_1" style="background-color: #C9A227; position: relative;" onclick="document.getElementById('colorInput_1').click()" title="Click to pick color">
+                                        <input type="color" name="colors[1][hex]" id="colorInput_1" value="#C9A227" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow(1, this.value)">
+                                    </div>
                                     
                                     <div class="color-info-col">
                                         <input type="text" name="colors[1][name]" id="colorName_1" value="Antique Gold" placeholder="Color Name" class="color-name-input" required>
@@ -1954,8 +1956,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
         div.innerHTML = `
-            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${defaultHex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color"></div>
-            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="display: none;" onchange="updateColorRow('${idx}', this.value)">
+            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${defaultHex}; position: relative;" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow('${idx}', this.value)">
+            </div>
             
             <div class="color-info-col">
                 <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${autoName}" placeholder="Color Name" class="color-name-input" required>
@@ -1983,12 +1986,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             </div>
         `;
         container.appendChild(div);
-
-        // Open native color picker right away for new row
-        setTimeout(function() {
-            var picker = document.getElementById('colorInput_' + idx);
-            if (picker) picker.click();
-        }, 100);
     }
 
     function copyColorHex(hex) {
