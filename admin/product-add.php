@@ -178,20 +178,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             align-items: center;
             gap: 8px;
             font-size: 13px;
-            color: #796856;
+            color: #6B7280;
             font-weight: 500;
         }
         .padd-breadcrumbs a {
-            color: #796856;
+            color: #6B7280;
             text-decoration: none;
             transition: color 0.2s;
         }
         .padd-breadcrumbs a:hover {
-            color: #c59b27;
+            color: #7C3AED;
         }
         .padd-breadcrumbs span.curr {
-            color: #2b1f17;
-            font-weight: 600;
+            color: #111827;
+            font-weight: 700;
         }
 
         /* Top Action Bar with Title & Discard/Save Buttons */
@@ -207,29 +207,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             gap: 14px;
         }
         .padd-title-icon-box {
-            width: 44px;
-            height: 44px;
+            width: 48px;
+            height: 48px;
             border-radius: 14px;
-            background: #FDFBF7;
-            border: 1px solid #EADCCB;
+            background: #EDE9FE;
+            border: 1px solid #DDD6FE;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #b5832e;
-            font-size: 18px;
-            box-shadow: 0 4px 12px rgba(60, 40, 20, 0.04);
+            color: #7C3AED;
+            font-size: 22px;
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.12);
         }
         .padd-title-h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 26px;
-            font-weight: 700;
-            color: #1a120c;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: #111827;
             margin: 0;
-            letter-spacing: -0.3px;
+            letter-spacing: -0.5px;
         }
         .padd-title-sub {
-            font-size: 13px;
-            color: #83705f;
+            font-size: 13.5px;
+            color: #6B7280;
             margin: 3px 0 0 0;
         }
         .padd-header-actions {
@@ -239,61 +239,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .btn-padd-discard {
             background: #ffffff;
-            color: #4a3b2c;
-            border: 1px solid #D9CBBA;
+            color: #374151;
+            border: 1px solid #D1D5DB;
             border-radius: 12px;
-            padding: 10px 22px;
-            font-size: 13.5px;
+            padding: 10px 24px;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
             transition: all 0.2s;
         }
         .btn-padd-discard:hover {
-            background: #F7F2EB;
-            color: #2b1f17;
+            background: #F3F4F6;
+            color: #111827;
         }
         .btn-padd-save {
-            background: #23180F;
+            background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
             color: #ffffff;
             border: none;
             border-radius: 12px;
-            padding: 10px 24px;
-            font-size: 13.5px;
-            font-weight: 600;
+            padding: 10px 26px;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
             transition: all 0.25s;
-            box-shadow: 0 6px 18px rgba(35, 24, 15, 0.2);
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.35);
         }
         .btn-padd-save:hover {
-            background: #3e2c1c;
+            background: linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%);
             transform: translateY(-2px);
-            box-shadow: 0 8px 22px rgba(35, 24, 15, 0.3);
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45);
         }
 
         /* 2-Column Main Layout Grid strictly matching mockup 2 */
         .padd-grid {
             display: grid;
             grid-template-columns: 2fr 1fr;
-            gap: 22px;
+            gap: 24px;
             align-items: start;
         }
         .padd-col-left, .padd-col-right {
             display: flex;
             flex-direction: column;
-            gap: 22px;
+            gap: 24px;
         }
 
         /* Reusable Card */
         .padd-card {
             background: #ffffff;
             border-radius: 20px;
-            border: 1px solid rgba(225, 214, 200, 0.7);
-            padding: 24px 26px;
-            box-shadow: 0 6px 20px rgba(60, 40, 20, 0.03);
+            border: 1px solid #E5E7EB;
+            padding: 24px 28px;
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.04);
         }
         .padd-card-header {
             display: flex;
@@ -307,39 +307,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             gap: 12px;
         }
         .padd-card-icon {
-            width: 36px;
-            height: 36px;
+            width: 38px;
+            height: 38px;
             border-radius: 10px;
-            background: #FAF3EB;
-            border: 1px solid #EADBCC;
-            color: #b5832e;
+            background: #F5F3FF;
+            border: 1px solid #EDE9FE;
+            color: #7C3AED;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
+            font-size: 16px;
         }
         .padd-card-title {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             font-size: 18px;
-            font-weight: 700;
-            color: #1b120c;
+            font-weight: 800;
+            color: #111827;
             margin: 0;
         }
         .padd-card-sub {
-            font-size: 12px;
-            color: #8c7866;
+            font-size: 12.5px;
+            color: #6B7280;
             margin: 2px 0 0 0;
         }
 
         /* Header Right Buttons */
         .btn-add-multiple-items {
-            background: #FDFBF8;
-            border: 1px solid #E2D3C0;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
             border-radius: 10px;
             padding: 6px 14px;
             font-size: 12.5px;
-            font-weight: 600;
-            color: #2b1f17;
+            font-weight: 700;
+            color: #7C3AED;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -347,9 +347,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .btn-add-multiple-items:hover {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
         }
 
         /* Form Fields */
@@ -359,12 +359,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-label {
             display: block;
             font-size: 13px;
-            font-weight: 600;
-            color: #2b1f17;
+            font-weight: 700;
+            color: #1F2937;
             margin-bottom: 7px;
         }
         .padd-label span.req {
-            color: #d93838;
+            color: #EF4444;
         }
         .padd-input-wrap {
             position: relative;
@@ -374,19 +374,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             left: 14px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 13px;
-            color: #9e8975;
+            font-size: 14px;
+            color: #8B5CF6;
         }
         .padd-input-wrap input,
         .padd-input-wrap select,
         .padd-input-wrap textarea {
             width: 100%;
             border-radius: 12px;
-            background: #FAF8F5;
-            border: 1px solid #E5D9CB;
-            padding: 10px 14px 10px 38px;
-            font-size: 13px;
-            color: #1a120c;
+            background: #F8F7FD;
+            border: 1px solid #E5E7EB;
+            padding: 11px 14px 11px 40px;
+            font-size: 13.5px;
+            color: #111827;
             outline: none;
             transition: all 0.2s;
             font-family: inherit;
@@ -395,8 +395,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-input-wrap select:focus,
         .padd-input-wrap textarea:focus {
             background: #ffffff;
-            border-color: #b5832e;
-            box-shadow: 0 0 0 3px rgba(181, 131, 46, 0.12);
+            border-color: #7C3AED;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
         }
 
         /* Row Grids */
@@ -413,19 +413,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         /* Tip Callout Note */
         .padd-tip-box {
-            background: #FDF9F2;
-            border: 1px solid #F0E3D1;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
             border-radius: 12px;
             padding: 10px 14px;
             display: flex;
             align-items: center;
             gap: 10px;
             font-size: 12px;
-            color: #88725d;
+            color: #6D28D9;
             margin-top: 14px;
         }
         .padd-tip-box i {
-            color: #c59b27;
+            color: #7C3AED;
         }
 
         /* Size Variants Pills matching mockup */
@@ -444,12 +444,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             height: 38px;
             padding: 0 12px;
             border-radius: 10px;
-            background: #FAF8F5;
-            border: 1px solid #E0D3C3;
+            background: #F8F7FD;
+            border: 1px solid #E5E7EB;
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
-            color: #3e2f20;
+            color: #374151;
             transition: all 0.2s;
             user-select: none;
         }
@@ -458,14 +458,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .size-pill-label.active,
         .size-pill-label:has(input:checked) {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
         }
         .btn-custom-size {
-            background: #FAF3EB;
-            border: 1px dashed #C59B27;
-            color: #9d7524;
+            background: #F5F3FF;
+            border: 1px dashed #7C3AED;
+            color: #6D28D9;
             border-radius: 10px;
             height: 38px;
             padding: 0 14px;
@@ -478,8 +479,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .btn-custom-size:hover {
-            background: #F5EAE0;
-            color: #795712;
+            background: #EDE9FE;
+            color: #5B21B6;
         }
 
         /* Size Stock Distribution Boxes */
@@ -489,11 +490,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             gap: 12px;
             margin-top: 16px;
             padding-top: 14px;
-            border-top: 1px dashed #E5D7C6;
+            border-top: 1px dashed #E5E7EB;
         }
         .variant-stock-item {
-            background: #FAF8F5;
-            border: 1px solid #EADBCC;
+            background: #F8F7FD;
+            border: 1px solid #EDE9FE;
             border-radius: 10px;
             padding: 8px 10px;
             text-align: center;
@@ -567,8 +568,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         /* Image Dropzone matching mockup 2 */
         .padd-dropzone {
-            border: 1.5px dashed #D6C2AA;
-            background: #FAF7F2;
+            border: 1.5px dashed #C4B5FD;
+            background: #F8F7FD;
             border-radius: 16px;
             padding: 28px 18px;
             text-align: center;
@@ -577,27 +578,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             position: relative;
         }
         .padd-dropzone:hover {
-            background: #F5EFE6;
-            border-color: #b5832e;
+            background: #EDE9FE;
+            border-color: #7C3AED;
         }
         .padd-dropzone-cloud-icon {
             font-size: 34px;
-            color: #CCA36D;
+            color: #8B5CF6;
             margin-bottom: 8px;
         }
         .padd-dropzone-title {
             font-size: 13.5px;
             font-weight: 700;
-            color: #23180F;
+            color: #111827;
             margin-bottom: 2px;
         }
         .padd-dropzone-title span.click-browse {
-            color: #b5832e;
+            color: #7C3AED;
             text-decoration: underline;
         }
         .padd-dropzone-sub {
             font-size: 11px;
-            color: #927e6b;
+            color: #6B7280;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -605,7 +606,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             margin-top: 6px;
         }
         .padd-dropzone-sub i {
-            color: #16a34a;
+            color: #10B981;
         }
 
         /* Gallery Thumbnails Grid matching mockup 2 */
@@ -620,8 +621,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             aspect-ratio: 3/4;
             border-radius: 12px;
             overflow: hidden;
-            border: 1px solid #EADBCC;
-            background: #FAF8F5;
+            border: 1px solid #E5E7EB;
+            background: #F9FAFB;
         }
         .padd-gallery-thumb-box img {
             width: 100%;
@@ -632,7 +633,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             position: absolute;
             top: 6px;
             left: 6px;
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
             font-size: 9.5px;
             font-weight: 700;
@@ -647,8 +648,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             height: 22px;
             border-radius: 6px;
             background: #ffffff;
-            color: #dc2626;
-            border: 1px solid #EADCCB;
+            color: #EF4444;
+            border: 1px solid #E5E7EB;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -657,7 +658,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .padd-thumb-trash-btn:hover {
-            background: #dc2626;
+            background: #EF4444;
             color: #ffffff;
         }
 
@@ -680,7 +681,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             left: 0;
             right: 0;
             bottom: 0;
-            background-color: #d5c8b8;
+            background-color: #D1D5DB;
             transition: .3s;
             border-radius: 24px;
         }
@@ -697,7 +698,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             box-shadow: 0 2px 4px rgba(0,0,0,0.15);
         }
         .switch-toggle input:checked + .switch-slider {
-            background-color: #b5832e;
+            background-color: #7C3AED;
         }
         .switch-toggle input:checked + .switch-slider:before {
             transform: translateX(20px);
@@ -709,7 +710,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             align-items: center;
             justify-content: space-between;
             padding: 12px 0;
-            border-bottom: 1px solid #F3ECE1;
+            border-bottom: 1px solid #F3F4F6;
         }
         .padd-setting-row:last-child {
             border-bottom: none;
@@ -723,36 +724,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-setting-title {
             font-size: 13px;
             font-weight: 600;
-            color: #1a120c;
+            color: #111827;
         }
         .padd-setting-sub {
             font-size: 11px;
-            color: #8c7866;
+            color: #6B7280;
         }
 
         /* Fashion Tag Chip Badges */
         .tag-chip {
-            background: #FAF5ED;
-            border: 1px solid #EADCCB;
-            color: #795712;
-            padding: 3px 9px;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
+            color: #6D28D9;
+            padding: 4px 10px;
             border-radius: 8px;
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             user-select: none;
             transition: all 0.2s;
         }
         .tag-chip:hover {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
             transform: translateY(-1px);
         }
         .tag-chip.active {
-            background: #b5832e;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #b5832e;
+            border-color: #7C3AED;
         }
 
         @media (max-width: 1024px) {
@@ -761,6 +762,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             }
             .grid-3-col, .grid-4-col {
                 grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 640px) {
+            .grid-3-col, .grid-4-col {
+                grid-template-columns: 1fr;
+            }
+            .padd-topbar-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+            }
+            .padd-header-actions {
+                width: 100%;
+            }
+            .btn-padd-discard, .btn-padd-save {
+                flex: 1;
+                text-align: center;
+                justify-content: center;
             }
         }
     </style>

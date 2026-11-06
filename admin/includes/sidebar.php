@@ -29,19 +29,36 @@ if (empty($currentPage)) {
             <span>Dashboard</span>
         </a>
 
-        <a href="<?= base_url('admin/products.php') ?>" class="sidebar-link <?= in_array($currentPage, ['products', 'product-add', 'product-edit']) ? 'active' : '' ?>">
-            <i class="fas fa-box"></i>
-            <span>Products</span>
-        </a>
-
-        <a href="<?= base_url('admin/categories.php') ?>" class="sidebar-link <?= $currentPage === 'categories' ? 'active' : '' ?>">
-            <i class="fas fa-th-large"></i>
-            <span>Categories</span>
-        </a>
+        <!-- Products with Collapsible Submenu matching mockup -->
+        <div class="sidebar-menu-group <?= in_array($currentPage, ['products', 'product-add', 'product-edit', 'categories']) ? 'expanded' : '' ?>">
+            <a href="<?= base_url('admin/products.php') ?>" class="sidebar-link <?= in_array($currentPage, ['products', 'product-add', 'product-edit']) ? 'active' : '' ?>">
+                <i class="fas fa-box"></i>
+                <span>Products</span>
+                <i class="fas fa-chevron-down sidebar-chevron"></i>
+            </a>
+            <div class="sidebar-submenu">
+                <a href="<?= base_url('admin/product-add.php') ?>" class="submenu-link <?= $currentPage === 'product-add' ? 'active' : '' ?>">
+                    <span class="sub-dot"></span> Add New Product
+                </a>
+                <a href="<?= base_url('admin/products.php') ?>" class="submenu-link <?= $currentPage === 'products' ? 'active' : '' ?>">
+                    <span class="sub-dot"></span> All Products
+                </a>
+                <a href="<?= base_url('admin/categories.php') ?>" class="submenu-link <?= $currentPage === 'categories' ? 'active' : '' ?>">
+                    <span class="sub-dot"></span> Categories
+                </a>
+                <a href="#" class="submenu-link" onclick="alert('Product Attributes management available in enterprise suite.'); return false;">
+                    <span class="sub-dot"></span> Attributes
+                </a>
+                <a href="#" class="submenu-link" onclick="alert('Reviews management available.'); return false;">
+                    <span class="sub-dot"></span> Reviews
+                </a>
+            </div>
+        </div>
 
         <a href="<?= base_url('admin/inventory.php') ?>" class="sidebar-link <?= $currentPage === 'inventory' ? 'active' : '' ?>">
             <i class="fas fa-warehouse"></i>
             <span>Inventory</span>
+            <i class="fas fa-chevron-down sidebar-chevron"></i>
         </a>
 
         <a href="<?= base_url('admin/orders.php') ?>" class="sidebar-link <?= $currentPage === 'orders' ? 'active' : '' ?>">
@@ -79,11 +96,11 @@ if (empty($currentPage)) {
     <!-- Bottom "Upgrade to Pro" Card matching mockup -->
     <div class="sidebar-bottom-banner">
         <div class="pro-upgrade-card">
-            <div class="pro-card-title">
-                <i class="fas fa-crown" style="color: #F5D77F;"></i>
-                <span>Upgrade to Pro</span>
+            <div class="pro-crown-badge">
+                <i class="fas fa-crown"></i>
             </div>
-            <p class="pro-card-desc">Unlock advanced features and grow your business.</p>
+            <div class="pro-card-title">Upgrade to Pro</div>
+            <p class="pro-card-desc">Unlock advanced features and grow your business</p>
             <button type="button" class="pro-upgrade-btn" onclick="alert('Thread & Tale Haute Couture Pro Suite is active.')">
                 <span>Upgrade Now</span> <i class="fas fa-arrow-right"></i>
             </button>
