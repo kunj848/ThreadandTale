@@ -1034,12 +1034,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </button>
                             </div>
 
-                            <!-- Product Name * -->
+                            <!-- Product Name * with Live Spell Correction -->
                             <div class="padd-field-group">
-                                <label class="padd-label" for="pName">Product Name <span class="req">*</span></label>
-                                <div class="padd-input-wrap">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <label class="padd-label" for="pName" style="margin-bottom: 0;">Product Name <span class="req">*</span></label>
+                                    <span id="spellCheckBadge" style="display: none; font-size: 11.5px; font-weight: 700; color: #10B981; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 2px 10px; border-radius: 50px;">
+                                        <i class="fas fa-magic"></i> Spelling Auto-Corrected
+                                    </span>
+                                </div>
+                                <div class="padd-input-wrap" style="position: relative; margin-top: 6px;">
                                     <i class="fas fa-tag field-icon"></i>
-                                    <input type="text" name="name" id="pName" placeholder="e.g. Embroidered Royal Kurti" required oninput="debounceAiSummary(this.value)">
+                                    <input type="text" name="name" id="pName" placeholder="e.g. Embroidered Royal Kurti" required oninput="handleProductNameInput(this.value)" onblur="autoCorrectSpellNameNow(this.value)">
+                                    <span id="spellSuggestionPill" style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: #7C3AED; background: #F3EDFF; border: 1px solid #DDD6FE; padding: 3px 10px; border-radius: 8px; cursor: pointer;" onclick="acceptSpellSuggestion()">
+                                        <i class="fas fa-check-circle"></i> <span id="spellSuggestionText"></span>
+                                    </span>
                                 </div>
                             </div>
 
@@ -1512,6 +1520,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         if (!existingTags.includes(tag)) {
             existingTags.push(tag);
             inp.value = existingTags.join(', ');
+        }
+    }
+
+    // Product Name Live Spell Checker & AI Summary Handler
+    var spellDebounceTimer = null;
+    var currentSpellSuggestion = '';
+
+    function handleProductNameInput(val) {
+        clearTimeout(spellDebounceTimer);
+        var badge = document.getElementById('spellCheckBadge');
+        var pill = document.getElementById('spellSuggestionPill');
+        if (badge) badge.style.display = 'none';
+        if (pill) pill.style.display = 'none';
+
+        if (!val || val.trim().length < 3) return;
+
+        // Debounce spell correction check
+        spellDebounceTimer = setTimeout(function() {
+            checkAndAutoCorrectSpelling(val);
+        }, 800);
+
+        // Also trigger summary AI debounce
+        debounceAiSummary(val);
+    }
+
+    function checkAndAutoCorrectSpelling(val) {
+        if (!val || val.trim().length < 2) return;
+
+        fetch('<?= base_url("api/v1/ai/spell_check_product_name.php") ?>', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'name=' + encodeURIComponent(val)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data && data.success && data.has_correction && data.corrected) {
+                var nameInput = document.getElementById('pName');
+                var badge = document.getElementById('spellCheckBadge');
+                var pill = document.getElementById('spellSuggestionPill');
+                var text = document.getElementById('spellSuggestionText');
+
+                currentSpellSuggestion = data.corrected;
+
+                // If user stopped typing, auto-replace smoothly
+                if (nameInput && nameInput.value.trim().toLowerCase() === val.trim().toLowerCase()) {
+                    nameInput.value = data.corrected;
+                    if (badge) {
+                        badge.style.display = 'inline-flex';
+                        setTimeout(function() { badge.style.display = 'none'; }, 3000);
+                    }
+                    // Trigger summary update with clean spelling
+                    triggerAiSummary();
+                } else if (pill && text) {
+                    text.textContent = 'Fix to: ' + data.corrected;
+                    pill.style.display = 'inline-flex';
+                }
+            }
+        })
+        .catch(function(err) { console.error('Spellcheck error:', err); });
+    }
+
+    function autoCorrectSpellNameNow(val) {
+        if (!val || val.trim().length < 2) return;
+        checkAndAutoCorrectSpelling(val);
+    }
+
+    function acceptSpellSuggestion() {
+        if (currentSpellSuggestion) {
+            var nameInput = document.getElementById('pName');
+            var pill = document.getElementById('spellSuggestionPill');
+            var badge = document.getElementById('spellCheckBadge');
+
+            if (nameInput) nameInput.value = currentSpellSuggestion;
+            if (pill) pill.style.display = 'none';
+            if (badge) {
+                badge.style.display = 'inline-flex';
+                setTimeout(function() { badge.style.display = 'none'; }, 2500);
+            }
+            triggerAiSummary();
         }
     }
 
