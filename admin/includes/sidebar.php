@@ -10,8 +10,8 @@ if (empty($currentPage)) {
 <aside class="admin-sidebar" id="adminSidebar">
     <!-- Header with Golden Thread & Tale Monogram Logo matching mockup -->
     <div class="sidebar-header">
-        <div class="sidebar-logo-frame">
-            <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread &amp; Tale Logo" class="tt-sidebar-monogram-circle" style="object-fit: cover; border: 2px solid #C5A059; box-shadow: 0 4px 15px rgba(197, 160, 89, 0.4);">
+        <div class="sidebar-logo-frame" style="width: 52px; height: 52px; margin: 0 auto 0.5rem; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread &amp; Tale Logo" class="tt-sidebar-monogram-circle" style="width: 50px !important; height: 50px !important; max-width: 50px !important; max-height: 50px !important; object-fit: cover !important; border-radius: 50% !important; border: 2px solid #C5A059 !important; box-shadow: 0 4px 15px rgba(197, 160, 89, 0.4) !important; display: block !important;">
         </div>
         <div class="sidebar-brand-name">THREAD &amp; TALE</div>
         <div class="sidebar-brand-sub">— FASHION STORIES FOR EVERY YOU —</div>

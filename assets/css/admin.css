@@ -142,13 +142,14 @@ body.dark-theme .admin-sidebar {
 }
 
 .sidebar-header {
-    padding: 1.85rem 1.25rem 1.35rem;
+    padding: 1.25rem 1rem 0.75rem;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     position: relative;
     border-bottom: 1px solid rgba(197, 160, 89, 0.18);
+    flex-shrink: 0;
 }
 
 .sidebar-close-btn {
@@ -169,23 +170,31 @@ body.dark-theme .admin-sidebar {
 
 .sidebar-logo-frame {
     position: relative;
-    width: 66px;
-    height: 66px;
-    margin-bottom: 0.85rem;
+    width: 58px;
+    height: 58px;
+    margin-bottom: 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(197, 160, 89, 0.3) 0%, transparent 70%);
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
-.sidebar-logo {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    border: 2px solid var(--gold);
-    object-fit: cover;
-    box-shadow: 0 0 20px rgba(197, 160, 89, 0.45);
+.sidebar-logo,
+.tt-sidebar-monogram-circle {
+    width: 50px !important;
+    height: 50px !important;
+    max-width: 50px !important;
+    max-height: 50px !important;
+    min-width: 50px !important;
+    min-height: 50px !important;
+    border-radius: 50% !important;
+    border: 2px solid #C5A059 !important;
+    object-fit: cover !important;
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.45) !important;
+    display: block !important;
 }
 
 .sidebar-brand-name {
