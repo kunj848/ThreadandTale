@@ -1299,6 +1299,44 @@ function handleLuxeAddToCart(btn) {
                 try { localStorage.setItem(this.getStorageKey(), JSON.stringify(items)); } catch(e){}
                 this.updateBadges();
             },
+            migrateGuestCart: function(userEmail) {
+                if (!userEmail) return;
+                const normalizedEmail = String(userEmail).toLowerCase().trim();
+                const guestKey = this.BASE_STORAGE_KEY;
+                const userKey = `tt_shopping_cart_${normalizedEmail}`;
+
+                try {
+                    const guestRaw = localStorage.getItem(guestKey);
+                    let guestItems = guestRaw ? JSON.parse(guestRaw) : [];
+                    if (!Array.isArray(guestItems)) guestItems = [];
+
+                    if (guestItems.length > 0) {
+                        const userRaw = localStorage.getItem(userKey);
+                        let userItems = userRaw ? JSON.parse(userRaw) : [];
+                        if (!Array.isArray(userItems)) userItems = [];
+
+                        guestItems.forEach(gItem => {
+                            const existingIdx = userItems.findIndex(u =>
+                                String(u.id) === String(gItem.id) &&
+                                String(u.size || 'M').toUpperCase() === String(gItem.size || 'M').toUpperCase() &&
+                                String(u.color || '').toLowerCase() === String(gItem.color || '').toLowerCase()
+                            );
+                            if (existingIdx >= 0) {
+                                userItems[existingIdx].quantity = (parseInt(userItems[existingIdx].quantity) || 1) + (parseInt(gItem.quantity) || 1);
+                            } else {
+                                userItems.push(gItem);
+                            }
+                        });
+
+                        localStorage.setItem(userKey, JSON.stringify(userItems));
+                        localStorage.removeItem(guestKey);
+                    }
+                    localStorage.setItem('tt_active_cart_user', normalizedEmail);
+                } catch (e) {
+                    console.warn('Cart migration error:', e);
+                }
+                this.updateBadges();
+            },
             updateBadges: function() {
                 const total = this.getItems().reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
                 document.querySelectorAll('#headerCartCount, .cart-count-badge').forEach(b => {

@@ -25,3 +25,4 @@ jobs:
             echo "Retrying ping on client index..."
             curl -s -f --max-time 45 "https://thread-and-tale-admin.onrender.com/client/index.php" > /dev/null || true
           fi
+

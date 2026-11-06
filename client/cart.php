@@ -585,89 +585,6 @@ require_once __DIR__ . '/includes/header.php';
     box-shadow: 0 4px 12px rgba(182, 134, 32, 0.12);
 }
 
-/* Coupon Code Box */
-.coupon-box-card {
-    background: #FFFFFF;
-    border: 1px solid var(--card-border);
-    border-radius: 20px;
-    padding: 1.25rem 1.5rem;
-    box-shadow: 0 6px 20px rgba(45, 30, 18, 0.03);
-}
-
-.coupon-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: #1A120B;
-    margin-bottom: 0.85rem;
-}
-
-.coupon-header i {
-    color: #C5A059;
-}
-
-.coupon-input-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.coupon-input-wrap {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.coupon-input-wrap i {
-    position: absolute;
-    left: 12px;
-    color: #8C8074;
-    font-size: 0.85rem;
-}
-
-.coupon-input-wrap input {
-    width: 100%;
-    height: 44px;
-    padding: 0 12px 0 34px;
-    border-radius: 10px;
-    border: 1.5px solid #E8DFD1;
-    background: #FAF8F5;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #1A120B;
-    outline: none;
-    transition: all 0.2s;
-}
-
-.coupon-input-wrap input:focus {
-    border-color: #C5A059;
-    background: #FFFFFF;
-    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.15);
-}
-
-.btn-apply-coupon {
-    height: 44px;
-    padding: 0 18px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #FBF4E4 0%, #EBD5A7 100%);
-    border: 1.5px solid #DFC79E;
-    color: #8C6A29;
-    font-size: 0.88rem;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.2s;
-    white-space: nowrap;
-}
-
-.btn-apply-coupon:hover {
-    background: linear-gradient(135deg, #C5A059 0%, #8C6A29 100%);
-    color: #FFFFFF;
-    border-color: #8C6A29;
-}
-
 /* Proceed to Checkout Big Button */
 .btn-proceed-checkout-luxury {
     width: 100%;
@@ -1094,43 +1011,6 @@ require_once __DIR__ . '/includes/header.php';
                     </div>
                 </div>
 
-                <!-- Coupon Code Card -->
-                <div class="coupon-box-card">
-                    <div class="coupon-header">
-                        <i class="fas fa-ticket-alt"></i>
-                        <span>Have a Coupon Code?</span>
-                    </div>
-                    <div class="coupon-input-group">
-                        <div class="coupon-input-wrap">
-                            <i class="fas fa-tag"></i>
-                            <input type="text" id="couponCodeInput" placeholder="Enter coupon code (e.g. ROYAL20)" autocomplete="off">
-                        </div>
-                        <button type="button" class="btn-apply-coupon" onclick="applyBagCoupon()">
-                            Apply
-                        </button>
-                    </div>
-                    <div id="couponStatusMessage" style="font-size: 0.78rem; margin-top: 6px; font-weight: 700; display: none;"></div>
-                </div>
-
-                <!-- Trust Badges 3-Column Pill -->
-                <div class="trust-badges-row">
-                    <div class="trust-item">
-                        <i class="fas fa-truck"></i>
-                        <div class="trust-title">Free Shipping</div>
-                        <div class="trust-desc">Above ₹1,999</div>
-                    </div>
-                    <div class="trust-item">
-                        <i class="fas fa-shield-alt"></i>
-                        <div class="trust-title">Secure Payment</div>
-                        <div class="trust-desc">100% Safe &amp; Secure</div>
-                    </div>
-                    <div class="trust-item">
-                        <i class="fas fa-sync-alt"></i>
-                        <div class="trust-title">Easy Returns</div>
-                        <div class="trust-desc">Within 7 Days</div>
-                    </div>
-                </div>
-
             </div>
         </div>
 
@@ -1177,6 +1057,44 @@ if (!window.CartStore || !window.CartStore.getStorageKey) {
         },
         saveItems: function(items) {
             try { localStorage.setItem(this.getStorageKey(), JSON.stringify(items)); } catch(e){}
+            this.updateBadges();
+        },
+        migrateGuestCart: function(userEmail) {
+            if (!userEmail) return;
+            const normalizedEmail = String(userEmail).toLowerCase().trim();
+            const guestKey = this.BASE_STORAGE_KEY;
+            const userKey = `tt_shopping_cart_${normalizedEmail}`;
+
+            try {
+                const guestRaw = localStorage.getItem(guestKey);
+                let guestItems = guestRaw ? JSON.parse(guestRaw) : [];
+                if (!Array.isArray(guestItems)) guestItems = [];
+
+                if (guestItems.length > 0) {
+                    const userRaw = localStorage.getItem(userKey);
+                    let userItems = userRaw ? JSON.parse(userRaw) : [];
+                    if (!Array.isArray(userItems)) userItems = [];
+
+                    guestItems.forEach(gItem => {
+                        const existingIdx = userItems.findIndex(u =>
+                            String(u.id) === String(gItem.id) &&
+                            String(u.size || 'M').toUpperCase() === String(gItem.size || 'M').toUpperCase() &&
+                            String(u.color || '').toLowerCase() === String(gItem.color || '').toLowerCase()
+                        );
+                        if (existingIdx >= 0) {
+                            userItems[existingIdx].quantity = (parseInt(userItems[existingIdx].quantity) || 1) + (parseInt(gItem.quantity) || 1);
+                        } else {
+                            userItems.push(gItem);
+                        }
+                    });
+
+                    localStorage.setItem(userKey, JSON.stringify(userItems));
+                    localStorage.removeItem(guestKey);
+                }
+                localStorage.setItem('tt_active_cart_user', normalizedEmail);
+            } catch (e) {
+                console.warn('Cart migration error:', e);
+            }
             this.updateBadges();
         },
         clear: function() {

@@ -1100,8 +1100,12 @@ async function handleModalLogin(e) {
 
         if (data.success) {
             const userKey = (data.user && data.user.email ? data.user.email : email).toLowerCase().trim();
-            localStorage.setItem('tt_active_cart_user', userKey);
-            if (window.CartStore) window.CartStore.updateBadges();
+            if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                window.CartStore.migrateGuestCart(userKey);
+            } else {
+                localStorage.setItem('tt_active_cart_user', userKey);
+                if (window.CartStore) window.CartStore.updateBadges();
+            }
 
             showModalAlert('Welcome back! Loading your bespoke session...', 'success');
             setTimeout(() => {
@@ -1149,13 +1153,14 @@ async function handleModalRegister(e) {
             modalAuthTargetEmail = email;
             isGoogleVerificationFlow = false;
             
-            // New user registration — clean cart so new user starts completely empty
+            // New user registration — migrate any guest items into new user account so checkout retains bag items
             const newEmailKey = email.toLowerCase().trim();
-            localStorage.setItem('tt_active_cart_user', newEmailKey);
-            localStorage.removeItem(`tt_shopping_cart_${newEmailKey}`);
-            localStorage.removeItem('tt_shopping_cart');
-            localStorage.removeItem('tt_cart_checkout_data');
-            if (window.CartStore) window.CartStore.updateBadges();
+            if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                window.CartStore.migrateGuestCart(newEmailKey);
+            } else {
+                localStorage.setItem('tt_active_cart_user', newEmailKey);
+                if (window.CartStore) window.CartStore.updateBadges();
+            }
 
             switchModalAuthTab('otp');
             document.getElementById('modalOtpTargetEmail').innerText = email;
@@ -1209,13 +1214,12 @@ async function handleModalOtpVerify(e) {
         if (data.success) {
             const verifiedEmail = (modalAuthTargetEmail || '').toLowerCase().trim();
             if (verifiedEmail) {
-                localStorage.setItem('tt_active_cart_user', verifiedEmail);
-                const userCartKey = `tt_shopping_cart_${verifiedEmail}`;
-                if (!localStorage.getItem(userCartKey)) {
-                    localStorage.removeItem('tt_shopping_cart');
-                    localStorage.removeItem('tt_cart_checkout_data');
+                if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                    window.CartStore.migrateGuestCart(verifiedEmail);
+                } else {
+                    localStorage.setItem('tt_active_cart_user', verifiedEmail);
+                    if (window.CartStore) window.CartStore.updateBadges();
                 }
-                if (window.CartStore) window.CartStore.updateBadges();
             }
 
             showModalAlert('Account verified successfully — Welcome to Thread & Tale! Redirecting...', 'success');
@@ -1440,16 +1444,15 @@ async function processGoogleAccountVerification(email, name) {
     modalAuthTargetEmail = email;
     isGoogleVerificationFlow = true;
 
-    // Isolate cart for this Google user
+    // Migrate guest cart items for this Google user
     const googleEmailKey = (email || '').toLowerCase().trim();
     if (googleEmailKey) {
-        localStorage.setItem('tt_active_cart_user', googleEmailKey);
-        const gCartKey = `tt_shopping_cart_${googleEmailKey}`;
-        if (!localStorage.getItem(gCartKey)) {
-            localStorage.removeItem('tt_shopping_cart');
-            localStorage.removeItem('tt_cart_checkout_data');
+        if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+            window.CartStore.migrateGuestCart(googleEmailKey);
+        } else {
+            localStorage.setItem('tt_active_cart_user', googleEmailKey);
+            if (window.CartStore) window.CartStore.updateBadges();
         }
-        if (window.CartStore) window.CartStore.updateBadges();
     }
 
     showModalAlert('<i class="fas fa-spinner fa-spin"></i> Connecting to Google &amp; preparing OTP...', 'success');

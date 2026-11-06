@@ -142,6 +142,44 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (e) {}
             this.updateBadges();
         },
+        migrateGuestCart: function(userEmail) {
+            if (!userEmail) return;
+            const normalizedEmail = String(userEmail).toLowerCase().trim();
+            const guestKey = this.BASE_STORAGE_KEY;
+            const userKey = `tt_shopping_cart_${normalizedEmail}`;
+
+            try {
+                const guestRaw = localStorage.getItem(guestKey);
+                let guestItems = guestRaw ? JSON.parse(guestRaw) : [];
+                if (!Array.isArray(guestItems)) guestItems = [];
+
+                if (guestItems.length > 0) {
+                    const userRaw = localStorage.getItem(userKey);
+                    let userItems = userRaw ? JSON.parse(userRaw) : [];
+                    if (!Array.isArray(userItems)) userItems = [];
+
+                    guestItems.forEach(gItem => {
+                        const existingIdx = userItems.findIndex(u =>
+                            String(u.id) === String(gItem.id) &&
+                            String(u.size || 'M').toUpperCase() === String(gItem.size || 'M').toUpperCase() &&
+                            String(u.color || '').toLowerCase() === String(gItem.color || '').toLowerCase()
+                        );
+                        if (existingIdx >= 0) {
+                            userItems[existingIdx].quantity = (parseInt(userItems[existingIdx].quantity) || 1) + (parseInt(gItem.quantity) || 1);
+                        } else {
+                            userItems.push(gItem);
+                        }
+                    });
+
+                    localStorage.setItem(userKey, JSON.stringify(userItems));
+                    localStorage.removeItem(guestKey);
+                }
+                localStorage.setItem('tt_active_cart_user', normalizedEmail);
+            } catch (e) {
+                console.warn('Cart migration error:', e);
+            }
+            this.updateBadges();
+        },
         clear: function() {
             try {
                 localStorage.removeItem(this.getStorageKey());
@@ -605,11 +643,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 const email = user.email || '';
                 const initial = displayName.charAt(0).toUpperCase();
 
-                // Sync active cart user key for cart isolation
+                // Sync active cart user key and migrate any guest items
                 const currentEmail = (user.email || user.username || '').toLowerCase().trim();
-                localStorage.setItem('tt_active_cart_user', currentEmail);
-                if (window.CartStore) {
-                    window.CartStore.updateBadges();
+                if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                    window.CartStore.migrateGuestCart(currentEmail);
+                } else {
+                    localStorage.setItem('tt_active_cart_user', currentEmail);
+                    if (window.CartStore) window.CartStore.updateBadges();
                 }
 
                 const profileBtns = document.querySelectorAll('.header-actions .user-profile-circle, .header-actions a[onclick*="openAtelierAuthModal"]');

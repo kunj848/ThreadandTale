@@ -1318,9 +1318,27 @@ const LOCATION_DATA = {
 let ACTIVE_CHECKOUT_ITEMS = <?= json_encode($checkoutItems) ?>;
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Check if guest cart items need to be migrated or recovered
+    const activeUser = localStorage.getItem('tt_active_cart_user');
+    if (activeUser && window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+        window.CartStore.migrateGuestCart(activeUser);
+    }
+
     // If not passed via PHP, pull directly from localStorage
     if ((!ACTIVE_CHECKOUT_ITEMS || ACTIVE_CHECKOUT_ITEMS.length === 0) && window.CartStore) {
-        const bag = window.CartStore.getItems();
+        let bag = window.CartStore.getItems();
+        // Fallback: check if guest cart still has items
+        if ((!bag || bag.length === 0) && localStorage.getItem('tt_shopping_cart')) {
+            try {
+                const guestItems = JSON.parse(localStorage.getItem('tt_shopping_cart'));
+                if (Array.isArray(guestItems) && guestItems.length > 0) {
+                    bag = guestItems;
+                    if (activeUser && typeof window.CartStore.migrateGuestCart === 'function') {
+                        window.CartStore.migrateGuestCart(activeUser);
+                    }
+                }
+            } catch(e) {}
+        }
         const sel = Array.isArray(bag) ? bag.filter(i => i.is_checked !== false) : [];
         ACTIVE_CHECKOUT_ITEMS = sel.length > 0 ? sel : bag;
     }
