@@ -279,7 +279,7 @@ try {
     }
 
     body {
-        padding-bottom: calc(85px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)) !important;
     }
 }
 

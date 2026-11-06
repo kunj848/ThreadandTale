@@ -745,6 +745,12 @@ require_once __DIR__ . '/includes/header.php';
 }
 
 /* Responsive Media Queries */
+@media (min-width: 769px) {
+    .bag-items-table {
+        min-width: 620px;
+    }
+}
+
 @media (max-width: 1080px) {
     .bag-grid-layout {
         grid-template-columns: 1fr;
@@ -758,6 +764,8 @@ require_once __DIR__ . '/includes/header.php';
 @media (max-width: 768px) {
     .shopping-bag-page {
         padding-top: 1.25rem;
+        padding-bottom: 160px !important;
+        overflow-x: hidden !important;
     }
     .bag-header-row {
         flex-direction: column;
@@ -765,14 +773,150 @@ require_once __DIR__ . '/includes/header.php';
         gap: 1.25rem;
     }
     .bag-items-card {
-        padding: 1.25rem 1rem;
-        border-radius: 18px;
+        padding: 12px 10px !important;
+        border-radius: 20px !important;
+        overflow: hidden !important;
     }
-    .bag-items-table th {
-        font-size: 0.75rem;
+    .bag-items-card > div[style*="overflow-x"] {
+        overflow-x: visible !important;
+    }
+    .bag-items-table {
+        width: 100% !important;
+        min-width: 100% !important;
+        display: block !important;
+    }
+    .bag-items-table thead {
+        display: none !important;
+    }
+    .bag-items-table tbody {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+        width: 100% !important;
+    }
+    .bag-items-table tr {
+        display: flex !important;
+        flex-direction: column !important;
+        background: #FFFFFF !important;
+        border: 1.5px solid rgba(229, 195, 120, 0.45) !important;
+        border-radius: 20px !important;
+        padding: 14px 12px 12px !important;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.04) !important;
+        position: relative !important;
+        gap: 10px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+    }
+    [data-theme="dark"] .bag-items-table tr {
+        background: #1C140E !important;
+        border-color: rgba(229, 195, 120, 0.3) !important;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.4) !important;
+    }
+    /* Checkbox */
+    .bag-items-table tr td:nth-child(1) {
+        position: absolute !important;
+        top: 14px !important;
+        left: 12px !important;
+        padding: 0 !important;
+        z-index: 2 !important;
+    }
+    /* Product Info (Thumb + Title + Meta) */
+    .bag-items-table tr td:nth-child(2) {
+        padding: 0 34px 0 34px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .product-cell-flex {
+        display: flex !important;
+        gap: 12px !important;
+        align-items: center !important;
+    }
+    .prod-thumb-box {
+        width: 68px !important;
+        height: 78px !important;
+        flex-shrink: 0 !important;
+        border-radius: 12px !important;
+    }
+    .prod-text-meta {
+        flex: 1 !important;
+        min-width: 0 !important;
+    }
+    .prod-title {
+        font-size: 0.96rem !important;
+        font-weight: 700 !important;
+        line-height: 1.3 !important;
+        white-space: normal !important;
+    }
+    .prod-subtitle {
+        font-size: 0.74rem !important;
+        color: #9A8672 !important;
+        margin-bottom: 4px !important;
+    }
+    .prod-pill-tags {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+    }
+    /* Price Cell Row */
+    .bag-items-table tr td:nth-child(3) {
+        padding: 10px 0 0 !important;
+        border-top: 1px dashed rgba(229, 195, 120, 0.35) !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    .price-cell-box {
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+    .price-sale-bold {
+        font-size: 1.15rem !important;
+        font-weight: 800 !important;
+        color: #991B1B !important;
+    }
+    [data-theme="dark"] .price-sale-bold {
+        color: #F87171 !important;
+    }
+    /* Quantity Counter */
+    .bag-items-table tr td:nth-child(4) {
+        position: absolute !important;
+        bottom: 12px !important;
+        right: 12px !important;
+        padding: 0 !important;
+    }
+    .qty-counter-pill {
+        height: 32px !important;
+        padding: 0 4px !important;
+        border-radius: 50px !important;
+    }
+    /* Total Column (Hidden on mobile card to avoid clutter) */
+    .bag-items-table tr td:nth-child(5) {
+        display: none !important;
+    }
+    /* Delete Trash Button (Top Right of Card) */
+    .bag-items-table tr td:nth-child(6) {
+        position: absolute !important;
+        top: 12px !important;
+        right: 10px !important;
+        padding: 0 !important;
+    }
+    .btn-remove-item {
+        width: 30px !important;
+        height: 30px !important;
+        border-radius: 50% !important;
+        background: rgba(220, 53, 69, 0.1) !important;
+        color: #DC3545 !important;
+        border: none !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 0.88rem !important;
     }
     .bag-main-heading {
-        font-size: 1.7rem;
+        font-size: 1.55rem;
     }
     .summary-obsidian-header {
         padding: 1.25rem;
@@ -841,7 +985,7 @@ require_once __DIR__ . '/includes/header.php';
             <!-- Left Column: Products Card -->
             <div class="bag-items-card">
                 <div style="overflow-x: auto;">
-                    <table class="bag-items-table" style="min-width: 620px;">
+                    <table class="bag-items-table">
                         <thead>
                             <tr>
                                 <th style="width: 44px; text-align: center;">
@@ -1003,6 +1147,8 @@ require_once __DIR__ . '/includes/header.php';
                 Explore Atelier Collections &rarr;
             </a>
         </div>
+        <!-- Mobile Bottom Nav Clearance Spacer -->
+        <div class="mobile-cart-spacer" style="height: 60px;"></div>
     </div>
 </main>
 
