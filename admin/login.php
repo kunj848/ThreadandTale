@@ -885,6 +885,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 
+<?php
+// Haute Couture Luxury Admin Preloader
+require_once __DIR__ . '/includes/preloader.php';
+?>
+
 <!-- Luxury Push-Notification Floating Card -->
 <div id="otpDispatchedPopup" class="luxury-otp-popup" role="alert" aria-live="assertive">
     <div class="popup-icon-wrap">
