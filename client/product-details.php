@@ -309,15 +309,38 @@ body {
 /* Luxury 3D Stage Pedestal Arch Backdrop */
 .luxe-pedestal-arch {
     position: absolute;
-    width: 84%;
-    height: 92%;
-    bottom: -15px;
+    width: 86%;
+    height: 94%;
+    bottom: -10px;
     border-top-left-radius: 220px;
     border-top-right-radius: 220px;
-    background: radial-gradient(circle at 50% 32%, rgba(229, 184, 105, 0.32) 0%, rgba(42, 30, 20, 0.95) 50%, rgba(18, 14, 11, 1) 90%);
-    border: 1.5px solid rgba(229, 184, 105, 0.4);
-    box-shadow: 0 -15px 50px rgba(229, 184, 105, 0.2), inset 0 2px 25px rgba(255, 235, 180, 0.2);
+    background: radial-gradient(circle at 50% 32%, rgba(229, 184, 105, 0.38) 0%, rgba(42, 30, 20, 0.96) 50%, rgba(18, 14, 11, 1) 90%);
+    border: 2px solid rgba(229, 184, 105, 0.65);
+    box-shadow: 0 -15px 50px rgba(229, 184, 105, 0.28), inset 0 2px 30px rgba(255, 235, 180, 0.3);
     z-index: 1;
+}
+
+/* Linear Accent Rings & Glow Lines behind every product image */
+.luxe-pedestal-arch::before {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border-top-left-radius: 205px;
+    border-top-right-radius: 205px;
+    border: 1px dashed rgba(229, 184, 105, 0.4);
+    pointer-events: none;
+}
+
+.luxe-pedestal-arch::after {
+    content: '';
+    position: absolute;
+    bottom: 25px;
+    left: 10%;
+    width: 80%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #E5B869, #FDE68A, #E5B869, transparent);
+    box-shadow: 0 0 16px rgba(229, 184, 105, 0.8);
+    pointer-events: none;
 }
 
 /* Main Image */
