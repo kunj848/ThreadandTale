@@ -50,16 +50,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
-    // Color Variants handling
+    // Color Variants handling with Multi-Image Support
     $colors = [];
     if (!empty($_POST['colors']) && is_array($_POST['colors'])) {
-        foreach ($_POST['colors'] as $c) {
+        foreach ($_POST['colors'] as $cKey => $c) {
             $cName = trim($c['name'] ?? '');
             $cHex = trim($c['hex'] ?? '#000000');
+            $cImage = trim($c['image'] ?? '');
+            $cGallery = !empty($c['gallery']) ? (is_array($c['gallery']) ? $c['gallery'] : json_decode($c['gallery'], true)) : [];
+            if (!is_array($cGallery)) $cGallery = [];
+            
+            // Check if file was uploaded for this color
+            if (!empty($_FILES['color_images']['tmp_name'][$cKey])) {
+                $cFile = [
+                    'name' => $_FILES['color_images']['name'][$cKey],
+                    'type' => $_FILES['color_images']['type'][$cKey],
+                    'tmp_name' => $_FILES['color_images']['tmp_name'][$cKey],
+                    'error' => $_FILES['color_images']['error'][$cKey],
+                    'size' => $_FILES['color_images']['size'][$cKey]
+                ];
+                $upRes = ImageStorageService::uploadProductImage($cFile);
+                if (!empty($upRes['success']) && !empty($upRes['image_url'])) {
+                    $cImage = $upRes['image_url'];
+                    array_unshift($cGallery, $cImage);
+                }
+            }
+
             if ($cName !== '') {
                 $colors[] = [
                     'name' => $cName,
-                    'hex' => $cHex
+                    'hex' => $cHex,
+                    'image' => $cImage,
+                    'gallery' => array_values(array_unique(array_filter($cGallery)))
                 ];
             }
         }

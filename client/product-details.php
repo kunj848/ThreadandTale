@@ -56,18 +56,23 @@ if (empty($availableSizes) || !is_array($availableSizes)) {
     $availableSizes = ['S', 'M', 'L', 'XL', 'XXL'];
 }
 
-// Prepare colors matching the mockup
+// Prepare dynamic colors directly from Admin configuration (Single Source of Truth)
 $availableColors = [];
 if (!empty($product['colors'])) {
-    $availableColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
-}
-if (empty($availableColors) || !is_array($availableColors)) {
-    $availableColors = [
-        ['name' => 'Royal Black', 'hex' => '#141414'],
-        ['name' => 'Pearl White', 'hex' => '#FFFFFF'],
-        ['name' => 'Midnight Navy', 'hex' => '#1B263B'],
-        ['name' => 'Champagne Cream', 'hex' => '#EAD7C0']
-    ];
+    $rawColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
+    if (is_array($rawColors)) {
+        foreach ($rawColors as $c) {
+            $cName = trim($c['name'] ?? '');
+            if ($cName !== '') {
+                $availableColors[] = [
+                    'name'    => $cName,
+                    'hex'     => $c['hex'] ?? '#141414',
+                    'image'   => $c['image'] ?? '',
+                    'gallery' => !empty($c['gallery']) ? (is_array($c['gallery']) ? $c['gallery'] : json_decode($c['gallery'], true)) : []
+                ];
+            }
+        }
+    }
 }
 
 // Pricing & discount calculation
@@ -956,19 +961,25 @@ body {
             </p>
 
             <!-- Color Swatches with Active Checkmark -->
+            <?php if (!empty($availableColors)): ?>
             <div class="luxe-section-block">
                 <div class="luxe-section-header">
-                    <span class="luxe-section-label">Color: <span class="luxe-color-active-name" id="luxeColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Royal Black') ?></span></span>
+                    <span class="luxe-section-label">Color: <span class="luxe-color-active-name" id="luxeColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Selected Color') ?></span></span>
                 </div>
                 <div class="luxe-color-swatches" id="luxeColorGroup">
                     <?php foreach ($availableColors as $cIdx => $c): 
                         $cImg = !empty($c['image']) ? asset($c['image']) : '';
+                        $cGalleryList = !empty($c['gallery']) ? array_map('asset', (array)$c['gallery']) : [];
+                        if (!empty($cImg) && !in_array($cImg, $cGalleryList)) {
+                            array_unshift($cGalleryList, $cImg);
+                        }
                     ?>
                         <div class="luxe-color-circle <?= $cIdx === 0 ? 'active' : '' ?>" 
                              style="background-color: <?= htmlspecialchars($c['hex'] ?? '#141414') ?>;" 
                              data-name="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
                              data-hex="<?= htmlspecialchars($c['hex'] ?? '') ?>"
                              data-image="<?= htmlspecialchars($cImg) ?>"
+                             data-gallery="<?= htmlspecialchars(json_encode($cGalleryList)) ?>"
                              title="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
                              onclick="selectLuxeColor(this)">
                             <i class="fas fa-check check-icon" style="<?= in_array(strtolower($c['name'] ?? ''), ['pearl white', 'white', 'cream', 'champagne cream']) ? 'color:#12100E;' : 'color:#FFFFFF;' ?>"></i>
@@ -976,6 +987,7 @@ body {
                     <?php endforeach; ?>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- Size Selection with Size Guide -->
             <div class="luxe-section-block">
@@ -1142,49 +1154,59 @@ function cycleLuxeGallery(direction) {
     luxeThumbCards[currentLuxeSlide].click();
 }
 
-// Color Swatch Selection + Intelligent Costume Color Changing
+// Color Swatch Selection + Amazon-Style Dynamic Gallery & Variant Update
 function selectLuxeColor(el) {
     document.querySelectorAll('#luxeColorGroup .luxe-color-circle').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
+    
     const name = el.getAttribute('data-name') || '';
     const hex = el.getAttribute('data-hex') || '';
     const customImage = el.getAttribute('data-image');
+    let colorGallery = [];
+    try {
+        colorGallery = JSON.parse(el.getAttribute('data-gallery') || '[]');
+    } catch (e) {
+        colorGallery = [];
+    }
+
     const label = document.getElementById('luxeColorLabel');
     if (label && name) label.textContent = name;
 
     const mainImg = document.getElementById('luxeMainProductImg');
-    if (mainImg) {
-        // If an AI-generated recolored costume image is attached, switch smoothly
-        if (customImage && customImage.trim() !== '') {
+    const thumbsCol = document.getElementById('luxeThumbsCol');
+
+    // 1. If variant has dedicated images from admin, dynamically replace the entire gallery
+    if (customImage || (colorGallery && colorGallery.length > 0)) {
+        const targetMain = customImage || colorGallery[0];
+        
+        if (mainImg && targetMain) {
             mainImg.style.transition = 'opacity 0.25s ease';
             mainImg.style.opacity = '0.35';
             setTimeout(() => {
-                mainImg.src = customImage;
+                mainImg.src = targetMain;
                 mainImg.style.filter = 'none';
                 mainImg.style.opacity = '1';
             }, 180);
-            return;
         }
 
-        // Realtime intelligent CSS & Canvas filter algorithm
-        const lowerName = name.toLowerCase();
-        if (!hex || hex === '#141414' || hex === '#000000' || lowerName.includes('black')) {
-            mainImg.style.filter = 'none';
-        } else if (lowerName.includes('navy') || lowerName.includes('blue') || hex === '#1E3A8A' || hex === '#1B263B') {
-            mainImg.style.filter = 'sepia(0.65) saturate(4.2) hue-rotate(185deg) brightness(0.88)';
-        } else if (lowerName.includes('gold') || lowerName.includes('yellow') || hex === '#B68620' || hex === '#D49B28') {
-            mainImg.style.filter = 'sepia(0.85) saturate(3.8) hue-rotate(12deg) brightness(1.05)';
-        } else if (lowerName.includes('white') || lowerName.includes('pearl')) {
-            mainImg.style.filter = 'brightness(1.8) contrast(0.85) grayscale(0.5)';
-        } else if (lowerName.includes('cream') || lowerName.includes('champagne')) {
-            mainImg.style.filter = 'sepia(0.7) saturate(3) hue-rotate(10deg) brightness(1.2)';
-        } else if (lowerName.includes('pink') || lowerName.includes('magenta')) {
-            mainImg.style.filter = 'sepia(0.5) saturate(4.5) hue-rotate(295deg) brightness(0.95)';
-        } else if (lowerName.includes('green') || lowerName.includes('olive')) {
-            mainImg.style.filter = 'sepia(0.6) saturate(3.5) hue-rotate(75deg) brightness(0.9)';
-        } else {
-            mainImg.style.filter = 'none';
+        // Dynamically rebuild thumbnails for this color variant
+        if (thumbsCol && colorGallery && colorGallery.length > 0) {
+            thumbsCol.innerHTML = '';
+            colorGallery.forEach((imgUrl, gIdx) => {
+                const thumb = document.createElement('div');
+                thumb.className = 'luxe-thumb-box' + (gIdx === 0 ? ' active' : '');
+                thumb.onclick = function() { switchLuxeMainImage(imgUrl, this, gIdx); };
+                thumb.innerHTML = `<img src="${imgUrl}" alt="${name} Angle ${gIdx + 1}">`;
+                thumbsCol.appendChild(thumb);
+            });
         }
+        return;
+    }
+
+    // 2. Fallback: if no dedicated image was uploaded for this color variant, keep base image clean
+    if (mainImg) {
+        mainImg.style.filter = 'none';
+        mainImg.style.opacity = '1';
     }
 }
 
