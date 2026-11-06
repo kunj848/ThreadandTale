@@ -70,8 +70,80 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
     </div>
 </footer>
 
+<?php
+// Retrieve active products for collection drawer
+$drawerProducts = [];
+try {
+    if (class_exists('ProductService')) {
+        $pData = ProductService::getProducts(['status' => 'active', 'in_stock_only' => true], 1, 6);
+        $drawerProducts = $pData['products'] ?? [];
+    }
+} catch (\Throwable $e) {}
+?>
+
 <!-- Backdrop Overlay for Mobile Popups -->
 <div class="bottom-nav-backdrop" id="bottomNavBackdrop"></div>
+
+<!-- Luxury Atelier Collection Drawer (with Rich Product Cards UI) -->
+<div class="bottom-collection-popover" id="bottomCollectionPopover" role="dialog" aria-modal="true" aria-label="Atelier Collections">
+    <div class="popover-header">
+        <div class="popover-title-wrap">
+            <span class="popover-title">✦ ATELIER COLLECTIONS</span>
+            <span class="popover-subtitle">Haute Couture &amp; Trending Designer Wear</span>
+        </div>
+        <button type="button" class="popover-close-btn" id="bottomPopoverClose" aria-label="Close">&times;</button>
+    </div>
+
+    <!-- Category Filter Chips -->
+    <div class="popover-category-chips">
+        <a href="<?= base_url('client/products.php') ?>" class="chip-item active">
+            <i class="fas fa-sparkles"></i> All Collections
+        </a>
+        <a href="<?= base_url('client/category.php?slug=women') ?>" class="chip-item">
+            <i class="fas fa-female"></i> Women
+        </a>
+        <a href="<?= base_url('client/category.php?slug=men') ?>" class="chip-item">
+            <i class="fas fa-male"></i> Men
+        </a>
+        <a href="<?= base_url('client/category.php?slug=child') ?>" class="chip-item">
+            <i class="fas fa-child"></i> Kids
+        </a>
+    </div>
+
+    <!-- Product Cards Grid Showcase -->
+    <div class="popover-products-grid">
+        <?php foreach ($drawerProducts as $dp): 
+            $dpImg = !empty($dp['image_url']) ? asset($dp['image_url']) : asset('assets/images/logo.jpg');
+            $dpSlug = !empty($dp['slug']) ? $dp['slug'] : ($dp['id'] ?? '');
+            $dpPrice = isset($dp['price']) ? (float)$dp['price'] : 0;
+            $dpCategory = !empty($dp['category']) ? ucfirst($dp['category']) : 'Couture';
+        ?>
+        <div class="drawer-product-card" onclick="window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode((string)$dpSlug)) ?>'">
+            <div class="drawer-card-img-wrap">
+                <img src="<?= $dpImg ?>" alt="<?= e($dp['name']) ?>" loading="lazy" class="drawer-card-img">
+                <span class="drawer-card-badge"><?= e($dpCategory) ?></span>
+            </div>
+            <div class="drawer-card-body">
+                <div class="drawer-card-title"><?= e($dp['name']) ?></div>
+                <div class="drawer-card-bottom">
+                    <span class="drawer-card-price"><?= format_price($dpPrice) ?></span>
+                    <span class="drawer-card-action" title="View Couture">
+                        <i class="fas fa-arrow-right"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Explore Full Collection Footer Button -->
+    <div class="popover-footer-action">
+        <a href="<?= base_url('client/products.php') ?>" class="drawer-explore-all-btn">
+            <span>Explore Entire Collection (<?= count($drawerProducts) ?>+ Designs)</span>
+            <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+</div>
 
 <!-- Premium Luxury Mobile Bottom Navigation Bar (Matching Exact Attached Reference) -->
 <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
@@ -130,42 +202,6 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
             </div>
         </div>
         <span class="collection-label">Collection</span>
-
-        <!-- Luxury Dropup Sheet -->
-        <div class="bottom-collection-popover" id="bottomCollectionPopover">
-            <div class="popover-header">
-                <span>✦ ATELIER COLLECTIONS</span>
-                <button type="button" class="popover-close-btn" id="bottomPopoverClose">&times;</button>
-            </div>
-            <a href="<?= base_url('client/products.php') ?>" class="popover-link highlight">
-                <i class="fas fa-sparkles"></i>
-                <div class="popover-link-text">
-                    <strong>All Collections</strong>
-                    <small>Explore Entire Catalog</small>
-                </div>
-            </a>
-            <a href="<?= base_url('client/category.php?slug=women') ?>" class="popover-link">
-                <i class="fas fa-female"></i>
-                <div class="popover-link-text">
-                    <strong>Women's Couture</strong>
-                    <small>Sarees, Kurtis &amp; Lehengas</small>
-                </div>
-            </a>
-            <a href="<?= base_url('client/category.php?slug=men') ?>" class="popover-link">
-                <i class="fas fa-male"></i>
-                <div class="popover-link-text">
-                    <strong>Men's Heritage</strong>
-                    <small>Kurtas, Sherwanis &amp; Shirts</small>
-                </div>
-            </a>
-            <a href="<?= base_url('client/category.php?slug=child') ?>" class="popover-link">
-                <i class="fas fa-child"></i>
-                <div class="popover-link-text">
-                    <strong>Kids &amp; Festive</strong>
-                    <small>Traditional Wear For Kids</small>
-                </div>
-            </a>
-        </div>
     </div>
 
     <!-- 4. Cart (with Red Notification Badge) -->
@@ -438,139 +474,286 @@ require_once dirname(__DIR__, 2) . '/config/app.php';
 }
 
 /* ==============================================================================
-   LUXURY COLLECTION POPOVER / DROPUP
+   LUXURY COLLECTION DRAWER WITH REAL PRODUCT CARDS UI (RESPONSIVE VIEW)
    ============================================================================== */
-.bottom-collection-item {
-    position: relative;
-}
-
 .bottom-collection-popover {
-    position: absolute;
-    bottom: calc(100% + 14px);
-    left: 50%;
-    transform: translateX(-50%) translateY(20px) scale(0.9);
-    background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(28px) saturate(190%);
-    -webkit-backdrop-filter: blur(28px) saturate(190%);
-    border: 1px solid rgba(212, 175, 55, 0.35);
-    border-radius: 24px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22), 0 4px 18px rgba(212, 175, 55, 0.2);
-    min-width: 250px;
-    padding: 10px 10px 12px;
-    z-index: 10005;
+    display: none;
+    position: fixed;
+    bottom: 84px;
+    left: 12px;
+    right: 12px;
+    width: calc(100% - 24px);
+    max-width: 440px;
+    margin: 0 auto;
+    background: radial-gradient(circle at 50% 0%, #2E1E13 0%, #18110B 60%, #0E0906 100%) !important;
+    backdrop-filter: blur(28px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    border: 1.5px solid rgba(229, 195, 120, 0.45) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), 0 0 35px rgba(212, 175, 55, 0.3) !important;
+    padding: 14px 14px 12px;
+    z-index: 10005 !important;
     opacity: 0;
     pointer-events: none;
     visibility: hidden;
+    transform: translateY(25px) scale(0.97);
     transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0.3s;
+    max-height: calc(82vh - 90px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
-[data-theme="dark"] .bottom-collection-popover {
-    background: rgba(22, 17, 13, 0.98);
-    border-color: rgba(212, 175, 55, 0.32);
-    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.7), 0 4px 20px rgba(212, 175, 55, 0.25);
+@media (max-width: 991px) {
+    .bottom-collection-popover {
+        display: block !important;
+    }
 }
 
 .bottom-collection-popover.show {
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+    transform: translateY(0) scale(1) !important;
 }
 
 .popover-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 4px 10px 8px;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.2);
-    margin-bottom: 6px;
+    padding: 0 4px 10px;
+    border-bottom: 1px solid rgba(229, 195, 120, 0.22);
+    margin-bottom: 10px;
+}
+
+.popover-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.popover-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #F8F4E8;
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.35);
+}
+
+.popover-subtitle {
     font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 1px;
-    color: #B68620;
+    color: #C5A265;
+    letter-spacing: 0.3px;
 }
 
 .popover-close-btn {
-    background: transparent;
-    border: none;
-    color: #8C7866;
-    font-size: 1.2rem;
-    cursor: pointer;
-    line-height: 1;
-    padding: 0 4px;
-    transition: color 0.2s;
-}
-.popover-close-btn:hover {
-    color: #B68620;
-}
-
-.popover-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 12px;
-    margin-bottom: 3px;
-    color: #1A120B !important;
-    text-decoration: none !important;
-    border-radius: 16px;
-    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-[data-theme="dark"] .popover-link {
-    color: #F5EFEB !important;
-}
-
-.popover-link i {
-    width: 28px;
-    height: 28px;
+    background: rgba(229, 195, 120, 0.12);
+    border: 1px solid rgba(229, 195, 120, 0.3);
+    color: #E5C378;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    background: rgba(212, 175, 55, 0.12);
-    color: #B68620;
+    font-size: 1.25rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.95rem;
-    transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease;
+    cursor: pointer;
+    line-height: 1;
+    transition: all 0.2s ease;
 }
 
-.popover-link-text {
+.popover-close-btn:hover {
+    background: #D4AF37;
+    color: #1A120B;
+    transform: rotate(90deg);
+}
+
+/* Category Filter Chips */
+.popover-category-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+}
+.popover-category-chips::-webkit-scrollbar {
+    display: none;
+}
+
+.chip-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(229, 195, 120, 0.25);
+    color: #E6DDD3 !important;
+    text-decoration: none !important;
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.22s ease;
+}
+
+.chip-item.active,
+.chip-item:hover {
+    background: linear-gradient(135deg, rgba(229, 195, 120, 0.25) 0%, rgba(182, 134, 32, 0.3) 100%);
+    border-color: #E5C378;
+    color: #FFF !important;
+    box-shadow: 0 0 10px rgba(229, 195, 120, 0.25);
+}
+
+/* Product Cards Grid Showcase */
+.popover-products-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    max-height: 290px;
+    overflow-y: auto;
+    padding: 2px 2px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #C59B27 transparent;
+}
+
+.drawer-product-card {
+    background: rgba(26, 18, 12, 0.9);
+    border: 1px solid rgba(229, 195, 120, 0.22);
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     display: flex;
     flex-direction: column;
-    gap: 1px;
 }
 
-.popover-link-text strong {
-    font-size: 0.82rem;
+.drawer-product-card:hover,
+.drawer-product-card:active {
+    transform: translateY(-3px);
+    border-color: #D4AF37;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(212, 175, 55, 0.3);
+}
+
+.drawer-card-img-wrap {
+    position: relative;
+    width: 100%;
+    padding-top: 105%;
+    background: #110B07;
+    overflow: hidden;
+}
+
+.drawer-card-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.drawer-product-card:hover .drawer-card-img {
+    transform: scale(1.08);
+}
+
+.drawer-card-badge {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: rgba(14, 10, 6, 0.85);
+    border: 1px solid rgba(229, 195, 120, 0.6);
+    color: #F5E5C0;
+    font-size: 0.58rem;
     font-weight: 700;
-    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 50px;
+    backdrop-filter: blur(4px);
 }
 
-.popover-link-text small {
-    font-size: 0.68rem;
-    color: #7A6958;
-    line-height: 1.2;
+.drawer-card-body {
+    padding: 8px 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
-[data-theme="dark"] .popover-link-text small {
-    color: #A3907C;
+.drawer-card-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #F8F4E8;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.popover-link:hover,
-.popover-link:active {
-    background: rgba(212, 175, 55, 0.15);
-    transform: translateX(4px);
+.drawer-card-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
 }
 
-.popover-link:hover i,
-.popover-link:active i {
-    background: #B68620;
-    color: #FFFFFF;
-    transform: scale(1.1);
+.drawer-card-price {
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #E5C378;
+    letter-spacing: 0.2px;
 }
 
-.popover-link.highlight {
-    background: rgba(212, 175, 55, 0.08);
-    border: 1px dashed rgba(212, 175, 55, 0.35);
+.drawer-card-action {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(229, 195, 120, 0.15);
+    border: 1px solid rgba(229, 195, 120, 0.35);
+    color: #E5C378;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    transition: all 0.2s ease;
+}
+
+.drawer-product-card:hover .drawer-card-action {
+    background: #D4AF37;
+    color: #1A120B;
+}
+
+/* Explore Full Collection CTA */
+.popover-footer-action {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(229, 195, 120, 0.2);
+}
+
+.drawer-explore-all-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 14px;
+    background: linear-gradient(135deg, #B68620 0%, #D4AF37 50%, #9E7412 100%);
+    color: #0E0A06 !important;
+    text-decoration: none !important;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    border-radius: 50px;
+    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+    transition: all 0.25s ease;
+}
+
+.drawer-explore-all-btn:hover,
+.drawer-explore-all-btn:active {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.6);
 }
 </style>
 

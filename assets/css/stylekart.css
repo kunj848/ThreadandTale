@@ -2834,8 +2834,7 @@ html, body {
 
 /* Completely delete and hide dropdown menus from Collection navigation */
 .nav-dropdown-menu,
-.nav-arrow,
-.bottom-collection-popover {
+.nav-arrow {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
