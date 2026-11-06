@@ -1155,13 +1155,14 @@ function cycleLuxeGallery(direction) {
 }
 
 // Color Swatch Selection + Amazon-Style Dynamic Gallery & Variant Update
+// Strictly shows the exact variant image assigned to the selected color
 function selectLuxeColor(el) {
     document.querySelectorAll('#luxeColorGroup .luxe-color-circle').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
     
-    const name = (el.getAttribute('data-name') || '').toLowerCase().trim();
+    const name = el.getAttribute('data-name') || '';
     const hex = (el.getAttribute('data-hex') || '').toUpperCase().trim();
-    let customImage = el.getAttribute('data-image');
+    let customImage = el.getAttribute('data-image') || '';
     let colorGallery = [];
     try {
         colorGallery = JSON.parse(el.getAttribute('data-gallery') || '[]');
@@ -1170,44 +1171,31 @@ function selectLuxeColor(el) {
     }
 
     const label = document.getElementById('luxeColorLabel');
-    if (label && el.getAttribute('data-name')) label.textContent = el.getAttribute('data-name');
+    if (label && name) label.textContent = name;
 
     const mainImg = document.getElementById('luxeMainProductImg');
     const thumbsCol = document.getElementById('luxeThumbsCol');
 
-    // Smart Auto-Mapping for Garment Recolor Variants (Lavender Violet, Green, Red, Navy, Gold, etc.)
-    if (!customImage || customImage.trim() === '' || customImage.includes('undefined')) {
-        const baseUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : 'http://localhost:8080/s_website');
-        if (name.includes('violet') || name.includes('purple') || hex === '#8B5CF6') {
-            customImage = baseUrl + '/assets/uploads/products/prod_43e329201c95453e_purple.webp';
-        } else if (name.includes('green') || hex === '#10B981') {
-            customImage = baseUrl + '/assets/uploads/products/prod_43e329201c95453e_green.webp';
-        } else if (name.includes('navy') || name.includes('blue') || hex === '#162D88') {
-            customImage = baseUrl + '/assets/uploads/products/prod_43e329201c95453e_navy.webp';
-        } else if (name.includes('gold') || hex === '#C9A227') {
-            customImage = baseUrl + '/assets/uploads/products/prod_43e329201c95453e_gold.webp';
-        } else if (name.includes('red') || hex === '#DC2626') {
-            customImage = baseUrl + '/assets/uploads/products/prod_43e329201c95453e_1793819985.webp';
-        }
+    // Determine the exact image source for the selected color
+    let targetMain = customImage || (colorGallery.length > 0 ? colorGallery[0] : '');
+
+    if (mainImg && targetMain) {
+        mainImg.style.transition = 'opacity 0.2s ease';
+        mainImg.style.opacity = '0.35';
+        setTimeout(() => {
+            mainImg.src = targetMain;
+            mainImg.style.filter = 'none'; // NEVER apply CSS filters
+            mainImg.style.opacity = '1';
+        }, 120);
+    } else if (mainImg) {
+        mainImg.style.filter = 'none';
+        mainImg.style.opacity = '1';
     }
 
-    // 1. If variant has dedicated images from admin or auto-mapping, dynamically replace the entire gallery
-    if (customImage || (colorGallery && colorGallery.length > 0)) {
-        const targetMain = customImage || colorGallery[0];
-        
-        if (mainImg && targetMain) {
-            mainImg.style.transition = 'opacity 0.22s ease';
-            mainImg.style.opacity = '0.35';
-            setTimeout(() => {
-                mainImg.src = targetMain;
-                mainImg.style.filter = 'none';
-                mainImg.style.opacity = '1';
-            }, 150);
-        }
-
-        // Dynamically rebuild thumbnails for this color variant
-        if (thumbsCol) {
-            const displayGallery = (colorGallery && colorGallery.length > 0) ? colorGallery : [targetMain];
+    // Update gallery thumbnails for this exact color
+    if (thumbsCol) {
+        const displayGallery = (colorGallery && colorGallery.length > 0) ? colorGallery : (targetMain ? [targetMain] : []);
+        if (displayGallery.length > 0) {
             thumbsCol.innerHTML = '';
             displayGallery.forEach((imgUrl, gIdx) => {
                 const thumb = document.createElement('div');
@@ -1217,13 +1205,6 @@ function selectLuxeColor(el) {
                 thumbsCol.appendChild(thumb);
             });
         }
-        return;
-    }
-
-    // 2. Fallback: if no dedicated image was uploaded for this color variant, keep base image clean
-    if (mainImg) {
-        mainImg.style.filter = 'none';
-        mainImg.style.opacity = '1';
     }
 }
 
