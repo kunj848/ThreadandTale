@@ -190,8 +190,16 @@ class ProductService {
         $res = $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.slug = :slug", ['slug' => $slug]);
         if ($res) return $res;
 
-        // Fallback: match by name
-        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE LOWER(p.name) = LOWER(:name)", ['name' => str_replace('-', ' ', $slug)]);
+        // Fallback: match by name or common variations (e.g. blzer <-> blazer)
+        $cleanSlug = str_replace('-', ' ', $slug);
+        $fuzzySlug = str_replace(['blzer', 'balesar', 'tishrt'], ['blazer', 'blazer', 'tshirt'], $slug);
+        $fuzzyName = str_replace('-', ' ', $fuzzySlug);
+
+        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE LOWER(p.slug) = LOWER(:fuzzyslug) OR LOWER(p.name) = LOWER(:clean) OR LOWER(p.name) = LOWER(:fuzzyname)", [
+            'fuzzyslug' => $fuzzySlug,
+            'clean' => $cleanSlug,
+            'fuzzyname' => $fuzzyName
+        ]);
     }
 
     public static function getProductById($id): ?array {
