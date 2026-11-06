@@ -961,11 +961,14 @@ body {
                     <span class="luxe-section-label">Color: <span class="luxe-color-active-name" id="luxeColorLabel"><?= htmlspecialchars($availableColors[0]['name'] ?? 'Royal Black') ?></span></span>
                 </div>
                 <div class="luxe-color-swatches" id="luxeColorGroup">
-                    <?php foreach ($availableColors as $cIdx => $c): ?>
+                    <?php foreach ($availableColors as $cIdx => $c): 
+                        $cImg = !empty($c['image']) ? asset($c['image']) : '';
+                    ?>
                         <div class="luxe-color-circle <?= $cIdx === 0 ? 'active' : '' ?>" 
                              style="background-color: <?= htmlspecialchars($c['hex'] ?? '#141414') ?>;" 
                              data-name="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
                              data-hex="<?= htmlspecialchars($c['hex'] ?? '') ?>"
+                             data-image="<?= htmlspecialchars($cImg) ?>"
                              title="<?= htmlspecialchars($c['name'] ?? 'Color') ?>" 
                              onclick="selectLuxeColor(this)">
                             <i class="fas fa-check check-icon" style="<?= in_array(strtolower($c['name'] ?? ''), ['pearl white', 'white', 'cream', 'champagne cream']) ? 'color:#12100E;' : 'color:#FFFFFF;' ?>"></i>
@@ -1139,25 +1142,46 @@ function cycleLuxeGallery(direction) {
     luxeThumbCards[currentLuxeSlide].click();
 }
 
-// Color Swatch Selection + T-shirt tinting
+// Color Swatch Selection + Intelligent Costume Color Changing
 function selectLuxeColor(el) {
     document.querySelectorAll('#luxeColorGroup .luxe-color-circle').forEach(c => c.classList.remove('active'));
     el.classList.add('active');
-    const name = el.getAttribute('data-name');
-    const hex = el.getAttribute('data-hex');
+    const name = el.getAttribute('data-name') || '';
+    const hex = el.getAttribute('data-hex') || '';
+    const customImage = el.getAttribute('data-image');
     const label = document.getElementById('luxeColorLabel');
     if (label && name) label.textContent = name;
 
     const mainImg = document.getElementById('luxeMainProductImg');
     if (mainImg) {
-        if (!hex || hex === '#141414' || hex === '#000000' || name.toLowerCase().includes('black')) {
+        // If an AI-generated recolored costume image is attached, switch smoothly
+        if (customImage && customImage.trim() !== '') {
+            mainImg.style.transition = 'opacity 0.25s ease';
+            mainImg.style.opacity = '0.35';
+            setTimeout(() => {
+                mainImg.src = customImage;
+                mainImg.style.filter = 'none';
+                mainImg.style.opacity = '1';
+            }, 180);
+            return;
+        }
+
+        // Realtime intelligent CSS & Canvas filter algorithm
+        const lowerName = name.toLowerCase();
+        if (!hex || hex === '#141414' || hex === '#000000' || lowerName.includes('black')) {
             mainImg.style.filter = 'none';
-        } else if (name.toLowerCase().includes('white') || name.toLowerCase().includes('pearl')) {
+        } else if (lowerName.includes('navy') || lowerName.includes('blue') || hex === '#1E3A8A' || hex === '#1B263B') {
+            mainImg.style.filter = 'sepia(0.65) saturate(4.2) hue-rotate(185deg) brightness(0.88)';
+        } else if (lowerName.includes('gold') || lowerName.includes('yellow') || hex === '#B68620' || hex === '#D49B28') {
+            mainImg.style.filter = 'sepia(0.85) saturate(3.8) hue-rotate(12deg) brightness(1.05)';
+        } else if (lowerName.includes('white') || lowerName.includes('pearl')) {
             mainImg.style.filter = 'brightness(1.8) contrast(0.85) grayscale(0.5)';
-        } else if (name.toLowerCase().includes('navy') || name.toLowerCase().includes('blue')) {
-            mainImg.style.filter = 'sepia(0.6) saturate(4.5) hue-rotate(185deg) brightness(0.85)';
-        } else if (name.toLowerCase().includes('cream') || name.toLowerCase().includes('champagne')) {
+        } else if (lowerName.includes('cream') || lowerName.includes('champagne')) {
             mainImg.style.filter = 'sepia(0.7) saturate(3) hue-rotate(10deg) brightness(1.2)';
+        } else if (lowerName.includes('pink') || lowerName.includes('magenta')) {
+            mainImg.style.filter = 'sepia(0.5) saturate(4.5) hue-rotate(295deg) brightness(0.95)';
+        } else if (lowerName.includes('green') || lowerName.includes('olive')) {
+            mainImg.style.filter = 'sepia(0.6) saturate(3.5) hue-rotate(75deg) brightness(0.9)';
         } else {
             mainImg.style.filter = 'none';
         }
