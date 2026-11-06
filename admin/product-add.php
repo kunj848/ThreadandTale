@@ -697,52 +697,99 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             outline: none;
         }
 
-        /* Description Toolbar matching mockup */
+        /* Description Card & WYSIWYG Editor */
+        .desc-editor-container {
+            border: 1.5px solid #F3EDFF;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #FFFFFF;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.03);
+        }
+        .desc-editor-container:focus-within {
+            border-color: #8B5CF6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
         .desc-toolbar {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 12px;
-            background: #FAF8F5;
-            border: 1px solid #E5D9CB;
-            border-bottom: none;
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #FBF9FE;
+            border-bottom: 1.5px solid #F3EDFF;
             flex-wrap: wrap;
+            position: relative;
         }
         .desc-tool-btn {
             background: none;
             border: none;
-            color: #6d5b4a;
-            padding: 4px 8px;
-            border-radius: 6px;
+            color: #4B5563;
+            padding: 6px 10px;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
+            font-size: 13.5px;
+            transition: all 0.18s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .desc-tool-btn:hover {
-            background: #EDE2D3;
-            color: #1a120c;
+            background: #EDE9FE;
+            color: #7C3AED;
+        }
+        .desc-tool-btn.active {
+            background: #EDE9FE;
+            color: #7C3AED;
+            font-weight: 700;
         }
         .desc-toolbar-divider {
             width: 1px;
             height: 18px;
-            background: #DDCFC0;
+            background: #E5E7EB;
             margin: 0 4px;
         }
-        .padd-textarea-desc {
-            width: 100%;
-            min-height: 120px;
-            border: 1px solid #E5D9CB;
-            border-bottom-left-radius: 12px;
-            border-bottom-right-radius: 12px;
-            padding: 12px 14px;
-            font-size: 13px;
-            color: #1a120c;
+        .desc-paragraph-select {
+            border: 1px solid #E5E7EB;
+            background: #FFFFFF;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #374151;
             outline: none;
-            background: #ffffff;
+            cursor: pointer;
+        }
+        .desc-wysiwyg-content {
+            min-height: 140px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 14px 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1F2937;
+            outline: none;
             font-family: inherit;
-            resize: vertical;
+        }
+        .desc-wysiwyg-content:empty::before {
+            content: attr(placeholder);
+            color: #9CA3AF;
+            pointer-events: none;
+            display: block;
+        }
+        .desc-wysiwyg-content p {
+            margin-bottom: 10px;
+        }
+        .desc-wysiwyg-content ul, .desc-wysiwyg-content ol {
+            padding-left: 24px;
+            margin-bottom: 10px;
+        }
+        .desc-wysiwyg-content code {
+            background: #F3F4F6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12.5px;
+            color: #7C3AED;
         }
 
         /* Image Dropzone matching mockup 2 */
@@ -1309,11 +1356,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             </div>
                         </div>
 
-                        <!-- 4. Product Description Card -->
+                        <!-- 4. Product Description Card with Interactive WYSIWYG Editor -->
                         <div class="padd-card">
                             <div class="padd-card-header" style="margin-bottom: 14px;">
                                 <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-file-invoice"></i></div>
+                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-file-invoice"></i></div>
                                     <div>
                                         <h2 class="padd-card-title">Product Description</h2>
                                         <p class="padd-card-sub">Write detailed information about your product</p>
@@ -1321,23 +1368,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </div>
                             </div>
 
-                            <!-- Formatting Toolbar matching mockup -->
-                            <div class="desc-toolbar">
-                                <button type="button" class="desc-tool-btn" style="font-weight: 600;">Paragraph <i class="fas fa-chevron-down" style="font-size: 10px;"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Bold" onclick="wrapText('descriptionInput', '<b>', '</b>')"><i class="fas fa-bold"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Italic" onclick="wrapText('descriptionInput', '<i>', '</i>')"><i class="fas fa-italic"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Underline" onclick="wrapText('descriptionInput', '<u>', '</u>')"><i class="fas fa-underline"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Bullet List" onclick="wrapText('descriptionInput', '<ul>\n<li>', '</li>\n</ul>')"><i class="fas fa-list-ul"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Numbered List" onclick="wrapText('descriptionInput', '<ol>\n<li>', '</li>\n</ol>')"><i class="fas fa-list-ol"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkPrompt()"><i class="fas fa-link"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Insert Image" onclick="alert('Image inserted into description.')"><i class="fas fa-image"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Code" onclick="wrapText('descriptionInput', '<code>', '</code>')"><i class="fas fa-code"></i></button>
-                            </div>
+                            <!-- Interactive Formatting Toolbar matching mockup -->
+                            <div class="desc-editor-container">
+                                <div class="desc-toolbar">
+                                    <select class="desc-paragraph-select" onchange="formatDoc('formatBlock', this.value); this.selectedIndex=0;" title="Text Format">
+                                        <option value="p">Paragraph</option>
+                                        <option value="h1">Heading 1</option>
+                                        <option value="h2">Heading 2</option>
+                                        <option value="h3">Heading 3</option>
+                                        <option value="blockquote">Quote Block</option>
+                                    </select>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" id="btnBold" title="Bold (Ctrl+B)" onclick="formatDoc('bold')">
+                                        <i class="fas fa-bold"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnItalic" title="Italic (Ctrl+I)" onclick="formatDoc('italic')">
+                                        <i class="fas fa-italic"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnUnderline" title="Underline (Ctrl+U)" onclick="formatDoc('underline')">
+                                        <i class="fas fa-underline"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Bullet List" onclick="formatDoc('insertUnorderedList')">
+                                        <i class="fas fa-list-ul"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Numbered List" onclick="formatDoc('insertOrderedList')">
+                                        <i class="fas fa-list-ol"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkInDoc()">
+                                        <i class="fas fa-link"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Insert Image" onclick="insertImageInDoc()">
+                                        <i class="fas fa-image"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Code Format" onclick="formatCodeBlock()">
+                                        <i class="fas fa-code"></i>
+                                    </button>
+                                </div>
 
-                            <textarea name="description" id="descriptionInput" class="padd-textarea-desc" placeholder="Write detailed product description..."></textarea>
+                                <!-- Live Rich Editable Content Area -->
+                                <div class="desc-wysiwyg-content" id="wysiwygEditor" contenteditable="true" placeholder="Write detailed product description..." oninput="syncEditorToTextarea()">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</div>
+                                
+                                <!-- Hidden form textarea synchronized for PHP $_POST['description'] -->
+                                <textarea name="description" id="descriptionInput" style="display: none;">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</textarea>
+                            </div>
                         </div>
 
                     </div>
@@ -1642,8 +1723,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         summaryInput.style.borderColor = '#10B981';
                         setTimeout(function() { summaryInput.style.borderColor = ''; }, 1200);
                     }
-                    if (descInput && (!descInput.value || descInput.value.trim() === '')) {
-                        descInput.value = data.description || '';
+                    if (descInput) {
+                        var editor = document.getElementById('wysiwygEditor');
+                        if (editor && (!editor.textContent || editor.textContent.trim() === '' || editor.textContent.includes('Indulge in effortless sophistication'))) {
+                            editor.innerHTML = '<p>' + (data.description || '') + '</p>';
+                            descInput.value = editor.innerHTML;
+                        } else if (!descInput.value || descInput.value.trim() === '') {
+                            descInput.value = data.description || '';
+                            if (editor) editor.innerHTML = '<p>' + descInput.value + '</p>';
+                        }
                     }
                 }
             })
@@ -2131,6 +2219,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             }
         }
     }
+
+    // WYSIWYG Live Formatting Engine for Product Description
+    function formatDoc(cmd, val = null) {
+        var editor = document.getElementById('wysiwygEditor');
+        if (editor) editor.focus();
+        document.execCommand(cmd, false, val);
+        syncEditorToTextarea();
+        updateToolbarState();
+    }
+
+    function formatCodeBlock() {
+        var editor = document.getElementById('wysiwygEditor');
+        if (!editor) return;
+        var selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            var range = selection.getRangeAt(0);
+            var selectedText = range.toString();
+            if (selectedText) {
+                var codeNode = document.createElement('code');
+                codeNode.textContent = selectedText;
+                range.deleteContents();
+                range.insertNode(codeNode);
+            } else {
+                document.execCommand('formatBlock', false, 'pre');
+            }
+        }
+        syncEditorToTextarea();
+    }
+
+    function insertLinkInDoc() {
+        var url = prompt('Enter website link URL:', 'https://');
+        if (url && url.trim()) {
+            formatDoc('createLink', url.trim());
+        }
+    }
+
+    function insertImageInDoc() {
+        var url = prompt('Enter public image URL to embed:', 'https://');
+        if (url && url.trim()) {
+            formatDoc('insertImage', url.trim());
+        }
+    }
+
+    function syncEditorToTextarea() {
+        var editor = document.getElementById('wysiwygEditor');
+        var input = document.getElementById('descriptionInput');
+        if (editor && input) {
+            input.value = editor.innerHTML;
+        }
+    }
+
+    function updateToolbarState() {
+        var btnB = document.getElementById('btnBold');
+        var btnI = document.getElementById('btnItalic');
+        var btnU = document.getElementById('btnUnderline');
+        if (btnB) btnB.classList.toggle('active', document.queryCommandState('bold'));
+        if (btnI) btnI.classList.toggle('active', document.queryCommandState('italic'));
+        if (btnU) btnU.classList.toggle('active', document.queryCommandState('underline'));
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var editor = document.getElementById('wysiwygEditor');
+        if (editor) {
+            ['keyup', 'mouseup', 'click'].forEach(function(evt) {
+                editor.addEventListener(evt, updateToolbarState);
+            });
+        }
+    });
 
     function wrapText(id, before, after) {
         var area = document.getElementById(id);
