@@ -489,66 +489,179 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            background: #F8F7FD;
-            padding: 10px 16px;
-            border-radius: 12px;
-            border: 1px solid #EDE9FE;
-            transition: all 0.2s ease;
+            background: #FFFFFF;
+            padding: 12px 18px;
+            border-radius: 16px;
+            border: 1.5px solid #F3EDFF;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.04);
+            position: relative;
+            transition: all 0.25s ease;
+        }
+        .color-variant-row::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 12px;
+            bottom: 12px;
+            width: 4px;
+            border-radius: 0 4px 4px 0;
+            background: #7C3AED;
+            opacity: 0.8;
         }
         .color-variant-row:hover {
             border-color: #DDD6FE;
-            background: #F5F3FF;
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.08);
+            transform: translateY(-1px);
         }
         .color-swatch-box {
-            width: 38px;
-            height: 24px;
-            border-radius: 6px;
-            border: 1px solid rgba(0, 0, 0, 0.15);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            width: 52px;
+            height: 48px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
             flex-shrink: 0;
             cursor: pointer;
-            transition: transform 0.2s;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
         }
         .color-swatch-box:hover {
             transform: scale(1.08);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+        .color-info-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+            min-width: 0;
         }
         .color-name-input {
-            flex: 1;
+            width: 100%;
             background: transparent;
             border: none;
             outline: none;
-            font-size: 13.5px;
-            font-weight: 600;
-            color: #1F2937;
+            font-size: 15px;
+            font-weight: 700;
+            color: #111827;
+            padding: 0;
+            font-family: inherit;
         }
         .color-name-input::placeholder {
             color: #9CA3AF;
             font-weight: 500;
         }
-        .color-hex-tag {
-            font-family: monospace;
-            font-size: 12px;
-            font-weight: 600;
-            color: #6B7280;
-            background: rgba(255, 255, 255, 0.7);
-            padding: 4px 10px;
-            border-radius: 6px;
-            border: 1px solid #E5E7EB;
+        .color-hex-tag-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            width: fit-content;
+            background: #F8F7FD;
+            padding: 3px 10px;
+            border-radius: 8px;
+            border: 1px solid #EDE9FE;
             cursor: pointer;
-        }
-        .color-trash-btn {
-            background: none;
-            border: none;
-            color: #EF4444;
-            cursor: pointer;
-            font-size: 15px;
-            padding: 6px 8px;
-            border-radius: 6px;
             transition: all 0.2s;
         }
-        .color-trash-btn:hover {
-            color: #DC2626;
+        .color-hex-tag-wrap:hover {
+            background: #EDE9FE;
+            border-color: #DDD6FE;
+        }
+        .color-hex-text {
+            font-family: 'JetBrains Mono', monospace, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            color: #6B7280;
+            letter-spacing: 0.5px;
+        }
+        .color-hex-copy-icon {
+            font-size: 11px;
+            color: #8B5CF6;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .color-hex-copy-icon:hover {
+            transform: scale(1.2);
+        }
+        .color-preview-tshirt-wrap {
+            width: 58px;
+            height: 52px;
+            border-radius: 12px;
+            background: #F3F4F6;
+            border: 1px solid #E5E7EB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        .color-preview-tshirt-svg {
+            width: 38px;
+            height: 38px;
+            transition: transform 0.25s ease;
+        }
+        .color-variant-row:hover .color-preview-tshirt-svg {
+            transform: scale(1.08);
+        }
+        .color-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .color-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+            box-shadow: 0 0 6px #10B981;
+        }
+        .color-action-btn-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .color-act-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FAF8F5;
+            border: 1px solid #EDE6DB;
+            color: #6B7280;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .color-act-btn.eye-btn:hover {
+            background: #EDE9FE;
+            color: #7C3AED;
+            border-color: #DDD6FE;
+        }
+        .color-act-btn.edit-btn:hover {
+            background: #EDE9FE;
+            color: #7C3AED;
+            border-color: #DDD6FE;
+        }
+        .color-act-btn.trash-btn {
+            color: #EF4444;
+            background: #FEF2F2;
+            border-color: #FEE2E2;
+        }
+        .color-act-btn.trash-btn:hover {
             background: #FEE2E2;
+            color: #DC2626;
+            border-color: #FCA5A5;
+            transform: scale(1.05);
         }
         .variant-stock-grid {
             display: grid;
@@ -1087,35 +1200,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                         </div>
 
-                        <!-- 3b. Color Variants Card -->
+                        <!-- 3b. Color Variants Card matching Mockup -->
                         <div class="padd-card">
-                            <div class="padd-card-header">
+                            <div class="padd-card-header" style="align-items: center;">
                                 <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-palette"></i></div>
+                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-palette"></i></div>
                                     <div>
-                                        <h2 class="padd-card-title">Color Variants</h2>
-                                        <p class="padd-card-sub">Add available product colors with preview swatches</p>
+                                        <h2 class="padd-card-title" style="font-size: 19px; font-weight: 800;">Color Variants</h2>
+                                        <p class="padd-card-sub" style="font-size: 12.5px;">Add and manage product color options with live preview</p>
                                     </div>
                                 </div>
-                                <button type="button" class="btn-custom-size" onclick="addColorRow()" style="margin-top:0;">
-                                    <i class="fas fa-plus"></i> Add Color
+                                <button type="button" class="btn-padd-save" onclick="addColorRow()" style="padding: 9px 20px; font-size: 13.5px; border-radius: 12px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);">
+                                    <i class="fas fa-plus"></i> Add Color Variant
                                 </button>
                             </div>
 
-                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                            <!-- Filter & Search row matching mockup -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 200px; position: relative;">
+                                    <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9CA3AF; font-size: 13px;"></i>
+                                    <input type="text" id="colorSearchInput" oninput="filterColorVariants(this.value)" placeholder="Search color variants..." style="width: 100%; height: 38px; border-radius: 10px; border: 1.5px solid #E5E7EB; background: #FAF9FD; padding: 0 14px 0 36px; font-size: 13px; color: #374151; outline: none; transition: all 0.2s;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; background: #FAF9FD; border: 1.5px solid #E5E7EB; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 12.5px; font-weight: 600; color: #4B5563;">
+                                        <i class="fas fa-filter" style="font-size: 11px; color: #6B7280;"></i>
+                                        <span>All Status</span>
+                                        <i class="fas fa-chevron-down" style="font-size: 10px; color: #9CA3AF;"></i>
+                                    </div>
+                                    <div style="display: flex; align-items: center; background: #F3EDFF; border-radius: 10px; padding: 2px;">
+                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: #FFFFFF; color: #7C3AED; box-shadow: 0 2px 4px rgba(0,0,0,0.06); cursor: pointer;"><i class="fas fa-th-large" style="font-size: 12px;"></i></button>
+                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: #9CA3AF; cursor: pointer;"><i class="fas fa-list" style="font-size: 12px;"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                                <!-- Item 1: Royal Navy Blue -->
                                 <div class="color-variant-row" id="colorRow_0">
                                     <div class="color-swatch-box" id="colorSwatch_0" style="background-color: #162D88;" onclick="document.getElementById('colorInput_0').click()" title="Click to pick color"></div>
                                     <input type="color" name="colors[0][hex]" id="colorInput_0" value="#162D88" style="display: none;" onchange="updateColorRow(0, this.value)">
-                                    <input type="text" name="colors[0][name]" value="Royal Navy Blue" placeholder="Color Name (e.g. Royal Navy Blue)" class="color-name-input" required>
-                                    <span class="color-hex-tag" id="colorHexText_0" onclick="document.getElementById('colorInput_0').click()">#162D88</span>
-                                    <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
+                                    
+                                    <div class="color-info-col">
+                                        <input type="text" name="colors[0][name]" id="colorName_0" value="Royal Navy Blue" placeholder="Color Name" class="color-name-input" required>
+                                        <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_0').click()" title="Click to change color">
+                                            <span class="color-hex-text" id="colorHexText_0">#162D88</span>
+                                            <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('#162D88')" title="Copy HEX"></i>
+                                        </div>
+                                    </div>
+
+                                    <div class="color-preview-tshirt-wrap" id="tshirtWrap_0">
+                                        <svg class="color-preview-tshirt-svg" viewBox="0 0 100 100" fill="#162D88">
+                                            <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_0"/>
+                                        </svg>
+                                    </div>
+
+                                    <div class="color-status-pill">
+                                        <span class="color-status-dot"></span>
+                                        <span>Active</span>
+                                    </div>
+
+                                    <div class="color-action-btn-group">
+                                        <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal(0)" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                                        <button type="button" class="color-act-btn edit-btn" onclick="document.getElementById('colorInput_0').click()" title="Pick Color"><i class="fas fa-pen"></i></button>
+                                        <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
                                 </div>
+
+                                <!-- Item 2: Antique Gold -->
                                 <div class="color-variant-row" id="colorRow_1">
                                     <div class="color-swatch-box" id="colorSwatch_1" style="background-color: #C9A227;" onclick="document.getElementById('colorInput_1').click()" title="Click to pick color"></div>
                                     <input type="color" name="colors[1][hex]" id="colorInput_1" value="#C9A227" style="display: none;" onchange="updateColorRow(1, this.value)">
-                                    <input type="text" name="colors[1][name]" value="Antique Gold" placeholder="Color Name (e.g. Antique Gold)" class="color-name-input" required>
-                                    <span class="color-hex-tag" id="colorHexText_1" onclick="document.getElementById('colorInput_1').click()">#C9A227</span>
-                                    <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
+                                    
+                                    <div class="color-info-col">
+                                        <input type="text" name="colors[1][name]" id="colorName_1" value="Antique Gold" placeholder="Color Name" class="color-name-input" required>
+                                        <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_1').click()" title="Click to change color">
+                                            <span class="color-hex-text" id="colorHexText_1">#C9A227</span>
+                                            <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('#C9A227')" title="Copy HEX"></i>
+                                        </div>
+                                    </div>
+
+                                    <div class="color-preview-tshirt-wrap" id="tshirtWrap_1">
+                                        <svg class="color-preview-tshirt-svg" viewBox="0 0 100 100" fill="#C9A227">
+                                            <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_1"/>
+                                        </svg>
+                                    </div>
+
+                                    <div class="color-status-pill">
+                                        <span class="color-status-dot"></span>
+                                        <span>Active</span>
+                                    </div>
+
+                                    <div class="color-action-btn-group">
+                                        <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal(1)" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                                        <button type="button" class="color-act-btn edit-btn" onclick="document.getElementById('colorInput_1').click()" title="Pick Color"><i class="fas fa-pen"></i></button>
+                                        <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1569,28 +1748,187 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    // Color Dictionary for Automatic Name Detection
+    const COLOR_DICTIONARY = [
+        { name: "Pure White", hex: "#FFFFFF" },
+        { name: "Snow White", hex: "#FFFAFA" },
+        { name: "Ivory Silk", hex: "#FFFFF0" },
+        { name: "Cream", hex: "#FFFDD0" },
+        { name: "Champagne Gold", hex: "#F7E7CE" },
+        { name: "Antique Gold", hex: "#C9A227" },
+        { name: "Royal Gold", hex: "#D4AF37" },
+        { name: "Metallic Gold", hex: "#FFD700" },
+        { name: "Mustard Yellow", hex: "#E1AD01" },
+        { name: "Golden Yellow", hex: "#FBBF24" },
+        { name: "Amber", hex: "#F59E0B" },
+        { name: "Sunset Orange", hex: "#F97316" },
+        { name: "Rust Copper", hex: "#B45309" },
+        { name: "Coral Peach", hex: "#FB7185" },
+        { name: "Crimson Red", hex: "#DC2626" },
+        { name: "Ruby Red", hex: "#991B1B" },
+        { name: "Maroon Velvet", hex: "#800000" },
+        { name: "Burgundy Wine", hex: "#831843" },
+        { name: "Rose Pink", hex: "#F43F5E" },
+        { name: "Hot Pink", hex: "#EC4899" },
+        { name: "Pastel Pink", hex: "#F472B6" },
+        { name: "Blush Lilac", hex: "#E879F9" },
+        { name: "Lavender Violet", hex: "#A855F7" },
+        { name: "Royal Purple", hex: "#7C3AED" },
+        { name: "Deep Violet", hex: "#5B21B6" },
+        { name: "Indigo", hex: "#4338CA" },
+        { name: "Royal Navy Blue", hex: "#162D88" },
+        { name: "Navy Blue", hex: "#1E3A8A" },
+        { name: "Midnight Blue", hex: "#0F172A" },
+        { name: "Sapphire Blue", hex: "#2563EB" },
+        { name: "Sky Blue", hex: "#38BDF8" },
+        { name: "Baby Blue", hex: "#93C5FD" },
+        { name: "Cyan Teal", hex: "#06B6D4" },
+        { name: "Ocean Turquoise", hex: "#0D9488" },
+        { name: "Emerald Green", hex: "#059669" },
+        { name: "Forest Green", hex: "#15803D" },
+        { name: "Olive Green", hex: "#4D7C0F" },
+        { name: "Sage Mint", hex: "#10B981" },
+        { name: "Mint Green", hex: "#34D399" },
+        { name: "Khaki Beige", hex: "#D4C5B9" },
+        { name: "Warm Taupe", hex: "#A89F91" },
+        { name: "Chocolate Brown", hex: "#78350F" },
+        { name: "Espresso", hex: "#451A03" },
+        { name: "Silver Grey", hex: "#9CA3AF" },
+        { name: "Slate Grey", hex: "#64748B" },
+        { name: "Charcoal Grey", hex: "#374151" },
+        { name: "Obsidian Black", hex: "#111827" },
+        { name: "Jet Black", hex: "#000000" }
+    ];
+
+    function hexToRgb(hex) {
+        hex = hex.replace('#', '');
+        if (hex.length === 3) {
+            hex = hex.split('').map(c => c + c).join('');
+        }
+        var intVal = parseInt(hex, 16);
+        return {
+            r: (intVal >> 16) & 255,
+            g: (intVal >> 8) & 255,
+            b: intVal & 255
+        };
+    }
+
+    function getClosestColorName(hex) {
+        var targetRgb = hexToRgb(hex);
+        var closest = COLOR_DICTIONARY[0];
+        var minDistance = Infinity;
+
+        for (var i = 0; i < COLOR_DICTIONARY.length; i++) {
+            var currRgb = hexToRgb(COLOR_DICTIONARY[i].hex);
+            // Euclidean distance in RGB color space
+            var dist = Math.sqrt(
+                Math.pow(targetRgb.r - currRgb.r, 2) +
+                Math.pow(targetRgb.g - currRgb.g, 2) +
+                Math.pow(targetRgb.b - currRgb.b, 2)
+            );
+            if (dist < minDistance) {
+                minDistance = dist;
+                closest = COLOR_DICTIONARY[i];
+            }
+        }
+        return closest.name;
+    }
+
     function updateColorRow(idx, hexVal) {
         var swatch = document.getElementById('colorSwatch_' + idx);
-        var hexTag = document.getElementById('colorHexText_' + idx);
+        var hexText = document.getElementById('colorHexText_' + idx);
+        var nameInput = document.getElementById('colorName_' + idx);
+        var tshirtSvg = document.getElementById('tshirtSvg_' + idx);
+
         if (swatch) swatch.style.backgroundColor = hexVal;
-        if (hexTag) hexTag.textContent = hexVal.toUpperCase();
+        if (hexText) hexText.textContent = hexVal.toUpperCase();
+        if (tshirtSvg) tshirtSvg.setAttribute('fill', hexVal);
+
+        // Auto-detect and populate color name based on selected hex
+        var detectedName = getClosestColorName(hexVal);
+        if (nameInput) {
+            nameInput.value = detectedName;
+            // flash highlight animation to show user it auto-updated
+            nameInput.style.transition = 'color 0.2s';
+            nameInput.style.color = '#7C3AED';
+            setTimeout(function() {
+                nameInput.style.color = '#111827';
+            }, 600);
+        }
     }
 
     function addColorRow() {
         var container = document.getElementById('colorsContainer');
         var idx = new Date().getTime(); // unique index
-        var defaultHex = '#7C3AED';
+        var defaultHex = '#8B5CF6';
+        var autoName = getClosestColorName(defaultHex);
+
         var div = document.createElement('div');
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
         div.innerHTML = `
             <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${defaultHex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color"></div>
             <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="display: none;" onchange="updateColorRow('${idx}', this.value)">
-            <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name (e.g. Lavender Violet)" class="color-name-input" required>
-            <span class="color-hex-tag" id="colorHexText_${idx}" onclick="document.getElementById('colorInput_${idx}').click()">${defaultHex.toUpperCase()}</span>
-            <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete color"><i class="fas fa-trash-alt"></i></button>
+            
+            <div class="color-info-col">
+                <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${autoName}" placeholder="Color Name" class="color-name-input" required>
+                <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to change color">
+                    <span class="color-hex-text" id="colorHexText_${idx}">${defaultHex.toUpperCase()}</span>
+                    <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('${defaultHex}')" title="Copy HEX"></i>
+                </div>
+            </div>
+
+            <div class="color-preview-tshirt-wrap" id="tshirtWrap_${idx}">
+                <svg class="color-preview-tshirt-svg" viewBox="0 0 100 100" fill="${defaultHex}">
+                    <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
+                </svg>
+            </div>
+
+            <div class="color-status-pill">
+                <span class="color-status-dot"></span>
+                <span>Active</span>
+            </div>
+
+            <div class="color-action-btn-group">
+                <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-act-btn edit-btn" onclick="document.getElementById('colorInput_${idx}').click()" title="Pick Color"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            </div>
         `;
         container.appendChild(div);
+
+        // Open native color picker right away for new row
+        setTimeout(function() {
+            var picker = document.getElementById('colorInput_' + idx);
+            if (picker) picker.click();
+        }, 100);
+    }
+
+    function copyColorHex(hex) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(hex).then(function() {
+                alert('Copied ' + hex + ' to clipboard!');
+            });
+        }
+    }
+
+    function previewColorInModal(idx) {
+        var hexInput = document.getElementById('colorInput_' + idx);
+        var nameInput = document.getElementById('colorName_' + idx);
+        var hex = hexInput ? hexInput.value : '#162D88';
+        var name = nameInput ? nameInput.value : 'Color Variant';
+        alert('Color Variant Preview:\n' + name + ' (' + hex + ')');
+    }
+
+    function filterColorVariants(query) {
+        query = (query || '').toLowerCase().trim();
+        var rows = document.querySelectorAll('#colorsContainer .color-variant-row');
+        rows.forEach(function(r) {
+            var text = r.textContent.toLowerCase();
+            var input = r.querySelector('.color-name-input');
+            if (input) text += ' ' + input.value.toLowerCase();
+            r.style.display = (!query || text.indexOf(query) !== -1) ? 'flex' : 'none';
+        });
     }
 
     function addCustomSizePrompt() {
