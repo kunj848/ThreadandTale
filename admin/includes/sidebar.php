@@ -11,9 +11,7 @@ if (empty($currentPage)) {
     <!-- Header with Golden Thread & Tale Monogram Logo matching mockup -->
     <div class="sidebar-header">
         <div class="sidebar-logo-frame">
-            <div class="tt-sidebar-monogram-circle">
-                <span>T&amp;T</span>
-            </div>
+            <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread &amp; Tale Logo" class="tt-sidebar-monogram-circle" style="object-fit: cover; border: 2px solid #C5A059; box-shadow: 0 4px 15px rgba(197, 160, 89, 0.4);">
         </div>
         <div class="sidebar-brand-name">THREAD &amp; TALE</div>
         <div class="sidebar-brand-sub">— FASHION STORIES FOR EVERY YOU —</div>
