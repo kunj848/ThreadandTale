@@ -217,8 +217,20 @@ if ($totalRevenue > 0) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
+    <script>
+        (function() {
+            try {
+                var theme = localStorage.getItem('tt_admin_theme') || 'light';
+                if (theme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                } else {
+                    document.documentElement.setAttribute('data-theme', 'light');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Thread & Tale Administrator Dashboard — Haute Couture Executive Fashion Suite.">
@@ -1193,7 +1205,19 @@ if ($totalRevenue > 0) {
     }
     </style>
 </head>
-<body class="dark-theme">
+<body>
+<script>
+    (function() {
+        try {
+            var theme = localStorage.getItem('tt_admin_theme') || 'light';
+            if (theme === 'dark') {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
+        } catch (e) {}
+    })();
+</script>
 
 <!-- Ambient Golden Silk Wave Highlights -->
 <div class="tt-bottom-ambient-ribbon" aria-hidden="true"></div>

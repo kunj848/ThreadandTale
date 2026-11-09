@@ -138,6 +138,31 @@ require_once __DIR__ . '/preloader.php';
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.5; transform: scale(0.85); }
         }
+
+        /* Responsive Optimization for Deploy Sync Group */
+        @media (max-width: 992px) {
+            .deploy-sync-group {
+                gap: 4px;
+            }
+            .deploy-btn {
+                padding: 4px 8px;
+                font-size: 10.5px;
+            }
+            .deploy-btn .btn-text {
+                display: none;
+            }
+            .deploy-btn i {
+                margin: 0;
+            }
+        }
+        @media (max-width: 600px) {
+            .deploy-sync-group {
+                display: none !important;
+            }
+            #adminWsStatusIndicator {
+                display: none !important;
+            }
+        }
         </style>
 
         <script>
