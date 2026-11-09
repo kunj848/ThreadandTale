@@ -17,7 +17,7 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Business Copilot &amp; Haute Couture Intelligence â€” Thread &amp; Tale</title>
+    <title>AI Business Copilot &amp; Haute Couture Intelligence &mdash; Thread &amp; Tale</title>
     <link rel="icon" type="image/jpeg" href="<?= asset('assets/images/logo.jpg') ?>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -446,10 +446,13 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
             chat.scrollTop = chat.scrollHeight;
 
             try {
+                const formData = new FormData();
+                formData.append('action', 'copilot_chat');
+                formData.append('message', msg);
+
                 const res = await fetch(AI_API, {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ action: 'copilot_chat', message: msg })
+                    body: formData
                 });
                 const data = await res.json();
                 const loadElem = document.getElementById(loadingId);
