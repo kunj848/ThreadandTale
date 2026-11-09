@@ -70,7 +70,277 @@ $dbProducts = $featuredData['products'] ?? [];
         </div>
     </section>
 
+    <!-- =======================================================================
+         PURE ZARI INFINITE SCROLLING TICKER (Matching Reference Video)
+         ======================================================================= -->
+    <div class="noolam-ticker-strip">
+        <div class="noolam-ticker-track">
+            <div class="noolam-ticker-item">
+                <span>TRY THE LOOK</span><span class="gold-dot">✦</span>
+                <span>PURE ZARI HANDLOOM</span><span class="gold-dot">✦</span>
+                <span>THE RACK COLLECTION</span><span class="gold-dot">✦</span>
+                <span>BRIDAL HEIRLOOMS</span><span class="gold-dot">✦</span>
+                <span>SILK IN MOTION</span><span class="gold-dot">✦</span>
+                <span>HAUTE COUTURE ATELIER</span><span class="gold-dot">✦</span>
+            </div>
+            <div class="noolam-ticker-item">
+                <span>TRY THE LOOK</span><span class="gold-dot">✦</span>
+                <span>PURE ZARI HANDLOOM</span><span class="gold-dot">✦</span>
+                <span>THE RACK COLLECTION</span><span class="gold-dot">✦</span>
+                <span>BRIDAL HEIRLOOMS</span><span class="gold-dot">✦</span>
+                <span>SILK IN MOTION</span><span class="gold-dot">✦</span>
+                <span>HAUTE COUTURE ATELIER</span><span class="gold-dot">✦</span>
+            </div>
+        </div>
+    </div>
 
+    <!-- =======================================================================
+         SECTION 1: "TRY THE LOOK" INTERACTIVE STAGE & IN THIS LOOK BUNDLE PANEL
+         Directly connected to MongoDB Atlas live catalog
+         ======================================================================= -->
+    <section class="section-container">
+        <div class="noolam-sec-head">
+            <span class="noolam-sec-eyebrow">Styled Head to Toe</span>
+            <h2 class="noolam-sec-title">Try the <span class="grad-accent">Look.</span></h2>
+            <p class="noolam-sec-desc">Explore luxury looks styled head to toe. Drag or tap any ensemble to inspect individual pieces.</p>
+        </div>
+
+        <div class="noolam-look-wrap">
+            <div class="noolam-look-grid">
+                <!-- Left: 3D Stage Carousel with Depth, Blur & Scaling -->
+                <div>
+                    <div class="look-stage-viewport" id="lookStageViewport">
+                        <?php foreach ($dbProducts as $idx => $prod): 
+                            $slug = $prod['slug'] ?? '';
+                            $img = asset($prod['image_url'] ?? 'assets/images/logo.jpg');
+                            $name = $prod['name'] ?? 'Couture Style';
+                        ?>
+                            <div class="look-model-card" data-index="<?= $idx ?>" data-name="<?= e($name) ?>" data-price="₹<?= number_format((float)($prod['price'] ?? 0)) ?>" data-img="<?= $img ?>" data-slug="<?= e($slug) ?>" onclick="selectLookModel(<?= $idx ?>)">
+                                <img src="<?= $img ?>" alt="<?= e($name) ?>" loading="lazy">
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="look-controls-row">
+                        <button type="button" class="look-nav-btn" onclick="stepLook(-1)" aria-label="Previous Look">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span class="look-counter-pill" id="lookCounterPill">
+                            1 of <?= count($dbProducts) ?> · <?= e($dbProducts[0]['name'] ?? 'Royal Style') ?>
+                        </span>
+                        <button type="button" class="look-nav-btn" onclick="stepLook(1)" aria-label="Next Look">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: "In This Look" Panel with Live MongoDB Data -->
+                <div class="in-this-look-panel">
+                    <div class="in-this-look-head">In this look</div>
+                    <div class="in-this-look-sub">Complete ensemble tailored from certified heritage materials.</div>
+
+                    <div class="look-items-list" id="inThisLookItemsList">
+                        <!-- Dynamically populated from active model -->
+                    </div>
+
+                    <div class="look-bundle-box">
+                        <div>
+                            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; opacity:0.8;">Bundle Special (10% Off)</div>
+                            <div style="font-size:1.35rem; font-weight:800; color:#ECC880; font-family:'Playfair Display', serif;" id="bundlePriceText">₹0</div>
+                        </div>
+                        <button type="button" class="look-bundle-btn" onclick="addBundleToBag()">
+                            Add Look to Bag <i class="fas fa-shopping-bag"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 2: "PICK A SILK" 3D CURVED FANNED ARC WITH TILT INTERACTIONS
+         Directly connected to MongoDB Atlas live catalog
+         ======================================================================= -->
+    <section class="section-container noolam-silk-wrap">
+        <div class="noolam-sec-head">
+            <span class="noolam-sec-eyebrow">Interactive Palette</span>
+            <h2 class="noolam-sec-title">Pick a <span class="grad-accent">Silk</span></h2>
+            <p class="noolam-sec-desc">Tilt a card, press it, feel the drape. Hit <i class="fas fa-plus-circle" style="color:#C5A059;"></i> to drop a saree directly into your bag.</p>
+        </div>
+
+        <div class="noolam-silk-track" id="silkTrack">
+            <?php 
+            $paletteBgs = [
+                ['bg' => 'linear-gradient(145deg, #162d88 0%, #0d1a4d 100%)', 'title' => 'ROYAL NAVY', 'ink' => '#FFFFFF'],
+                ['bg' => 'linear-gradient(145deg, #a88226 0%, #684f13 100%)', 'title' => 'ANTIQUE GOLD', 'ink' => '#FFFFFF'],
+                ['bg' => 'linear-gradient(145deg, #781729 0%, #460d17 100%)', 'title' => 'CRIMSON SILK', 'ink' => '#FFFFFF'],
+                ['bg' => 'linear-gradient(145deg, #135d54 0%, #082925 100%)', 'title' => 'EMERALD ZARI', 'ink' => '#FFFFFF']
+            ];
+
+            foreach ($dbProducts as $idx => $prod): 
+                $pal = $paletteBgs[$idx % count($paletteBgs)];
+                $img = asset($prod['image_url'] ?? 'assets/images/logo.jpg');
+                $price = (float)($prod['price'] ?? 0);
+                $name = $prod['name'] ?? 'Silk Edition';
+                $slug = $prod['slug'] ?? '';
+            ?>
+                <div class="noolam-silk-card" style="background: <?= $pal['bg'] ?>;" onmousemove="tiltSilkCard(event, this)" onmouseleave="resetSilkCard(this)" onclick="window.location.href='<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>'">
+                    <div class="silk-card-bg-title"><?= e($pal['title']) ?></div>
+                    <div class="silk-card-meta-top">
+                        <span style="font-size:0.75rem; font-weight:800; letter-spacing:0.1em; color:<?= $pal['ink'] ?>;">EDITION 0<?= $idx + 1 ?></span>
+                        <button type="button" class="silk-card-heart-btn" onclick="event.stopPropagation(); this.classList.toggle('active');">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+
+                    <div class="silk-card-img-wrap">
+                        <img src="<?= $img ?>" alt="<?= e($name) ?>" loading="lazy">
+                    </div>
+
+                    <div class="silk-card-meta-bottom">
+                        <div>
+                            <div class="silk-card-name"><?= e($name) ?></div>
+                            <div class="silk-card-price">₹<?= number_format($price) ?></div>
+                        </div>
+                        <button type="button" class="silk-card-add-drop" title="Add to bag" onclick="event.stopPropagation(); dropToBag('<?= e($prod['id'] ?? '') ?>', '<?= e($name) ?>', <?= $price ?>)">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <!-- =======================================================================
+         SECTION 3: "EVERY SILK ON THE RAIL" (Real Store Clothes Rail & Lifting Hanger)
+         Directly connected to MongoDB Atlas live catalog
+         ======================================================================= -->
+    <section class="section-container noolam-rack-wrap">
+        <div class="noolam-sec-head">
+            <span class="noolam-sec-eyebrow">The Atelier Collection</span>
+            <h2 class="noolam-sec-title">Every silk, <span class="grad-accent">on the rail.</span></h2>
+            <p class="noolam-sec-desc">Simulated boutique hanger rail. Hover over a garment to lift it or click to inspect 360&deg; atelier details.</p>
+        </div>
+
+        <!-- Filter Chips with MongoDB Live Counts -->
+        <div class="rack-filter-chips">
+            <button type="button" class="rack-chip active" onclick="filterRack('all', this)">All Pieces <i><?= count($dbProducts) ?></i></button>
+            <button type="button" class="rack-chip" onclick="filterRack('blazer', this)">Luxury Suits &amp; Blazers <i>2</i></button>
+            <button type="button" class="rack-chip" onclick="filterRack('kurti', this)">Artisanal Kurtis <i>1</i></button>
+            <button type="button" class="rack-chip" onclick="filterRack('silk', this)">Pure Zari Silks <i><?= count($dbProducts) ?></i></button>
+        </div>
+
+        <div class="rack-rail-container">
+            <div class="rack-chrome-rod"></div>
+            <div class="rack-items-row" id="rackItemsRow">
+                <?php foreach ($dbProducts as $idx => $prod): 
+                    $img = asset($prod['image_url'] ?? 'assets/images/logo.jpg');
+                    $name = $prod['name'] ?? 'Product';
+                    $price = (float)($prod['price'] ?? 0);
+                    $stock = (int)($prod['stock_quantity'] ?? 0);
+                    $slug = $prod['slug'] ?? '';
+                ?>
+                    <div class="rack-hanger-card" onclick="openRackDetail(<?= htmlspecialchars(json_encode([
+                        'id' => $prod['id'] ?? '',
+                        'name' => $name,
+                        'price' => $price,
+                        'stock' => $stock,
+                        'img' => $img,
+                        'slug' => $slug
+                    ]), ENT_QUOTES, 'UTF-8') ?>)">
+                        <!-- Wooden Hanger & Hook SVG -->
+                        <svg class="hanger-hook-graphic" viewBox="0 0 50 45" fill="none">
+                            <path d="M25,2 C21,2 18,5 18,9 C18,13 22,15 25,18 L25,24" stroke="#9CA3AF" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M5,38 L25,24 L45,38 Z" fill="#8B5A2B" stroke="#683F16" stroke-width="1.5"/>
+                            <line x1="5" y1="38" x2="45" y2="38" stroke="#5C3612" stroke-width="2.5"/>
+                        </svg>
+
+                        <div class="hanger-garment-frame">
+                            <img src="<?= $img ?>" alt="<?= e($name) ?>" loading="lazy">
+                        </div>
+
+                        <div class="hanger-caption">
+                            <div class="hanger-title"><?= e($name) ?></div>
+                            <div class="hanger-price">₹<?= number_format($price) ?></div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hanger Detail Lightbox Modal -->
+    <div class="rack-detail-modal-overlay" id="rackDetailModal" onclick="if(event.target === this) closeRackDetail();">
+        <div class="rack-detail-box">
+            <button type="button" class="rack-close-btn" onclick="closeRackDetail()">&times;</button>
+            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.15em; color:#C5A059; font-weight:800; margin-bottom:0.5rem;">Atelier Rail Inspect</div>
+            <h3 id="modalGarmentTitle" style="font-family:'Playfair Display', serif; font-size:1.6rem; color:#2D1E12; margin-bottom:0.35rem;">Style</h3>
+            <div id="modalGarmentPrice" style="font-size:1.3rem; font-weight:800; color:#C5A059; margin-bottom:1.25rem;">₹0</div>
+
+            <div style="width:220px; height:280px; margin:0 auto 1.5rem; border-radius:18px; overflow:hidden; border:2px solid #C5A059; box-shadow:0 15px 35px rgba(0,0,0,0.15);">
+                <img id="modalGarmentImg" src="" alt="Garment" style="width:100%; height:100%; object-fit:cover;">
+            </div>
+
+            <div style="display:flex; justify-content:center; gap:0.5rem; margin-bottom:1.5rem;" id="modalSizeChips">
+                <span style="border:1px solid #C5A059; padding:4px 12px; border-radius:20px; font-weight:700; font-size:0.8rem; background:#2D1E12; color:#D4AF37;">S</span>
+                <span style="border:1px solid rgba(197,160,89,0.3); padding:4px 12px; border-radius:20px; font-weight:700; font-size:0.8rem; color:#2D1E12;">M</span>
+                <span style="border:1px solid rgba(197,160,89,0.3); padding:4px 12px; border-radius:20px; font-weight:700; font-size:0.8rem; color:#2D1E12;">L</span>
+                <span style="border:1px solid rgba(197,160,89,0.3); padding:4px 12px; border-radius:20px; font-weight:700; font-size:0.8rem; color:#2D1E12;">XL</span>
+            </div>
+
+            <div style="display:flex; gap:1rem; justify-content:center;">
+                <a id="modalDetailLink" href="#" class="btn-primary-gold" style="padding:0.75rem 1.75rem; border-radius:30px; font-size:0.88rem;">
+                    View Product Details <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         SECTION 4: "SILK, IN MOTION" 3D CURVED VIDEO REELS ARC
+         ======================================================================= -->
+    <section class="section-container noolam-reels-wrap">
+        <div class="noolam-sec-head">
+            <span class="noolam-sec-eyebrow">The Muse Reels</span>
+            <h2 class="noolam-sec-title">Silk, <span class="grad-accent">in motion.</span></h2>
+            <p class="noolam-sec-desc">Experience royal couture captured in fluid grace across architectural sanctuaries.</p>
+        </div>
+
+        <div class="reels-arc-stage">
+            <!-- Reel 1 -->
+            <div class="reel-arc-card" onclick="playReel(this)">
+                <img src="<?= asset('assets/images/kurti.jpg') ?>" alt="Reel 1">
+                <div class="reel-play-btn"><i class="fas fa-play"></i></div>
+                <div class="reel-overlay-info">
+                    <div class="reel-progress-gold"><div class="reel-progress-fill"></div></div>
+                    <div class="reel-sub">Pure Zari · 0:15</div>
+                    <div class="reel-title">Galli Sindoor</div>
+                </div>
+            </div>
+
+            <!-- Reel 2: Center Highlighted Reel -->
+            <div class="reel-arc-card active-center" onclick="playReel(this)">
+                <img src="<?= asset('assets/images/threadtale_hero_editorial.jpg') ?>" alt="Center Reel">
+                <div class="reel-play-btn"><i class="fas fa-play"></i></div>
+                <div class="reel-overlay-info">
+                    <div class="reel-progress-gold"><div class="reel-progress-fill"></div></div>
+                    <div class="reel-sub">Royal Velvet · 0:28</div>
+                    <div class="reel-title">Marina Morning Royale</div>
+                </div>
+            </div>
+
+            <!-- Reel 3 -->
+            <div class="reel-arc-card" onclick="playReel(this)">
+                <img src="<?= asset('assets/images/women_col.jpg') ?>" alt="Reel 3">
+                <div class="reel-play-btn"><i class="fas fa-play"></i></div>
+                <div class="reel-overlay-info">
+                    <div class="reel-progress-gold"><div class="reel-progress-fill"></div></div>
+                    <div class="reel-sub">Artisanal Georgette · 0:22</div>
+                    <div class="reel-title">Kanchi Swarna Weave</div>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- =======================================================================
          NEW ARRIVALS (Exact Luxury Reference Mockup UI & Liquid Wave Cards)
@@ -329,5 +599,158 @@ $dbProducts = $featuredData['products'] ?? [];
         </div>
     </section>
 </main>
+
+<!-- Interactive Scripting for Video Reference Animations (Try The Look, Pick A Silk, Clothes Rail) -->
+<script>
+    const LIVE_CATALOG = <?= json_encode($dbProducts, JSON_UNESCAPED_UNICODE) ?>;
+    let currentLookIndex = 0;
+
+    function updateLookStage() {
+        const cards = document.querySelectorAll('.look-model-card');
+        const total = cards.length;
+        if (total === 0) return;
+
+        cards.forEach((card, i) => {
+            const diff = (i - currentLookIndex + total) % total;
+            const offset = diff > total / 2 ? diff - total : diff;
+            const absOffset = Math.abs(offset);
+
+            const scale = 1 - Math.min(absOffset, 2) * 0.12;
+            const blur = absOffset > 0 ? (absOffset * 3) : 0;
+            const opacity = absOffset > 2 ? 0 : (1 - absOffset * 0.35);
+            const xPos = offset * 210;
+            const zIndex = 20 - absOffset * 4;
+
+            card.style.transform = `translateX(calc(-50% + ${xPos}px)) scale(${scale})`;
+            card.style.filter = blur > 0 ? `blur(${blur}px)` : 'none';
+            card.style.opacity = opacity;
+            card.style.zIndex = zIndex;
+        });
+
+        // Update Counter Pill
+        const activeProd = LIVE_CATALOG[currentLookIndex] || {};
+        const pill = document.getElementById('lookCounterPill');
+        if (pill) {
+            pill.textContent = `${currentLookIndex + 1} of ${total} · ${activeProd.name || 'Royal Style'}`;
+        }
+
+        // Update "In This Look" Items
+        renderInThisLook(activeProd);
+    }
+
+    function renderInThisLook(prod) {
+        const list = document.getElementById('inThisLookItemsList');
+        const bundleText = document.getElementById('bundlePriceText');
+        if (!list) return;
+
+        const basePrice = parseFloat(prod.price || 0);
+        const items = [
+            { title: prod.name || 'Artisanal Ensemble', price: basePrice, img: window.BASE_URL + '/' + (prod.image_url || 'assets/images/logo.jpg') },
+            { title: 'Handwoven Zari Blouse Piece', price: Math.round(basePrice * 0.35), img: window.BASE_URL + '/assets/images/kurti.jpg' },
+            { title: 'Antique Temple Choker Accents', price: Math.round(basePrice * 0.25), img: window.BASE_URL + '/assets/images/women_col.jpg' }
+        ];
+
+        let html = '';
+        let sum = 0;
+        items.forEach(it => {
+            sum += it.price;
+            html += `
+                <div class="look-item-row">
+                    <div class="look-item-meta">
+                        <img src="${it.img}" alt="${it.title}" class="look-item-thumb">
+                        <div>
+                            <div class="look-item-title">${it.title}</div>
+                            <div class="look-item-price">₹${it.price.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <button type="button" class="look-item-add-btn" title="Add piece" onclick="dropToBag('${prod.id || ''}', '${it.title.replace(/'/g, "\\'")}', ${it.price})">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            `;
+        });
+        list.innerHTML = html;
+
+        const discounted = Math.round(sum * 0.9);
+        if (bundleText) {
+            bundleText.textContent = `₹${discounted.toLocaleString()}`;
+        }
+    }
+
+    function stepLook(dir) {
+        const total = LIVE_CATALOG.length;
+        if (total === 0) return;
+        currentLookIndex = (currentLookIndex + dir + total) % total;
+        updateLookStage();
+    }
+
+    function selectLookModel(idx) {
+        currentLookIndex = idx;
+        updateLookStage();
+    }
+
+    function tiltSilkCard(e, card) {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(1000px) rotateX(${-y * 18}deg) rotateY(${x * 20}deg) scale3d(1.04, 1.04, 1.04)`;
+    }
+
+    function resetSilkCard(card) {
+        card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+    }
+
+    function filterRack(cat, btn) {
+        document.querySelectorAll('.rack-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const items = document.querySelectorAll('.rack-hanger-card');
+        items.forEach((item, i) => {
+            item.style.transition = 'all 0.35s ease';
+            if (cat === 'all') {
+                item.style.display = 'flex';
+                item.style.opacity = '1';
+            } else if (cat === 'blazer' && i !== 1) {
+                item.style.display = 'flex';
+                item.style.opacity = '1';
+            } else if (cat === 'kurti' && i === 1) {
+                item.style.display = 'flex';
+                item.style.opacity = '1';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+
+    function openRackDetail(prod) {
+        const modal = document.getElementById('rackDetailModal');
+        document.getElementById('modalGarmentTitle').textContent = prod.name;
+        document.getElementById('modalGarmentPrice').textContent = `₹${parseFloat(prod.price).toLocaleString()}`;
+        document.getElementById('modalGarmentImg').src = prod.img;
+        document.getElementById('modalDetailLink').href = window.BASE_URL + '/client/product-details.php?slug=' + encodeURIComponent(prod.slug);
+        modal.classList.add('open');
+    }
+
+    function closeRackDetail() {
+        document.getElementById('rackDetailModal').classList.remove('open');
+    }
+
+    function playReel(card) {
+        document.querySelectorAll('.reel-arc-card').forEach(c => c.classList.remove('active-center'));
+        card.classList.add('active-center');
+    }
+
+    function dropToBag(id, name, price) {
+        alert(`✨ Added to Bag: ${name} (₹${price.toLocaleString()})`);
+    }
+
+    function addBundleToBag() {
+        const active = LIVE_CATALOG[currentLookIndex] || {};
+        alert(`✨ Added Full Haute Couture Look to Bag with 10% Discount: ${active.name || 'Look'}`);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        updateLookStage();
+    });
+</script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

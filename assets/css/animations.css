@@ -467,3 +467,744 @@ footer {
     }
 }
 
+
+/* ==============================================================================
+   9. NOOLAM HAUTE COUTURE SHOWCASE INTERACTION SUITE (Exact Video Reference)
+   Pure luxury styling matching Thread & Tale Champagne Gold & Velvet aesthetics
+   ============================================================================== */
+
+/* --- A. Pure Zari Infinite Ticker Strip --- */
+.noolam-ticker-strip {
+    background: linear-gradient(90deg, #1A120B 0%, #2D1E12 50%, #1A120B 100%);
+    border-top: 1px solid rgba(197, 160, 89, 0.4);
+    border-bottom: 1px solid rgba(197, 160, 89, 0.4);
+    padding: 0.65rem 0;
+    overflow: hidden;
+    position: relative;
+    user-select: none;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+    margin: 1.5rem 0 3rem;
+}
+.noolam-ticker-track {
+    display: flex;
+    width: max-content;
+    animation: noolamTickerRun 30s linear infinite;
+}
+.noolam-ticker-track:hover {
+    animation-play-state: paused;
+}
+.noolam-ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding-right: 3rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #FDF6E2;
+}
+.noolam-ticker-item span.gold-dot {
+    color: #D4AF37;
+    font-size: 1rem;
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.6);
+}
+@keyframes noolamTickerRun {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* --- B. Section Headings House Style --- */
+.noolam-sec-head {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    position: relative;
+}
+.noolam-sec-eyebrow {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #C5A059;
+    margin-bottom: 0.5rem;
+}
+.noolam-sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: #2D1E12;
+    line-height: 1.2;
+    margin-bottom: 0.65rem;
+}
+.noolam-sec-title span.grad-accent {
+    background: linear-gradient(135deg, #781729 0%, #B3394E 40%, #C5A059 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.noolam-sec-desc {
+    font-size: 0.95rem;
+    color: #7D6B58;
+    max-width: 620px;
+    margin: 0 auto;
+}
+
+/* --- C. SECTION 1: Try the Look Interactive Stage --- */
+.noolam-look-wrap {
+    background: #FFFFFF;
+    border: 1.5px solid rgba(197, 160, 89, 0.3);
+    border-radius: 24px;
+    padding: 3rem 2.5rem;
+    box-shadow: 0 15px 45px rgba(45, 30, 18, 0.06);
+    margin-bottom: 4rem;
+    position: relative;
+    overflow: hidden;
+}
+.noolam-look-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 0.9fr;
+    gap: 2.5rem;
+    align-items: center;
+}
+@media (max-width: 1024px) {
+    .noolam-look-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.look-stage-viewport {
+    position: relative;
+    height: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+    overflow: hidden;
+    user-select: none;
+    cursor: grab;
+}
+.look-stage-viewport.dragging {
+    cursor: grabbing;
+}
+.look-model-card {
+    position: absolute;
+    width: 250px;
+    height: 430px;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), filter 0.45s ease, opacity 0.45s ease;
+    will-change: transform, filter, opacity;
+    background: #FAF6EF;
+    border: 1px solid rgba(197, 160, 89, 0.2);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+}
+.look-model-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 0.6s ease;
+}
+.look-model-card:hover img {
+    transform: scale(1.05);
+}
+.look-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    padding: 0 1rem;
+}
+.look-nav-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(197, 160, 89, 0.5);
+    background: #FFFFFF;
+    color: #2D1E12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(45,30,18,0.06);
+}
+.look-nav-btn:hover {
+    background: #2D1E12;
+    color: #D4AF37;
+    border-color: #2D1E12;
+    transform: scale(1.08);
+}
+.look-counter-pill {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #2D1E12;
+    background: #F8F3EA;
+    padding: 0.45rem 1.25rem;
+    border-radius: 30px;
+    border: 1px solid rgba(197, 160, 89, 0.3);
+}
+
+/* In This Look Right Panel */
+.in-this-look-panel {
+    background: #FCFAF6;
+    border: 1.5px solid rgba(197, 160, 89, 0.25);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 8px 25px rgba(45, 30, 18, 0.04);
+}
+.in-this-look-head {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #2D1E12;
+    margin-bottom: 0.35rem;
+}
+.in-this-look-sub {
+    font-size: 0.82rem;
+    color: #7D6B58;
+    margin-bottom: 1.5rem;
+}
+.look-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+}
+.look-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    border: 1px solid rgba(197, 160, 89, 0.2);
+    border-radius: 14px;
+    padding: 0.75rem 1rem;
+    transition: all 0.2s ease;
+}
+.look-item-row:hover {
+    border-color: #C5A059;
+    box-shadow: 0 4px 15px rgba(197, 160, 89, 0.12);
+    transform: translateX(4px);
+}
+.look-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+.look-item-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid rgba(197, 160, 89, 0.3);
+}
+.look-item-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #2D1E12;
+}
+.look-item-price {
+    font-size: 0.82rem;
+    color: #C5A059;
+    font-weight: 700;
+}
+.look-item-add-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #1C140E;
+    color: #FFFFFF;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+.look-item-add-btn:hover {
+    background: #C5A059;
+    color: #1C140E;
+    transform: rotate(90deg);
+}
+.look-bundle-box {
+    background: linear-gradient(135deg, #1C140E 0%, #2F1E14 100%);
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    box-shadow: 0 8px 20px rgba(28, 20, 14, 0.35);
+}
+.look-bundle-btn {
+    background: linear-gradient(135deg, #ECC880 0%, #C5A059 100%);
+    color: #1C140E;
+    font-weight: 800;
+    font-size: 0.85rem;
+    border: none;
+    padding: 0.75rem 1.25rem;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.look-bundle-btn:hover {
+    box-shadow: 0 0 20px rgba(197, 160, 89, 0.7);
+    transform: translateY(-2px);
+}
+
+/* --- D. SECTION 2: Pick a Silk 3D Curved Fanned Arc --- */
+.noolam-silk-wrap {
+    margin-bottom: 5rem;
+    position: relative;
+    overflow: hidden;
+    padding: 2rem 0;
+}
+.noolam-silk-track {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    perspective: 1200px;
+    padding: 3rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.noolam-silk-track::-webkit-scrollbar {
+    display: none;
+}
+.noolam-silk-card {
+    position: relative;
+    width: 260px;
+    height: 420px;
+    border-radius: 22px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transform-style: preserve-3d;
+    transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.3s ease;
+    cursor: pointer;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12);
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.5rem;
+}
+.noolam-silk-card:hover {
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    z-index: 10;
+}
+.silk-card-bg-title {
+    position: absolute;
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Cinzel', 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 0.85;
+    text-align: center;
+    opacity: 0.22;
+    pointer-events: none;
+    letter-spacing: -0.02em;
+    z-index: 1;
+}
+.silk-card-img-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.silk-card-img-wrap img {
+    height: 90%;
+    object-fit: contain;
+    filter: drop-shadow(0 15px 25px rgba(0,0,0,0.3));
+    transition: transform 0.4s ease;
+}
+.noolam-silk-card:hover .silk-card-img-wrap img {
+    transform: scale(1.08) translateY(-6px);
+}
+.silk-card-meta-top {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.silk-card-heart-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(8px);
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #2D1E12;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.silk-card-heart-btn:hover {
+    background: #FFFFFF;
+    color: #DC2626;
+    transform: scale(1.15);
+}
+.silk-card-meta-bottom {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border-radius: 16px;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+}
+.silk-card-price {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #2D1E12;
+    font-family: 'Playfair Display', serif;
+}
+.silk-card-name {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #7D6B58;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.silk-card-add-drop {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #1C140E;
+    color: #FFFFFF;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+.silk-card-add-drop:hover {
+    background: #C5A059;
+    color: #1C140E;
+    transform: scale(1.15) rotate(90deg);
+}
+
+/* --- E. SECTION 3: The Clothes Rail & Lifting Hanger Interactive --- */
+.noolam-rack-wrap {
+    background: #FFFFFF;
+    border: 1.5px solid rgba(197, 160, 89, 0.3);
+    border-radius: 24px;
+    padding: 3rem 2rem;
+    margin-bottom: 5rem;
+    box-shadow: 0 15px 45px rgba(45, 30, 18, 0.06);
+    position: relative;
+}
+.rack-filter-chips {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+}
+.rack-chip {
+    background: #F8F4EC;
+    border: 1px solid rgba(197, 160, 89, 0.3);
+    padding: 0.5rem 1.25rem;
+    border-radius: 30px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #5A4736;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.rack-chip i {
+    font-style: normal;
+    background: rgba(197, 160, 89, 0.25);
+    color: #2D1E12;
+    padding: 1px 7px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+}
+.rack-chip.active, .rack-chip:hover {
+    background: #2D1E12;
+    color: #D4AF37;
+    border-color: #2D1E12;
+}
+.rack-chip.active i {
+    background: #D4AF37;
+    color: #1C140E;
+}
+.rack-rail-container {
+    position: relative;
+    padding: 3rem 1rem 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.rack-rail-container::-webkit-scrollbar {
+    display: none;
+}
+.rack-chrome-rod {
+    position: absolute;
+    top: 55px;
+    left: 2%;
+    width: 96%;
+    height: 6px;
+    background: linear-gradient(180deg, #E5E7EB 0%, #9CA3AF 40%, #4B5563 70%, #D1D5DB 100%);
+    border-radius: 3px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.25);
+    z-index: 1;
+}
+.rack-items-row {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2rem;
+    min-width: max-content;
+}
+.rack-hanger-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 170px;
+    cursor: pointer;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+}
+.hanger-hook-graphic {
+    width: 42px;
+    height: 40px;
+    margin-bottom: -4px;
+    transition: transform 0.3s ease;
+}
+.hanger-garment-frame {
+    width: 160px;
+    height: 230px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #FAF6EF;
+    border: 1.5px solid rgba(197, 160, 89, 0.35);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    transition: all 0.35s ease;
+}
+.hanger-garment-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.rack-hanger-card:hover {
+    transform: translateY(-22px) scale(1.06);
+}
+.rack-hanger-card:hover .hanger-garment-frame {
+    box-shadow: 0 20px 45px rgba(197, 160, 89, 0.3);
+    border-color: #D4AF37;
+}
+.hanger-caption {
+    margin-top: 0.85rem;
+    text-align: center;
+}
+.hanger-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #2D1E12;
+    text-transform: uppercase;
+}
+.hanger-price {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #C5A059;
+}
+
+/* Detail Lightbox Modal when Hanger Clicked */
+.rack-detail-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 20, 14, 0.65);
+    backdrop-filter: blur(12px);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+.rack-detail-modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+.rack-detail-box {
+    background: #FFFFFF;
+    border-radius: 24px;
+    max-width: 540px;
+    width: 100%;
+    padding: 2.25rem 2.5rem;
+    position: relative;
+    border: 2px solid #C5A059;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+    text-align: center;
+    transform: scale(0.92);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rack-detail-modal-overlay.open .rack-detail-box {
+    transform: scale(1);
+}
+.rack-close-btn {
+    position: absolute;
+    top: 18px;
+    right: 22px;
+    background: #F4EFE6;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: #2D1E12;
+    transition: all 0.2s ease;
+}
+.rack-close-btn:hover {
+    background: #2D1E12;
+    color: #D4AF37;
+}
+
+/* --- F. SECTION 4: Silk in Motion — 3D Video Reels Arc --- */
+.noolam-reels-wrap {
+    margin-bottom: 5rem;
+    position: relative;
+    padding: 2rem 0;
+}
+.reels-arc-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    perspective: 1400px;
+    padding: 2.5rem 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.reels-arc-stage::-webkit-scrollbar {
+    display: none;
+}
+.reel-arc-card {
+    position: relative;
+    width: 230px;
+    height: 380px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #1C140E;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transform-style: preserve-3d;
+}
+.reel-arc-card.active-center {
+    width: 270px;
+    height: 440px;
+    z-index: 5;
+    border: 2px solid #D4AF37;
+    box-shadow: 0 25px 60px rgba(197, 160, 89, 0.4);
+}
+.reel-arc-card video, .reel-arc-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.reel-overlay-info {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 1.25rem 1rem;
+    background: linear-gradient(180deg, transparent 0%, rgba(14, 8, 18, 0.9) 100%);
+    color: #FFFFFF;
+}
+.reel-progress-gold {
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-bottom: 0.5rem;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.reel-progress-fill {
+    height: 100%;
+    background: #D4AF37;
+    width: 65%;
+    animation: reelProgressAnim 4s linear infinite;
+}
+@keyframes reelProgressAnim {
+    0% { width: 0%; }
+    100% { width: 100%; }
+}
+.reel-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+.reel-sub {
+    font-size: 0.75rem;
+    color: #ECC880;
+}
+.reel-play-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(212, 175, 55, 0.9);
+    color: #1C140E;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 0 25px rgba(212, 175, 55, 0.8);
+    transition: all 0.25s ease;
+}
+.reel-arc-card:hover .reel-play-btn {
+    transform: translate(-50%, -50%) scale(1.15);
+    background: #FFFFFF;
+}
+
+/* --- G. Responsive Refinements --- */
+@media (max-width: 768px) {
+    .noolam-sec-title {
+        font-size: 1.85rem;
+    }
+    .look-stage-viewport {
+        height: 380px;
+    }
+    .look-model-card {
+        width: 200px;
+        height: 340px;
+    }
+    .noolam-silk-card {
+        width: 220px;
+        height: 360px;
+    }
+    .reel-arc-card.active-center {
+        width: 230px;
+        height: 380px;
+    }
+}
