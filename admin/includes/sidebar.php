@@ -2,8 +2,7 @@
 <?php
 if (empty($currentPage)) {
     $currentPage = basename($_SERVER['PHP_SELF'], '.php');
-}\
-
+}
 ?>
 <!-- Mobile Sidebar Overlay Backdrop -->
 <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleAdminSidebar(false)"></div>
