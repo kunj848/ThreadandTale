@@ -2,7 +2,8 @@
 <?php
 if (empty($currentPage)) {
     $currentPage = basename($_SERVER['PHP_SELF'], '.php');
-}
+}\
+
 ?>
 <!-- Mobile Sidebar Overlay Backdrop -->
 <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleAdminSidebar(false)"></div>
@@ -93,6 +94,12 @@ if (empty($currentPage)) {
         <a href="<?= base_url('admin/audit-logs.php') ?>" class="sidebar-link <?= $currentPage === 'audit-logs' ? 'active' : '' ?>">
             <i class="fas fa-shield-alt"></i>
             <span>Security Logs</span>
+        </a>
+
+        <a href="<?= base_url('admin/desktop-app.php') ?>" class="sidebar-link <?= $currentPage === 'desktop-app' ? 'active' : '' ?>">
+            <i class="fas fa-download" style="color: #10B981;"></i>
+            <span>Desktop Software</span>
+            <span class="sidebar-badge" style="background: #10B981; color:#fff;">.EXE</span>
         </a>
 
         <a href="<?= base_url('admin/settings.php') ?>" class="sidebar-link <?= $currentPage === 'settings' ? 'active' : '' ?>">
