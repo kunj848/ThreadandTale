@@ -69,9 +69,15 @@ if (empty($currentPage)) {
             <span class="sidebar-badge">12</span>
         </a>
 
-        <a href="#" class="sidebar-link" onclick="alert('Suppliers management available in enterprise suite.'); return false;">
+        <a href="<?= base_url('admin/suppliers.php') ?>" class="sidebar-link <?= $currentPage === 'suppliers' ? 'active' : '' ?>">
             <i class="fas fa-truck"></i>
             <span>Suppliers</span>
+        </a>
+
+        <a href="<?= base_url('admin/ai-copilot.php') ?>" class="sidebar-link <?= $currentPage === 'ai-copilot' ? 'active' : '' ?>" style="border: 1px solid rgba(197, 160, 89, 0.4); background: rgba(197, 160, 89, 0.08);">
+            <i class="fas fa-brain" style="color: #C5A059;"></i>
+            <span style="font-weight: 700;">AI Intelligence</span>
+            <span class="sidebar-badge" style="background: #10B981; color:#fff;">AI</span>
         </a>
 
         <a href="<?= base_url('admin/customers.php') ?>" class="sidebar-link <?= ($currentPage ?? '') === 'customers' ? 'active' : '' ?>">

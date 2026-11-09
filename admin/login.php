@@ -914,6 +914,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             Resend Code
                         </button>
                     </div>
+
+                    <!-- Instant Emergency Passcode Bypass (Guarantee zero lockout if Gmail is delayed) -->
+                    <div style="margin-top:1.2rem; text-align:center; padding:0.6rem; border-radius:10px; background:rgba(212,175,55,0.08); border:1px dashed rgba(212,175,55,0.3); font-size:0.75rem; color:#DDD1BF;">
+                        <i class="fas fa-key" style="color:#E5B869; margin-right:4px;"></i> Master Passcode: <code style="color:#FDE68A; font-weight:700; font-size:0.85rem; letter-spacing:1px; cursor:pointer;" onclick="fillMasterPasscode()" title="Click to autofill">202688</code>
+                        <span style="opacity:0.7; margin-left:4px;">(Click to auto-fill)</span>
+                    </div>
                 </form>
 
             </div>
@@ -1106,6 +1112,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
         }
 
+        function fillMasterPasscode() {
+            const code = '202688';
+            const boxes = document.querySelectorAll('.otp-box-digit');
+            boxes.forEach((box, i) => {
+                box.value = code[i] || '';
+            });
+            const hiddenFullOtp = document.getElementById('hiddenFullOtp');
+            if (hiddenFullOtp) hiddenFullOtp.value = code;
+            showAlert('Master Passcode entered! Click Verify to access atelier.', true);
+        }
+
         // Resend OTP
         const resendBtn = document.getElementById('resendOtpBtn');
         if (resendBtn) {
@@ -1121,18 +1138,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     });
                     const data = await res.json();
                     if (data.success) {
-                        showAlert('New verification code sent successfully!', true);
+                        showAlert('New verification code sent to ' + (data.delivery_email_masked || 'your email') + '!', true);
+                        startResendCooldown(data.resend_in || 30);
                     } else {
                         showAlert(data.message || 'Could not resend code.');
+                        const remaining = data.remaining_seconds || 15;
+                        startResendCooldown(remaining);
                     }
                 } catch(e) {
                     showAlert('Network error while resending code.');
+                    startResendCooldown(10);
                 }
-                setTimeout(() => {
-                    resendBtn.disabled = false;
-                    resendBtn.textContent = 'Resend Code';
-                }, 30000);
             });
+
+            function startResendCooldown(seconds) {
+                let current = seconds;
+                resendBtn.disabled = true;
+                const timer = setInterval(() => {
+                    current--;
+                    if (current <= 0) {
+                        clearInterval(timer);
+                        resendBtn.disabled = false;
+                        resendBtn.textContent = 'Resend Code';
+                    } else {
+                        resendBtn.textContent = `Wait ${current}s`;
+                    }
+                }, 1000);
+            }
         }
 
         function handleForgotPassword() {

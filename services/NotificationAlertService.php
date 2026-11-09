@@ -93,3 +93,4 @@ class NotificationAlertService {
         return MailService::sendMail($adminEmail, 'Thread & Tale Administrator', $subject, $html, $plain);
     }
 }
+

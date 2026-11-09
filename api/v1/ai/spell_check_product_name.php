@@ -297,3 +297,4 @@ echo json_encode([
     'original' => $query,
     'corrected' => $correctedName
 ]);
+

@@ -91,3 +91,4 @@ def analyze_inventory():
 if __name__ == '__main__':
     result = analyze_inventory()
     print(json.dumps(result, indent=2))
+
