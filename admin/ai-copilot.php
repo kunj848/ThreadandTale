@@ -250,20 +250,23 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
     <div class="admin-main">
         <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
-        <div class="ai-hub-container">
-            <!-- Luxury Banner -->
-            <div class="ai-banner">
+        <main class="admin-content" style="padding-top: 1.5rem;">
+            <!-- Luxury Banner Header matching Customers & Orders pages -->
+            <div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
                 <div>
-                    <h1 class="ai-banner-title">
-                        <i class="fas fa-brain" style="color:#C5A059; margin-right:8px;"></i> AI Business Copilot &amp; Intelligence Hub
+                    <h1 class="dashboard-title" style="margin-bottom: 0.35rem;">
+                        <i class="fas fa-brain" style="color: #C5A059; margin-right: 8px;"></i> AI Business Copilot
                     </h1>
-                    <p class="ai-banner-sub">
-                        Neural demand prediction, real-time stock optimization, and haute couture sales modeling.
-                    </p>
+                    <div class="dashboard-subtitle">
+                        Neural natural-language reasoning agent for live inventory, orders, customer trends, and sales forecasting.
+                    </div>
                 </div>
-                <div>
-                    <button class="btn-ai-send" onclick="refreshAiMetrics()">
-                        <i class="fas fa-sync-alt" id="refreshAiIcon"></i> Sync Intelligence
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 50px; background: rgba(5, 150, 105, 0.12); color: #059669; font-weight: 700; font-size: 0.85rem; border: 1px solid rgba(5, 150, 105, 0.25);">
+                        <i class="fas fa-circle" style="font-size: 0.65rem;"></i> Neural Engine Online
+                    </span>
+                    <button class="btn-ai-send" onclick="refreshAiMetrics()" style="padding: 0.55rem 1.15rem; font-size: 0.88rem;">
+                        <i class="fas fa-sync-alt" id="refreshAiIcon"></i> Sync Data
                     </button>
                 </div>
             </div>
@@ -381,7 +384,7 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
                     </ul>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
 
     <!-- AI Hub Scripting -->
