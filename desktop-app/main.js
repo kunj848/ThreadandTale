@@ -4,9 +4,10 @@ const http = require('http');
 
 let mainWindow;
 
-// Default URLs: Localhost with automatic Cloud fallback
-const LOCAL_URL = 'http://localhost:8080/s_website/admin/dashboard.php';
-const FALLBACK_CLOUD_URL = 'https://thread-tale.onrender.com/admin/dashboard.php';
+// Initial entrypoint - Open Login page or Dashboard
+const ENTRY_LOCAL_URL = 'http://localhost:8080/s_website/admin/login.php';
+const DASHBOARD_LOCAL_URL = 'http://localhost:8080/s_website/admin/dashboard.php';
+const FALLBACK_CLOUD_URL = 'https://thread-tale.onrender.com/admin/login.php';
 
 function checkUrlLive(url, callback) {
     try {
@@ -48,9 +49,14 @@ function createWindow() {
             label: 'Thread & Tale',
             submenu: [
                 {
+                    label: 'Admin Login',
+                    accelerator: 'CmdOrCtrl+L',
+                    click: () => mainWindow.loadURL(ENTRY_LOCAL_URL)
+                },
+                {
                     label: 'Admin Dashboard',
                     accelerator: 'CmdOrCtrl+D',
-                    click: () => mainWindow.loadURL(LOCAL_URL)
+                    click: () => mainWindow.loadURL(DASHBOARD_LOCAL_URL)
                 },
                 {
                     label: 'Product Management',
@@ -72,7 +78,7 @@ function createWindow() {
                 },
                 {
                     label: 'Switch to Localhost XAMPP',
-                    click: () => mainWindow.loadURL(LOCAL_URL)
+                    click: () => mainWindow.loadURL(ENTRY_LOCAL_URL)
                 },
                 { type: 'separator' },
                 {
@@ -87,6 +93,7 @@ function createWindow() {
             submenu: [
                 { role: 'reload', accelerator: 'CmdOrCtrl+R' },
                 { role: 'forceReload', accelerator: 'CmdOrCtrl+Shift+R' },
+                { role: 'toggleDevTools', accelerator: 'F12' },
                 { type: 'separator' },
                 { role: 'resetZoom' },
                 { role: 'zoomIn' },
@@ -120,12 +127,24 @@ function createWindow() {
     const menu = Menu.buildFromTemplate(template);
     Menu.setApplicationMenu(menu);
 
-    // Initial Loading Strategy
-    mainWindow.loadURL(LOCAL_URL).catch(() => {
-        mainWindow.loadURL(FALLBACK_CLOUD_URL).catch(() => {
-            mainWindow.loadFile(path.join(__dirname, 'offline.html'));
+    // Initial Loading Strategy - navigate to local login, with error handling
+    function loadInitialURL() {
+        mainWindow.loadURL(ENTRY_LOCAL_URL).catch((err) => {
+            console.error('Failed to load local URL:', err);
+            mainWindow.loadURL(FALLBACK_CLOUD_URL).catch(() => {
+                mainWindow.loadFile(path.join(__dirname, 'offline.html'));
+            });
         });
+    }
+
+    mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+        console.warn(`Page load failed (${errorCode}): ${errorDescription} for ${validatedURL}`);
+        if (!validatedURL.includes('offline.html')) {
+            mainWindow.loadFile(path.join(__dirname, 'offline.html'));
+        }
     });
+
+    loadInitialURL();
 
     mainWindow.once('ready-to-show', () => {
         mainWindow.show();
@@ -147,3 +166,4 @@ app.whenReady().then(() => {
 app.on('window-all-closed', function () {
     if (process.platform !== 'darwin') app.quit();
 });
+
