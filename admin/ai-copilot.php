@@ -419,14 +419,27 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
             }
         }
 
+        function renderMarkdown(text) {
+            let escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            escaped = escaped.replace(/`(.*?)`/g, '<code style="background:rgba(212,175,55,0.15); color:#785A28; padding:2px 5px; border-radius:4px;">$1</code>');
+            escaped = escaped.replace(/\n/g, '<br>');
+            return escaped;
+        }
+
         async function sendChatMessage() {
             const input = document.getElementById('aiQueryInput');
             const msg = input.value.trim();
             if (!msg) return;
 
             const chat = document.getElementById('aiChatWindow');
-            chat.innerHTML += `<div class="chat-bubble user">${msg}</div>`;
+            chat.innerHTML += `<div class="chat-bubble user">${renderMarkdown(msg)}</div>`;
             input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+
+            const loadingId = 'ai-loading-' + Date.now();
+            chat.innerHTML += `<div class="chat-bubble assistant" id="${loadingId}"><i class="fas fa-spinner fa-spin"></i> Analyzing live database & synthesizing reasoning...</div>`;
             chat.scrollTop = chat.scrollHeight;
 
             try {
@@ -436,10 +449,16 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
                     body: JSON.stringify({ action: 'copilot_chat', message: msg })
                 });
                 const data = await res.json();
-                chat.innerHTML += `<div class="chat-bubble assistant">${data.reply}</div>`;
+                const loadElem = document.getElementById(loadingId);
+                if (loadElem) {
+                    loadElem.innerHTML = renderMarkdown(data.reply || 'Analysis completed.');
+                }
                 chat.scrollTop = chat.scrollHeight;
             } catch(e) {
-                chat.innerHTML += `<div class="chat-bubble assistant">Pardon me, I encountered a temporary connection glitch. Please retry.</div>`;
+                const loadElem = document.getElementById(loadingId);
+                if (loadElem) {
+                    loadElem.innerHTML = 'Pardon me, I encountered a temporary connection glitch. Please retry.';
+                }
             }
         }
 
@@ -484,3 +503,4 @@ $adminName = $_SESSION['admin_name'] ?? 'MS. STUTI PATHAK';
     </script>
 </body>
 </html>
+

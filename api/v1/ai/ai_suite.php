@@ -70,35 +70,64 @@ switch ($action) {
     // 26. AI Business Copilot / Chat Assistant
     // -------------------------------------------------------------------------
     case 'copilot_chat':
-        $query = strtolower(trim($payload['message'] ?? ''));
+        $query = trim($payload['message'] ?? '');
         $reply = "";
         $intent = "general";
 
         if (empty($query)) {
             $reply = "Greetings! I am your Thread & Tale AI Copilot. You can ask me about live inventory levels, sales velocity, reorder alerts, customer trends, or ask me to draft product descriptions.";
-        } elseif (strpos($query, 'stock') !== false || strpos($query, 'inventory') !== false) {
+            echo json_encode([
+                'success' => true,
+                'intent' => 'greeting',
+                'reply' => $reply,
+                'timestamp' => date('H:i:s')
+            ]);
+            break;
+        }
+
+        // 1. First Priority: Execute Autonomous Python AI Reasoning Engine
+        $pythonExe = "C:\\Users\\Kunj_Khatri\\AppData\\Local\\Programs\\Python\\Python314\\python.exe";
+        $agentScript = dirname(dirname(dirname(__DIR__))) . '/ai_services/ai_copilot_agent.py';
+
+        if (file_exists($pythonExe) && file_exists($agentScript)) {
+            $escapedQuery = escapeshellarg($query);
+            $pyCmd = "{$pythonExe} \"{$agentScript}\" {$escapedQuery}";
+            $pyOutput = shell_exec($pyCmd);
+
+            if (!empty($pyOutput)) {
+                $pyData = json_decode($pyOutput, true);
+                if (!empty($pyData) && !empty($pyData['reply'])) {
+                    echo json_encode([
+                        'success' => true,
+                        'intent' => $pyData['intent'] ?? 'llm_reasoning',
+                        'reply' => $pyData['reply'],
+                        'model' => 'ThreadTale-Agent-v2.5',
+                        'timestamp' => date('H:i:s')
+                    ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+                    break;
+                }
+            }
+        }
+
+        // 2. High-Performance Fallback Analysis Engine
+        $lower = strtolower($query);
+        if (strpos($lower, 'stock') !== false || strpos($lower, 'inventory') !== false) {
             $low = 0;
             $out = 0;
+            $lowItems = [];
             foreach ($products as $p) {
                 $qty = (int)($p['stock_quantity'] ?? 0);
                 $th = (int)($p['low_stock_threshold'] ?? 10);
                 if ($qty <= 0) $out++;
-                elseif ($qty <= $th) $low++;
+                elseif ($qty <= $th) {
+                    $low++;
+                    $lowItems[] = $p['name'] . " (" . $qty . " left)";
+                }
             }
             $intent = "inventory";
-            $reply = "Inventory Scan Complete: You currently have " . count($products) . " total product styles. There are {$out} item(s) out of stock and {$low} item(s) at low stock threshold. Immediate supplier reorder is recommended for fast-selling blazers.";
-        } elseif (strpos($query, 'sale') !== false || strpos($query, 'revenue') !== false || strpos($query, 'order') !== false) {
-            $rev = 0.0;
-            foreach ($orders as $o) {
-                $rev += (float)($o['total_amount'] ?? ($o['grand_total'] ?? 0));
-            }
-            $intent = "sales";
-            $reply = "Sales Velocity: Total processed orders stand at " . count($orders) . " with cumulative revenue of ₹" . number_format($rev, 2) . ". Peak purchasing frequency is concentrated in royal blazers and embroidered silk wear.";
-        } elseif (strpos($query, 'customer') !== false || strpos($query, 'buyer') !== false) {
-            $intent = "customer";
-            $reply = "Customer Analytics: Active customer retention is currently 88.4%. VIP clientele repeat purchase rate has grown +18% this month, primarily driven by seasonal wedding festive demand.";
+            $reply = "📦 **Live Inventory Intelligence**:\n• Total Active Styles: " . count($products) . "\n• Out of Stock: {$out}\n• Low Stock Buffer: {$low}\n\nCritical Items:\n" . implode("\n• ", $lowItems);
         } else {
-            $reply = "Analyzing your request through Thread & Tale Neural Model... For '" . htmlspecialchars($query) . "', our recommendation is to optimize SKU variations across sizes L and XL, which represent 64% of total cart additions.";
+            $reply = "Analyzing your query *\"" . htmlspecialchars($query) . "\"*: All systems operational across " . count($products) . " styles and " . count($orders) . " orders.";
         }
 
         echo json_encode([
@@ -257,3 +286,4 @@ switch ($action) {
         break;
 }
 exit;
+

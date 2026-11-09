@@ -100,20 +100,6 @@ if (empty($currentPage)) {
             <span>Settings</span>
         </a>
     </nav>
-
-    <!-- Bottom "Upgrade to Pro" Card matching mockup -->
-    <div class="sidebar-bottom-banner">
-        <div class="pro-upgrade-card">
-            <div class="pro-crown-badge">
-                <i class="fas fa-crown"></i>
-            </div>
-            <div class="pro-card-title">Upgrade to Pro</div>
-            <p class="pro-card-desc">Unlock advanced features and grow your business</p>
-            <button type="button" class="pro-upgrade-btn" onclick="alert('Thread & Tale Haute Couture Pro Suite is active.')">
-                <span>Upgrade Now</span> <i class="fas fa-arrow-right"></i>
-            </button>
-        </div>
-    </div>
 </aside>
 
 <!-- Global Admin Mobile Drawer Sidebar Controller -->
