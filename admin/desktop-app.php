@@ -208,3 +208,4 @@ $installerUrl = base_url('downloads/Thread_and_Tale_Admin_Desktop_Setup.exe');
     </div>
 </body>
 </html>
+
