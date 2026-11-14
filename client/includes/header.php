@@ -1,29 +1,21 @@
 <?php
+// Central Client Header — Preserves original Thread & Tale Logo and Navigation Structure
 require_once dirname(__DIR__, 2) . '/config/app.php';
 require_once dirname(__DIR__, 2) . '/services/ProductService.php';
 
 $activeNav = $activeNav ?? 'home';
-$clientConfig = file_exists(dirname(__DIR__, 2) . '/config/client.php') 
-    ? require dirname(__DIR__, 2) . '/config/client.php' 
-    : [];
-
-$announcements = $clientConfig['announcements'] ?? [
-    ['text' => '✦ Artisanal Luxury Edit ✦ Handcrafted Ethnic & Contemporary Silhouettes', 'code' => 'ROYAL20', 'discount' => '20% OFF']
-];
-
 $categories = ProductService::getCategories(true);
-$cartCount = 0;
 ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'Thread & Tale — Haute Couture & Luxury Fashion') ?></title>
-    <meta name="description" content="Thread & Tale: Premium Handcrafted Indian Luxury Fashion, Kurtis, Blazers, Silks, and Bespoke Menswear.">
+    <title><?= e($pageTitle ?? 'Thread & Tale — Haute Couture & Trending Fashion') ?></title>
+    <meta name="description" content="Thread & Tale: Upgrade Your Style with handcrafted ethnic wear, trendy menswear, footwear, and luxury accessories.">
     <link rel="icon" type="image/jpeg" href="<?= asset('assets/images/logo.jpg') ?>">
 
-    <!-- Preconnect Google Fonts for High Performance & Zero Render Block -->
+    <!-- Google Fonts & Font Awesome Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -31,169 +23,132 @@ $cartCount = 0;
     
     <!-- Central Luxury Theme Stylesheet -->
     <link rel="stylesheet" href="<?= asset('assets/css/theme-luxury.css') ?>">
-    <!-- Legacy & Animation Compatibility Layer -->
+    <link rel="stylesheet" href="<?= asset('assets/css/stylekart.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/animations.css') ?>">
 
     <!-- Base URL for Dynamic Scripts -->
     <script>
         window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";
     </script>
+
+    <!-- Theme & Accessibility Loader (No Flash) -->
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('tt_theme') || 'dark';
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                const savedFontScale = localStorage.getItem('tt_font_scale') || '100%';
+                document.documentElement.style.setProperty('--tt-font-scale', savedFontScale);
+            } catch(e) {}
+        })();
+    </script>
 </head>
 <body>
 
-<?php
-// Haute Couture Luxury Preloader / Splash Guard (Auto-dismiss in <1s)
-require_once __DIR__ . '/preloader.php';
-?>
+<!-- Skip to content link for WCAG 2.2 AA -->
+<a href="#main-content" class="skip-link" style="position: absolute; top: -100px; left: 1rem; background: #C5A059; color: #140727; padding: 0.5rem 1rem; border-radius: 4px; z-index: 9999999; font-weight: 700; text-decoration: none;" onfocus="this.style.top='10px'" onblur="this.style.top='-100px'">Skip to Content</a>
 
 <!-- ==============================================================================
-     1. ROTATING & DISMISSIBLE ANNOUNCEMENT BAR
+     1. TOP PROMO BAR (Festive Sale, Free Shipping, Easy Returns, Socials)
      ============================================================================== -->
-<aside class="tt-announcement-bar" id="ttAnnouncementBar" aria-label="Announcement">
-    <div class="tt-announcement-inner">
-        <div class="tt-announcement-slider">
-            <?php foreach ($announcements as $idx => $ann): ?>
-                <div class="tt-announcement-item <?= $idx === 0 ? 'active' : '' ?>">
-                    <span><?= e($ann['text']) ?></span>
-                    <?php if (!empty($ann['code'])): ?>
-                        <span class="tt-announcement-code">CODE: <?= e($ann['code']) ?></span>
-                    <?php endif; ?>
-                </div>
-            <?php endforeach; ?>
+<div class="top-promo-bar" style="background: rgba(15, 5, 28, 0.95); border-bottom: 1px solid rgba(229, 184, 105, 0.15); padding: 0.45rem 0; font-size: 0.8rem; color: #D4C7B8;">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span style="color: #ECC880; font-weight: 600;">Thread &amp; Tale — Haute Couture</span>
         </div>
-        <button type="button" class="tt-announcement-close" onclick="dismissAnnouncement()" aria-label="Dismiss announcement">
-            <i class="fas fa-times"></i>
-        </button>
+        
+        <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+            <span><i class="fas fa-gift" style="color: #ECC880; margin-right: 4px;"></i> Festive Sale Flat 20% OFF</span>
+            <span style="opacity: 0.4;">|</span>
+            <span><i class="fas fa-truck" style="color: #ECC880; margin-right: 4px;"></i> Free Shipping Above ₹999</span>
+            <span style="opacity: 0.4;">|</span>
+            <span><i class="fas fa-sync-alt" style="color: #ECC880; margin-right: 4px;"></i> Easy Returns Within 7 Days</span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <a href="https://instagram.com" target="_blank" rel="noopener" style="color: #D4C7B8; text-decoration: none;" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <a href="https://facebook.com" target="_blank" rel="noopener" style="color: #D4C7B8; text-decoration: none;" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+            <a href="https://youtube.com" target="_blank" rel="noopener" style="color: #D4C7B8; text-decoration: none;" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+        </div>
     </div>
-</aside>
+</div>
 
 <!-- ==============================================================================
-     2. MAIN STICKY HEADER (SHRINK-ON-SCROLL)
+     2. MAIN STICKY HEADER (Exact Original Logo, Clean Links, Search & Actions)
      ============================================================================== -->
-<header class="tt-header">
+<header class="main-header" style="background: rgba(20, 7, 39, 0.88); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(229, 184, 105, 0.2); position: sticky; top: 0; z-index: 1000;">
     <div class="container">
-        <div class="tt-header-inner">
-            <!-- Left: Primary Navigation -->
-            <nav class="tt-nav" aria-label="Main Navigation">
-                <ul class="tt-nav-list">
-                    <li><a href="<?= base_url('client/index.php') ?>" class="tt-nav-link <?= $activeNav === 'home' ? 'active' : '' ?>">Home</a></li>
-                    <li><a href="<?= base_url('client/category.php?slug=men') ?>" class="tt-nav-link <?= $activeNav === 'men' ? 'active' : '' ?>">Men</a></li>
-                    <li><a href="<?= base_url('client/category.php?slug=women') ?>" class="tt-nav-link <?= $activeNav === 'women' ? 'active' : '' ?>">Women</a></li>
-                    <li><a href="<?= base_url('client/category.php?slug=child') ?>" class="tt-nav-link <?= $activeNav === 'child' ? 'active' : '' ?>">Kids</a></li>
-                    
-                    <!-- Collections Dropdown -->
-                    <li class="tt-nav-dropdown">
-                        <a href="<?= base_url('client/products.php') ?>" class="tt-nav-link <?= $activeNav === 'collections' ? 'active' : '' ?>">
-                            Collections <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 2px;"></i>
-                        </a>
-                        <div class="tt-dropdown-menu">
-                            <a href="<?= base_url('client/products.php?sort=newest') ?>" class="tt-dropdown-link">
-                                <i class="fas fa-sparkles" style="color: var(--tt-gold); font-size: 12px;"></i> New Arrivals
-                            </a>
-                            <a href="<?= base_url('client/category.php?slug=women') ?>" class="tt-dropdown-link">
-                                <i class="fas fa-female" style="color: var(--tt-gold); font-size: 12px;"></i> Women's Haute Couture
-                            </a>
-                            <a href="<?= base_url('client/category.php?slug=men') ?>" class="tt-dropdown-link">
-                                <i class="fas fa-male" style="color: var(--tt-gold); font-size: 12px;"></i> Men's Royal Wardrobe
-                            </a>
-                            <a href="<?= base_url('client/category.php?slug=child') ?>" class="tt-dropdown-link">
-                                <i class="fas fa-child" style="color: var(--tt-gold); font-size: 12px;"></i> Kids Festive Edit
-                            </a>
-                        </div>
-                    </li>
-                    <li><a href="<?= base_url('client/about.php') ?>" class="tt-nav-link <?= $activeNav === 'about' ? 'active' : '' ?>">About</a></li>
-                </ul>
-
-                <!-- Mobile Hamburger Button -->
-                <button type="button" class="tt-hamburger-btn" onclick="toggleMobileDrawer(true)" aria-label="Open menu">
-                    <span class="tt-hamburger-bar"></span>
-                    <span class="tt-hamburger-bar"></span>
-                    <span class="tt-hamburger-bar"></span>
-                </button>
-            </nav>
-
-            <!-- Center: Brand Logo & Tagline -->
-            <a href="<?= base_url('client/index.php') ?>" class="tt-brand">
-                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" class="tt-brand-logo">
-                <span class="tt-brand-title">Thread &amp; Tale</span>
-                <span class="tt-brand-subtitle">Fashion Stories For Every You</span>
+        <div class="header-inner" style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 0;">
+            <!-- Brand Logo (Original Logo Unchanged) -->
+            <a href="<?= base_url('client/index.php') ?>" class="brand-logo" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none;">
+                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo" class="brand-logo-img" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #C5A059; object-fit: cover;">
+                <div class="brand-text-block">
+                    <div class="brand-name" style="font-family: var(--tt-font-heading); font-size: 1.35rem; font-weight: 700; color: #FAF5EE; letter-spacing: 0.05em; line-height: 1.1;">Thread &amp; Tale</div>
+                    <div class="brand-tagline" style="font-size: 0.65rem; color: #C5A059; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600;">Haute Couture</div>
+                </div>
             </a>
 
-            <!-- Right: Action Icons (Search, Wishlist, Account, Bag) -->
-            <div class="tt-actions">
-                <!-- Search Button (Opens Fullscreen Live Search) -->
-                <button type="button" class="tt-action-btn" onclick="openSearchOverlay()" aria-label="Search Catalog" title="Search">
-                    <i class="fas fa-search"></i>
+            <!-- Navigation Links -->
+            <nav class="nav-menu-wrap" aria-label="Primary Navigation">
+                <ul class="nav-menu" style="display: flex; align-items: center; gap: 1.75rem; list-style: none; margin: 0; padding: 0;">
+                    <li>
+                        <a href="<?= base_url('client/index.php') ?>" class="nav-item-link <?= $activeNav === 'home' ? 'active' : '' ?>" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: var(--tt-radius-full); background: <?= $activeNav === 'home' ? 'rgba(197, 160, 89, 0.25)' : 'transparent' ?>; color: <?= $activeNav === 'home' ? '#ECC880' : '#D4C7B8' ?>; font-weight: 500; text-decoration: none; border: 1px solid <?= $activeNav === 'home' ? '#C5A059' : 'transparent' ?>;">
+                            <i class="fas fa-home" style="font-size: 0.85rem;"></i> Home
+                        </a>
+                    </li>
+                    <li><a href="<?= base_url('client/about.php') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">About</a></li>
+                    
+                    <!-- Collections Dropdown -->
+                    <li class="nav-dropdown-item" style="position: relative;">
+                        <a href="<?= base_url('client/products.php') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.35rem;">
+                            Collections <i class="fas fa-chevron-down" style="font-size: 0.7rem; color: #C5A059;"></i>
+                        </a>
+                    </li>
+                    <li><a href="<?= base_url('client/category.php?slug=men') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Men</a></li>
+                    <li><a href="<?= base_url('client/category.php?slug=women') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Women</a></li>
+                    <li><a href="<?= base_url('client/category.php?slug=child') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Child</a></li>
+                </ul>
+            </nav>
+
+            <!-- Search Bar -->
+            <form action="<?= base_url('client/search.php') ?>" method="GET" class="search-wrapper" style="position: relative; width: 280px;">
+                <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #C5A059; font-size: 0.85rem;"></i>
+                <input type="text" name="q" placeholder="Search kurtas, sarees, sets..." value="<?= e($_GET['q'] ?? '') ?>" style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.4rem; border-radius: var(--tt-radius-full); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(229, 184, 105, 0.3); color: #FAF5EE; font-family: var(--tt-font-body); font-size: 0.88rem; outline: none;" aria-label="Search Catalog">
+            </form>
+
+            <!-- Accessibility & Actions Controls -->
+            <div class="header-actions" style="display: flex; align-items: center; gap: 1rem;">
+                <!-- Font Scale Controls (A- / A / A+) -->
+                <div class="tt-a11y-bar" title="Adjust text size">
+                    <button type="button" class="tt-a11y-btn" onclick="setFontScale('85%')" aria-label="Decrease Font Size">A-</button>
+                    <button type="button" class="tt-a11y-btn active" onclick="setFontScale('100%')" aria-label="Default Font Size">A</button>
+                    <button type="button" class="tt-a11y-btn" onclick="setFontScale('115%')" aria-label="Increase Font Size">A+</button>
+                </div>
+
+                <!-- Theme Toggle Button -->
+                <button type="button" class="tt-a11y-btn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Theme" style="background: rgba(255, 255, 255, 0.08); border-radius: 50%; width: 34px; height: 34px;">
+                    <i class="fas fa-moon" id="ttThemeIcon" style="color: #C5A059;"></i>
                 </button>
 
-                <!-- Wishlist Button -->
-                <a href="<?= base_url('client/products.php') ?>" class="tt-action-btn" aria-label="Wishlist" title="Wishlist">
+                <!-- Wishlist -->
+                <a href="<?= base_url('client/products.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.1rem;" title="Wishlist" aria-label="Wishlist">
                     <i class="far fa-heart"></i>
-                    <span class="tt-badge-count" id="headerWishlistCount" style="display: none;">0</span>
+                    <span style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
                 </a>
 
-                <!-- Account / Authentication Modal -->
-                <button type="button" class="tt-action-btn" onclick="openAtelierAuthModal()" aria-label="Account Login" title="Account">
+                <!-- Account Modal Trigger -->
+                <a href="javascript:void(0)" onclick="openAtelierAuthModal()" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem;" title="Account / Sign In" aria-label="Account">
                     <i class="far fa-user"></i>
-                </button>
+                </a>
 
-                <!-- Cart Button (Opens Slide-In Drawer) -->
-                <button type="button" class="tt-action-btn" onclick="openCartDrawer()" aria-label="Shopping Bag" title="Shopping Bag">
+                <!-- Cart Bag -->
+                <a href="<?= base_url('client/cart.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.1rem;" title="Shopping Bag" aria-label="Shopping Bag">
                     <i class="fas fa-shopping-bag"></i>
-                    <span class="tt-badge-count tt-cart-badge" id="headerCartCount" style="display: none;">0</span>
-                </button>
+                    <span id="headerCartCount" style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
+                </a>
             </div>
         </div>
     </div>
 </header>
 
-<!-- ==============================================================================
-     3. LIVE SEARCH OVERLAY
-     ============================================================================== -->
-<div class="tt-search-overlay" id="ttSearchOverlay" onclick="if(event.target === this) closeSearchOverlay();" role="dialog" aria-modal="true" aria-label="Live Search">
-    <div class="tt-search-card">
-        <div class="tt-search-input-wrap">
-            <i class="fas fa-search"></i>
-            <input type="text" id="ttLiveSearchInput" class="tt-search-input" placeholder="Search kurtis, royal suits, silks, blazers..." autocomplete="off">
-            <button type="button" class="tt-search-close" onclick="closeSearchOverlay()" aria-label="Close search">&times;</button>
-        </div>
-        <div class="tt-search-results" id="ttSearchResults">
-            <div style="padding: 24px; text-align: center; color: var(--tt-muted); font-size: 13px;">
-                Type at least 2 characters to explore the collection...
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ==============================================================================
-     4. MOBILE HAMBURGER SLIDE-IN DRAWER
-     ============================================================================== -->
-<div class="tt-drawer-backdrop" id="ttMobileNavBackdrop" onclick="toggleMobileDrawer(false)"></div>
-<div class="tt-cart-drawer" id="ttMobileNavDrawer" style="left: 0; right: auto; transform: translateX(-100%);">
-    <div class="tt-drawer-header">
-        <div class="tt-drawer-title">
-            <span>Explore Thread &amp; Tale</span>
-        </div>
-        <button type="button" class="tt-drawer-close" onclick="toggleMobileDrawer(false)">&times;</button>
-    </div>
-    <div class="tt-drawer-body">
-        <ul style="list-style: none; display: flex; flex-direction: column; gap: 16px; padding: 20px 0;">
-            <li><a href="<?= base_url('client/index.php') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">Home</a></li>
-            <li><a href="<?= base_url('client/category.php?slug=men') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">Men</a></li>
-            <li><a href="<?= base_url('client/category.php?slug=women') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">Women</a></li>
-            <li><a href="<?= base_url('client/category.php?slug=child') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">Kids</a></li>
-            <li><a href="<?= base_url('client/products.php') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">All Collections</a></li>
-            <li><a href="<?= base_url('client/about.php') ?>" style="font-weight: 600; font-size: 16px; text-transform: uppercase;">About Atelier</a></li>
-        </ul>
-        <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--tt-border);">
-            <button type="button" onclick="toggleMobileDrawer(false); openAtelierAuthModal();" class="tt-btn-gold" style="width: 100%; justify-content: center;">
-                <i class="far fa-user"></i> My Account / Login
-            </button>
-        </div>
-    </div>
-</div>
-
-<?php
-// Include QuickView Modal & Cart Drawer Components
-require_once __DIR__ . '/components/quickview_and_drawer.php';
-?>
+<main id="main-content">
