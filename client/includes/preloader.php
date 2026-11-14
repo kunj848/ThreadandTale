@@ -204,8 +204,8 @@
         dismissPreloader();
     } else {
         window.addEventListener('load', dismissPreloader);
-        // Safety auto-dismiss
-        setTimeout(dismissPreloader, 1800);
+        // Instant graceful auto-dismiss: max 800ms to guarantee zero delay or white freeze
+        setTimeout(dismissPreloader, 800);
     }
 
     // Keep-Alive Background Heartbeat (every 5 minutes)
