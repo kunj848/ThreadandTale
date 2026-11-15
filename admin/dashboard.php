@@ -2129,6 +2129,19 @@ foreach ($dailyRevenueMap as $dVal) {
             }
         });
     });
+
+    // ── Auto-Reload Dashboard Telemetry ──
+    (function initDashboardAutoReload() {
+        const reloadInterval = 30000; // 30 seconds
+        setInterval(function() {
+            // Check if user is actively interacting or focused on an input
+            const activeElem = document.activeElement;
+            const isTyping = activeElem && (activeElem.tagName === 'INPUT' || activeElem.tagName === 'TEXTAREA' || activeElem.tagName === 'SELECT');
+            if (!isTyping && !document.hidden) {
+                window.location.reload();
+            }
+        }, reloadInterval);
+    })();
 </script>
 </body>
 </html>

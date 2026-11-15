@@ -1518,6 +1518,30 @@ $catBadgeColors = [
     function exportCatalogCSV() {
         window.location.href = '<?= base_url('api/v1/products/index.php?format=csv') ?>';
     }
+
+    // ── Auto-Refresh & Live Sync System ──
+    (function initAutoReload() {
+        // Auto refresh every 30 seconds unless modal is open or user is typing in search
+        let autoReloadInterval = 30000;
+        let isUserActive = false;
+        let reloadTimer = null;
+
+        const searchInput = document.querySelector('input[name="search"]');
+        if (searchInput) {
+            searchInput.addEventListener('focus', () => { isUserActive = true; });
+            searchInput.addEventListener('blur', () => { isUserActive = false; });
+        }
+
+        function triggerSilentSync() {
+            const modal = document.getElementById('productQuickViewModal');
+            if (isUserActive || (modal && modal.style.display === 'flex')) {
+                return;
+            }
+            window.location.reload();
+        }
+
+        reloadTimer = setInterval(triggerSilentSync, autoReloadInterval);
+    })();
 </script>
 
 </body>

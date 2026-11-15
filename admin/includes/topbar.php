@@ -50,10 +50,11 @@ require_once __DIR__ . '/preloader.php';
             </button>
         </div>
 
-        <!-- Real-Time WebSocket Status Indicator -->
-        <div id="adminWsStatusIndicator" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 50px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11.5px; font-weight: 700; color: #059669;" title="Real-Time WebSocket Connected">
+        <!-- Real-Time WebSocket Status Indicator with Instant Live Refresh Toggle -->
+        <div id="adminWsStatusIndicator" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 50px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11.5px; font-weight: 700; color: #059669; cursor: pointer;" title="Live Sync Active • Click to instantly refresh data" onclick="window.location.reload();">
             <span style="width: 7px; height: 7px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981; animation: wsPulse 2s infinite;"></span>
             <span>LIVE SYNC</span>
+            <i class="fas fa-sync-alt" style="font-size: 9.5px; margin-left: 2px; opacity: 0.85;"></i>
         </div>
 
         <style>
