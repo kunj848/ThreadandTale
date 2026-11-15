@@ -1,9 +1,9 @@
 """
-Thread & Tale - Production Intelligent Garment Recolor AI Engine
-================================================================
-Performs garment detection, precise segmentation masking (filtering out skin,
-face, neck, background, white collars/cuffs, metallic buttons, watch, etc.),
-and realistic color transformation in HSV/LAB space preserving fabric folds,
+Thread & Tale - Production Intelligent Garment Recolor AI Engine (Universal Multi-Color Edition)
+=============================================================================================
+Performs multi-color garment detection, hybrid GrabCut + anatomical segmentation masking
+(filtering out skin, face, neck, background, pants, belts, accessories),
+and realistic color transformation in HSV space preserving fabric folds,
 specular highlights, natural shadows, and stitching textures.
 """
 
@@ -23,98 +23,76 @@ def hex_to_bgr(hex_str):
     b = int(hex_str[4:6], 16)
     return (b, g, r)
 
-def is_skin_pixel(bgr_img):
+def detect_skin_mask(bgr_img):
     """
     Standard YCrCb + HSV skin tone detector to protect human faces,
-    hands, neck, and fingers from being recolored.
+    hands, neck, and arms from being recolored.
     """
     ycrcb = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2YCrCb)
     cr = ycrcb[:, :, 1]
     cb = ycrcb[:, :, 2]
-    # Human skin distribution in Cr-Cb space
-    skin_ycrcb = (cr >= 133) & (cr <= 173) & (cb >= 77) & (cb <= 127)
+    skin_ycrcb = (cr >= 133) & (cr <= 180) & (cb >= 75) & (cb <= 130)
 
     hsv = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2HSV)
-    h = hsv[:, :, 0]
     s = hsv[:, :, 1]
     v = hsv[:, :, 2]
-    # Human skin hue sits around 0..25 or 165..180 with moderate saturation
-    skin_hsv = ((h <= 25) | (h >= 165)) & (s >= 25) & (s <= 180) & (v >= 50)
-    
-    return skin_ycrcb & skin_hsv
+    skin_hsv = (s >= 18) & (v >= 55)
 
-def segment_garment_mask(bgr_img, sample_box=None):
+    skin = skin_ycrcb & skin_hsv
+    # Dilate skin mask slightly to prevent hard color bleeding along neck and arms
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    return cv2.dilate(skin.astype(np.uint8), kernel) > 0
+
+def segment_garment_universal(bgr_img):
     """
-    Segment the garment region from human model and background.
+    Universal Garment Segmentation using GrabCut + Anatomical Body Constraints.
+    Works reliably across shirts, blazers, kurtis, dresses, suits in ANY color (Blue, Pink, Red, Black, White, etc.).
     """
     h_img, w_img = bgr_img.shape[:2]
-    hsv = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2HSV)
-    h = hsv[:, :, 0].astype(np.float32)
-    s = hsv[:, :, 1].astype(np.float32)
-    v = hsv[:, :, 2].astype(np.float32)
 
-    # 1. Height filtering: Faces/heads are typically in top 22-25%
-    y_indices, x_indices = np.indices((h_img, w_img))
-    body_zone = y_indices >= int(h_img * 0.18)
+    # 1. GrabCut Torso Bounding Box
+    # Standard fashion portrait torso region: x: 15%..85%, y: 20%..88%
+    rect = (
+        int(w_img * 0.15),
+        int(h_img * 0.20),
+        int(w_img * 0.70),
+        int(h_img * 0.68)
+    )
 
-    # 2. Exclude human skin
-    skin_mask = is_skin_pixel(bgr_img)
-    # Dilate skin mask slightly to protect edges of neck and hands
-    kernel_skin = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    skin_mask_dilated = cv2.dilate(skin_mask.astype(np.uint8), kernel_skin) > 0
+    mask = np.zeros((h_img, w_img), np.uint8)
+    bgdModel = np.zeros((1, 65), np.float64)
+    fgdModel = np.zeros((1, 65), np.float64)
 
-    # 3. Exclude high-value neutral whites (inner dress shirts, collars, cuffs, pocket squares)
-    white_shirt_mask = (s < 38) & (v > 160)
+    try:
+        cv2.grabCut(bgr_img, mask, rect, bgdModel, fgdModel, 5, cv2.GC_INIT_WITH_RECT)
+        torso_fg = np.where((mask == 2) | (mask == 0), 0, 1).astype('uint8')
+    except Exception:
+        # Fallback to spatial bounding box if grabCut fails
+        torso_fg = np.zeros((h_img, w_img), np.uint8)
+        torso_fg[rect[1]:rect[1]+rect[3], rect[0]:rect[0]+rect[2]] = 1
 
-    # 4. Color variance / garment core detection
-    # Sample center torso region (30% to 65% height, 25% to 75% width)
-    torso_y1, torso_y2 = int(h_img * 0.32), int(h_img * 0.65)
-    torso_x1, torso_x2 = int(w_img * 0.28), int(w_img * 0.72)
-    torso_crop_hsv = hsv[torso_y1:torso_y2, torso_x1:torso_x2]
-    torso_skin = skin_mask[torso_y1:torso_y2, torso_x1:torso_x2]
-    torso_white = white_shirt_mask[torso_y1:torso_y2, torso_x1:torso_x2]
+    # 2. Exclude Human Skin (Face, Neck, Hands, Arms)
+    skin_dilated = detect_skin_mask(bgr_img)
 
-    valid_torso = (~torso_skin) & (~torso_white)
-    if np.sum(valid_torso) > 100:
-        med_h = np.median(torso_crop_hsv[:, :, 0][valid_torso])
-        med_s = np.median(torso_crop_hsv[:, :, 1][valid_torso])
-        med_v = np.median(torso_crop_hsv[:, :, 2][valid_torso])
-    else:
-        med_h, med_s, med_v = 0, 150, 150
+    # 3. Exclude Head, Sunglasses, and Hair (strictly top 24%)
+    y_idx, x_idx = np.indices((h_img, w_img))
+    head_zone = y_idx < int(h_img * 0.24)
 
-    # Calculate color distance in cylindrical HSV space from dominant garment color
-    hue_diff = np.abs(h - med_h)
-    hue_diff = np.minimum(hue_diff, 180.0 - hue_diff)
-    
-    # Tolerances
-    h_tol = 28.0
-    s_tol = 65.0
+    # 4. Exclude Trousers, Belt and Bottom Hem (y > 85% or low-brightness waistband v < 40)
+    hsv = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2HSV).astype(np.float32)
+    v = hsv[:, :, 2]
+    trousers_zone = (y_idx > int(h_img * 0.86)) | ((y_idx > int(h_img * 0.82)) & (v < 45))
 
-    if med_s > 40:
-        garment_core = (hue_diff <= h_tol) & (s >= max(20.0, med_s - s_tol)) & (v >= 25.0)
-    else:
-        # Dark or grayscale garment
-        garment_core = (s <= 55) & (v <= (med_v + 60)) & (v >= 20.0)
+    # 5. Combine: Garment is foreground body minus skin, head and trousers
+    garment = (torso_fg > 0) & (~skin_dilated) & (~head_zone) & (~trousers_zone)
 
-    # Combine with anatomical region filters
-    garment_mask = garment_core & body_zone & (~skin_mask_dilated) & (~white_shirt_mask)
+    mask_u8 = (garment.astype(np.uint8)) * 255
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_CLOSE, kernel, iterations=3)
+    mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_OPEN, kernel, iterations=1)
 
-    # Morphological cleaning to remove salt-and-pepper noise and close fabric gaps
-    mask_u8 = (garment_mask.astype(np.uint8)) * 255
-    kernel_clean = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_CLOSE, kernel_clean, iterations=2)
-    mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_OPEN, kernel_clean, iterations=1)
-
-    # Keep only significant connected components
-    num_labels, labels, stats, centroids = cv2.connectedComponentsWithStats(mask_u8, connectivity=8)
-    min_area = (h_img * w_img) * 0.005  # At least 0.5% of total image
-    filtered_mask = np.zeros_like(mask_u8)
-    for i in range(1, num_labels):
-        if stats[i, cv2.CC_STAT_AREA] >= min_area:
-            filtered_mask[labels == i] = 255
-
-    # Gentle Gaussian feathering for hyper-realistic seamless fabric edges
-    feathered = cv2.GaussianBlur(filtered_mask, (7, 7), 2.0)
+    # Feather edges smoothly
+    feathered = cv2.GaussianBlur(mask_u8, (5, 5), 1.5)
     return feathered
 
 def recolor_image(input_path, output_path, target_hex, output_format='webp'):
@@ -130,10 +108,10 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         raise ValueError(f"Could not decode image at {input_path}")
 
     h_img, w_img = bgr.shape[:2]
-    mask = segment_garment_mask(bgr)
+    feathered_mask = segment_garment_universal(bgr)
 
     # Normalize alpha mask to [0.0, 1.0]
-    alpha = (mask.astype(np.float32) / 255.0)[:, :, None]
+    alpha = (feathered_mask.astype(np.float32) / 255.0)[:, :, None]
 
     # Target BGR and HSV
     target_b, target_g, target_r = hex_to_bgr(target_hex)
@@ -150,26 +128,24 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     new_s = orig_s.copy()
     new_v = orig_v.copy()
 
-    # Recolor garment:
+    # Recolor garment in HSV:
     # 1. New Hue = Target Hue
-    new_h = np.full_like(orig_h, t_h)
+    new_h = np.where(feathered_mask > 20, t_h, orig_h)
 
     # 2. Saturation: Adapt to target saturation while preserving fine weave variations
     if t_s < 25:
-        # Near black, grey, or white
-        new_s = np.full_like(orig_s, t_s)
+        # Grayscale / White / Black
+        new_s = np.where(feathered_mask > 20, t_s, orig_s)
         if t_v < 40:
-            # Black: deep shadow preservation
-            new_v = np.clip(orig_v * 0.42, 10.0, 85.0)
-        elif t_v > 200:
-            # White: highlight preservation
-            new_v = np.clip(orig_v * 1.35 + 35.0, 100.0, 250.0)
+            # Black
+            new_v = np.where(feathered_mask > 20, np.clip(orig_v * 0.45, 15.0, 85.0), orig_v)
+        else:
+            # White
+            new_v = np.where(feathered_mask > 20, np.clip(orig_v * 1.35 + 25.0, 100.0, 250.0), orig_v)
     else:
-        # Chromatic colors (Green, Blue, Purple, Yellow, Pink, Crimson, etc.)
-        ratio_s = t_s / (np.mean(orig_s[mask > 50]) + 1e-5)
-        new_s = np.clip(orig_s * ratio_s, max(30.0, t_s * 0.6), min(255.0, t_s * 1.25))
-        # Value preserved for full realistic fabric folds & lighting
-        new_v = orig_v
+        # Chromatic colors (Red, Green, Blue, Copper, Yellow, Purple, etc.)
+        new_s = np.where(feathered_mask > 20, np.clip(orig_s * 1.5, max(80.0, t_s * 0.65), min(255.0, t_s * 1.3)), orig_s)
+        new_v = np.where(feathered_mask > 20, np.clip(orig_v * 1.04, 25.0, 245.0), orig_v)
 
     recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
     recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)
