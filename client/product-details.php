@@ -39,7 +39,10 @@ if (!empty($product['gallery_images'])) {
     $parsedGallery = is_string($product['gallery_images']) ? json_decode($product['gallery_images'], true) : $product['gallery_images'];
     if (is_array($parsedGallery)) {
         foreach ($parsedGallery as $g) {
-            if (!empty($g)) $gallery[] = asset($g);
+            $gPath = is_array($g) ? ($g['secure_url'] ?? ($g['url'] ?? ($g['image'] ?? ''))) : (is_string($g) ? $g : '');
+            if (!empty($gPath)) {
+                $gallery[] = asset($gPath);
+            }
         }
     }
 }
