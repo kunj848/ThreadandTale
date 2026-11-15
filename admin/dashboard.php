@@ -113,10 +113,13 @@ if (empty($allCategories)) {
         $allCategories = $dbInstance->fetchAll("SELECT * FROM categories ORDER BY id ASC");
     } catch (\Throwable $e) {}
 }
-if (empty($allOrders)) {
-    try {
-        $allOrders = $dbInstance->fetchAll("SELECT o.*, (SELECT p.image_url FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id LIMIT 1) as item_image FROM orders o ORDER BY o.created_at DESC");
-    } catch (\Throwable $e) {}
+// Fallback to SQLite only if Mongo is completely unreachable
+if (!$mongo || !$mongo->isConnected()) {
+    if (empty($allOrders)) {
+        try {
+            $allOrders = $dbInstance->fetchAll("SELECT o.*, (SELECT p.image_url FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id LIMIT 1) as item_image FROM orders o ORDER BY o.created_at DESC");
+        } catch (\Throwable $e) {}
+    }
 }
 if (empty($allUsers)) {
     try {
@@ -200,20 +203,28 @@ foreach ($catCounts as $cName => $cnt) {
     if ($idx >= 4) break;
 }
 
-// Dynamic Spline Revenue chart calculation
-$chartLabels = ['Oct 1', 'Oct 5', 'Oct 10', 'Oct 15', 'Oct 20', 'Oct 25', 'Oct 31'];
-$chartRevenuePoints = [0, 0, 0, 0, 0, 0, 0];
-if ($totalRevenue > 0) {
-    // Generate realistic progression curve matching real revenue total
-    $chartRevenuePoints = [
-        round($totalRevenue * 0.12),
-        round($totalRevenue * 0.22),
-        round($totalRevenue * 0.45),
-        round($totalRevenue * 0.38),
-        round($totalRevenue * 0.72),
-        round($totalRevenue * 0.65),
-        round($totalRevenue)
-    ];
+// Dynamic Spline Revenue chart calculation strictly from Database Orders
+$chartLabels = [];
+$chartRevenuePoints = [];
+$dailyRevenueMap = [];
+for ($i = 6; $i >= 0; $i--) {
+    $dKey = date('Y-m-d', strtotime("-{$i} days"));
+    $chartLabels[] = date('M j', strtotime("-{$i} days"));
+    $dailyRevenueMap[$dKey] = 0.0;
+}
+
+if (!empty($allOrders)) {
+    foreach ($allOrders as $ord) {
+        $ordDate = !empty($ord['created_at']) ? date('Y-m-d', strtotime($ord['created_at'])) : date('Y-m-d');
+        $amt = (float)($ord['total_amount'] ?? ($ord['grand_total'] ?? 0));
+        if (isset($dailyRevenueMap[$ordDate])) {
+            $dailyRevenueMap[$ordDate] += $amt;
+        }
+    }
+}
+
+foreach ($dailyRevenueMap as $dVal) {
+    $chartRevenuePoints[] = round($dVal, 2);
 }
 ?>
 <!DOCTYPE html>
