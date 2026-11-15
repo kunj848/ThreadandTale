@@ -19,8 +19,6 @@ foreach ($dbCategories as $cat) {
 $displayPieces = [];
 $availableSilhouettes = [];
 $allSizesSet = [];
-$minPriceFound = 999999;
-$maxPriceFound = 0;
 
 foreach ($rawProducts as $index => $rp) {
     $pId = (string)($rp['id'] ?? $rp['_id'] ?? $index);
@@ -30,10 +28,6 @@ foreach ($rawProducts as $index => $rp) {
     $pCatSlug = strtolower(trim($rp['category_slug'] ?? '', '/'));
     $price = (float)($rp['price'] ?? 0);
     $salePrice = !empty($rp['sale_price']) ? (float)$rp['sale_price'] : 0;
-    
-    // Track price bounds
-    if ($price > 0 && $price < $minPriceFound) $minPriceFound = $price;
-    if ($price > $maxPriceFound) $maxPriceFound = $price;
 
     // Determine department dynamically based on category or name
     $deptCode = 'women';
@@ -74,7 +68,6 @@ foreach ($rawProducts as $index => $rp) {
             }
         }
     }
-    // Fallback contextual color if database field is empty
     if (empty($colors)) {
         if (strpos($lowerName, 'red') !== false) $colors = ['#800020', '#140E0A'];
         elseif (strpos($lowerName, 'blue') !== false) $colors = ['#161B33', '#C5A059'];
@@ -139,17 +132,12 @@ $countAll = count($displayPieces);
 $countWomen = count(array_filter($displayPieces, fn($p) => $p['category'] === 'women'));
 $countMen = count(array_filter($displayPieces, fn($p) => $p['category'] === 'men'));
 $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'child'));
-$countAccessories = 0;
-
-$sliderMin = ($minPriceFound < 999999) ? (int)(floor($minPriceFound / 50) * 50) : 100;
-$sliderMax = ($maxPriceFound > 0) ? (int)(ceil($maxPriceFound / 100) * 100 + 200) : 2500;
-if ($sliderMin < 0) $sliderMin = 0;
 ?>
 
 <div class="couture-page-shell salon-catalog-page">
 
     <!-- =======================================================================
-         1. HERO HEADER: "THE SALON CATALOG" (100% DYNAMIC DATABASE-DRIVEN)
+         1. HERO HEADER: "THE SALON CATALOG"
          ======================================================================= -->
     <section class="salon-hero-section">
         <div class="container">
@@ -167,37 +155,30 @@ if ($sliderMin < 0) $sliderMin = 0;
                 </div>
             </div>
 
-            <!-- Top Filter Pills Row (Dynamic counts from database) -->
+            <!-- Top Filter Pills Row (Dynamic counts from database - only showing existing categories) -->
             <div class="salon-filter-pills-row">
                 <button type="button" class="salon-pill active" data-topcat="all" onclick="filterCatalogByTopCategory('all', this)">
                     ALL COLLECTIONS <span class="pill-count"><?= $countAll ?></span>
                 </button>
+                <?php if ($countWomen > 0): ?>
                 <button type="button" class="salon-pill" data-topcat="women" onclick="filterCatalogByTopCategory('women', this)">
                     WOMEN <span class="pill-count"><?= $countWomen ?></span>
                 </button>
+                <?php endif; ?>
+                <?php if ($countMen > 0): ?>
                 <button type="button" class="salon-pill" data-topcat="men" onclick="filterCatalogByTopCategory('men', this)">
                     MEN <span class="pill-count"><?= $countMen ?></span>
                 </button>
+                <?php endif; ?>
+                <?php if ($countChild > 0): ?>
                 <button type="button" class="salon-pill" data-topcat="child" onclick="filterCatalogByTopCategory('child', this)">
-                    KIDS (PETITE COUTURE) <span class="pill-count"><?= $countChild ?></span>
-                </button>
-                <?php if ($countAccessories > 0): ?>
-                <button type="button" class="salon-pill" data-topcat="accessories" onclick="filterCatalogByTopCategory('accessories', this)">
-                    ACCESSORIES &amp; JEWELRY <span class="pill-count"><?= $countAccessories ?></span>
+                    KIDS <span class="pill-count"><?= $countChild ?></span>
                 </button>
                 <?php endif; ?>
             </div>
 
-            <!-- Active Filter Breadcrumb & View Mode Bar -->
-            <div class="salon-curated-bar">
-                <div class="curated-tags-group">
-                    <span class="curated-label">CURATED BY:</span>
-                    <span class="curated-tag" id="tagDept">GENDER: ALL <i class="fas fa-times" onclick="resetSingleFilter('dept')"></i></span>
-                    <span class="curated-tag" id="tagSilhouette">SILHOUETTE: ALL <i class="fas fa-times" onclick="resetSingleFilter('silhouette')"></i></span>
-                    <span class="curated-tag" id="tagPrice">UNDER ₹<?= number_format($sliderMax) ?> <i class="fas fa-times" onclick="resetSingleFilter('price')"></i></span>
-                    <button type="button" class="curated-clear-btn" onclick="clearAllFilters()">CLEAR ALL</button>
-                </div>
-                
+            <!-- View Mode & Sort Controls -->
+            <div class="salon-curated-bar" style="justify-content: flex-end;">
                 <div class="curated-view-controls">
                     <div class="view-mode-toggle">
                         <button type="button" class="view-btn active" id="viewBtnGrid" onclick="setViewMode('grid')" title="Grid View" aria-label="Grid View"><i class="fas fa-th-large"></i></button>
@@ -227,7 +208,6 @@ if ($sliderMin < 0) $sliderMin = 0;
                 <div class="filters-card-box">
                     <div class="filters-header">
                         <div class="filters-heading"><i class="fas fa-sliders-h"></i> ATELIER FILTERS</div>
-                        <span class="filters-active-count" id="activeFilterBadge">FILTER 03</span>
                     </div>
 
                     <!-- Bespoke Fitting Switch -->
@@ -247,29 +227,36 @@ if ($sliderMin < 0) $sliderMin = 0;
                     <!-- Couture Department Checkboxes (Strictly from Database) -->
                     <div class="filter-section">
                         <div class="filter-title">COUTURE DEPARTMENT</div>
+                        <?php if ($countWomen > 0): ?>
                         <label class="salon-checkbox-label">
                             <input type="checkbox" name="deptFilter" value="women" checked onchange="runCatalogFilter()">
                             <span class="custom-chk"></span>
                             <span class="label-txt">Women's Couture</span>
                             <span class="count-tag"><?= $countWomen ?></span>
                         </label>
+                        <?php endif; ?>
+                        <?php if ($countMen > 0): ?>
                         <label class="salon-checkbox-label">
                             <input type="checkbox" name="deptFilter" value="men" checked onchange="runCatalogFilter()">
                             <span class="custom-chk"></span>
                             <span class="label-txt">Men's Formalwear</span>
                             <span class="count-tag"><?= $countMen ?></span>
                         </label>
+                        <?php endif; ?>
+                        <?php if ($countChild > 0): ?>
                         <label class="salon-checkbox-label">
                             <input type="checkbox" name="deptFilter" value="child" checked onchange="runCatalogFilter()">
                             <span class="custom-chk"></span>
                             <span class="label-txt">Junior / Petite Couture</span>
                             <span class="count-tag"><?= $countChild ?></span>
                         </label>
+                        <?php endif; ?>
                     </div>
 
                     <div class="filter-divider"></div>
 
                     <!-- Silhouette & Line Cloud (Strictly Generated from Database Products) -->
+                    <?php if (!empty($availableSilhouettes)): ?>
                     <div class="filter-section">
                         <div class="filter-title">SILHOUETTE &amp; LINE</div>
                         <div class="filter-pill-cloud">
@@ -282,6 +269,7 @@ if ($sliderMin < 0) $sliderMin = 0;
                     </div>
 
                     <div class="filter-divider"></div>
+                    <?php endif; ?>
 
                     <!-- Size Atelier (Dynamic Set from DB) -->
                     <div class="filter-section">
@@ -298,38 +286,8 @@ if ($sliderMin < 0) $sliderMin = 0;
                         </div>
                     </div>
 
-                    <div class="filter-divider"></div>
-
-                    <!-- Palette & Finishes -->
-                    <div class="filter-section">
-                        <div class="filter-title">PALETTE &amp; FINISHES</div>
-                        <div class="palette-swatches-row">
-                            <span class="palette-circle" data-palette="black" onclick="togglePalette(this, 'black')" style="background: #140E0A; border: 1.5px solid #ECC880;" title="Obsidian Noir"></span>
-                            <span class="palette-circle" data-palette="gold" onclick="togglePalette(this, 'gold')" style="background: #C5A059;" title="Imperial Gold"></span>
-                            <span class="palette-circle" data-palette="red" onclick="togglePalette(this, 'red')" style="background: #800020;" title="Crimson Velvet"></span>
-                            <span class="palette-circle" data-palette="green" onclick="togglePalette(this, 'green')" style="background: #0F241D;" title="Emerald Velvet"></span>
-                            <span class="palette-circle" data-palette="blue" onclick="togglePalette(this, 'blue')" style="background: #161B33;" title="Royal Navy"></span>
-                            <span class="palette-circle" data-palette="champagne" onclick="togglePalette(this, 'champagne')" style="background: #F4E2B5;" title="Champagne Pearl"></span>
-                        </div>
-                    </div>
-
-                    <div class="filter-divider"></div>
-
-                    <!-- Investment Range (Dynamic Database bounds) -->
-                    <div class="filter-section">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                            <div class="filter-title" style="margin: 0;">INVESTMENT RANGE</div>
-                            <span id="priceLabel" style="color: #ECC880; font-size: 0.82rem; font-weight: 700;">₹<?= number_format($sliderMin) ?> &ndash; ₹<?= number_format($sliderMax) ?></span>
-                        </div>
-                        <input type="range" id="priceRangeInput" min="<?= $sliderMin ?>" max="<?= $sliderMax ?>" step="50" value="<?= $sliderMax ?>" class="salon-range-slider" oninput="handlePriceRangeChange(this.value)">
-                        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #8C7B6A; margin-top: 4px;">
-                            <span>₹<?= number_format($sliderMin) ?></span>
-                            <span>₹<?= number_format($sliderMax) ?></span>
-                        </div>
-                    </div>
-
-                    <button type="button" class="update-salon-view-btn" onclick="runCatalogFilter()">
-                        UPDATE SALON VIEW
+                    <button type="button" class="update-salon-view-btn" onclick="clearAllFilters()" style="margin-top: 1.5rem; background: transparent; border: 1px solid rgba(212,175,55,0.4); color: #ECC880;">
+                        RESET ALL FILTERS
                     </button>
                 </div>
             </aside>
@@ -413,84 +371,6 @@ if ($sliderMin < 0) $sliderMin = 0;
         </div>
     </section>
 
-    <!-- =======================================================================
-         3. BESPOKE HAUTE FITTING & SALON SUITE (VIP Privileges Showcase)
-         ======================================================================= -->
-    <section class="container" style="padding-bottom: 5.5rem;">
-        <div class="bespoke-fitting-banner">
-            <div class="bespoke-fitting-left">
-                <div class="bespoke-privilege-tag">
-                    <i class="fas fa-gem" style="margin-right: 6px;"></i> EXCLUSIVE CLIENT PRIVILEGE
-                </div>
-                <h2 class="bespoke-title">
-                    Bespoke Haute Fitting &amp; <br><em>Salon Suite</em>
-                </h2>
-                <p class="bespoke-desc">
-                    Cannot find your bespoke exact proportion or desire a runway modification? Our Master Tailors travel worldwide with fabric swatches, gold hardware palettes, and customized fitting armatures for our patrons.
-                </p>
-                <div class="bespoke-features-list">
-                    <span><i class="fas fa-check-circle"></i> Private 1-on-1 Consultation</span>
-                    <span><i class="fas fa-check-circle"></i> White-Glove Vault Escort</span>
-                    <span><i class="fas fa-check-circle"></i> Geneva &bull; Paris &bull; NYC</span>
-                </div>
-            </div>
-
-            <!-- Stylist Emissary VIP Reservation Box -->
-            <div class="reserve-emissary-card">
-                <div class="emissary-title">Reserve Stylist Emissary</div>
-                <div class="emissary-sub">Discreet private appointment tailored to your schedule.</div>
-                
-                <form onsubmit="event.preventDefault(); alert('✨ Consultation Request Dispatched. Our Private Salon Concierge will contact you within 2 hours.');">
-                    <div class="emissary-input-group">
-                        <label>PATRON TITLE &amp; NAME</label>
-                        <input type="text" placeholder="Lord / Lady / Contessa ..." required>
-                    </div>
-                    <div class="emissary-row">
-                        <div class="emissary-input-group" style="flex: 1;">
-                            <label>PREFERRED SALON</label>
-                            <select>
-                                <option>Paris (Vendôme)</option>
-                                <option>Surat (Royal Atelier)</option>
-                                <option>London (Mayfair)</option>
-                                <option>New York (5th Ave)</option>
-                            </select>
-                        </div>
-                        <div class="emissary-input-group" style="flex: 1;">
-                            <label>TYPE OF ATELIER</label>
-                            <select>
-                                <option>Women's Gala Gown</option>
-                                <option>Men's Sovereign Tuxedo</option>
-                                <option>Heirloom Bridal Set</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" class="emissary-submit-btn">
-                        CONFIRM VIP FITTING REQUEST
-                    </button>
-                </form>
-            </div>
-        </div>
-    </section>
-
-    <!-- =======================================================================
-         4. PRIVATE SALON GAZETTE & INVITATIONS
-         ======================================================================= -->
-    <section class="container" style="padding-bottom: 5.5rem;">
-        <div class="gazette-invitation-card">
-            <div>
-                <div class="gazette-tag">PRIVATE SALON GAZETTE</div>
-                <h3 class="gazette-title">Invitations to Vernissages &amp; Private Previews</h3>
-                <p class="gazette-desc">
-                    Enter your correspondence details to receive bespoke runway showcases, curated salon private drops, and personal trunk show invitations.
-                </p>
-            </div>
-            <form class="gazette-form" onsubmit="event.preventDefault(); alert('✨ Welcome to the Inner Circle of Thread & Tale.');">
-                <input type="email" placeholder="patron@threadandtale-couture.com" required class="gazette-input">
-                <button type="submit" class="gazette-btn">JOIN CIRCLE</button>
-            </form>
-        </div>
-    </section>
-
 </div>
 
 <!-- =======================================================================
@@ -501,8 +381,6 @@ if ($sliderMin < 0) $sliderMin = 0;
 var activeTopCategory = 'all';
 var activeSilhouettes = [];
 var activeSizes = [];
-var activePalette = null;
-var maxPriceValue = <?= $sliderMax ?>;
 
 function filterCatalogByTopCategory(cat, btn) {
     activeTopCategory = cat;
@@ -517,19 +395,6 @@ function filterCatalogByTopCategory(cat, btn) {
         deptCheckboxes.forEach(function(cb) { cb.checked = (cb.value === cat); });
     }
 
-    runCatalogFilter();
-}
-
-function handlePriceRangeChange(val) {
-    maxPriceValue = parseFloat(val);
-    var label = document.getElementById('priceLabel');
-    if (label) {
-        label.innerText = '₹<?= number_format($sliderMin) ?> – ₹' + Number(val).toLocaleString();
-    }
-    var tagPrice = document.getElementById('tagPrice');
-    if (tagPrice) {
-        tagPrice.innerHTML = 'UNDER ₹' + Number(val).toLocaleString() + ' <i class="fas fa-times" onclick="resetSingleFilter(\'price\')"></i>';
-    }
     runCatalogFilter();
 }
 
@@ -553,18 +418,6 @@ function toggleSizeBox(btn) {
         if (idx === -1) activeSizes.push(sz);
     } else {
         if (idx !== -1) activeSizes.splice(idx, 1);
-    }
-    runCatalogFilter();
-}
-
-function togglePalette(el, color) {
-    if (el.classList.contains('active')) {
-        el.classList.remove('active');
-        activePalette = null;
-    } else {
-        document.querySelectorAll('.palette-circle').forEach(function(c) { c.classList.remove('active'); });
-        el.classList.add('active');
-        activePalette = color;
     }
     runCatalogFilter();
 }
@@ -599,7 +452,6 @@ function runCatalogFilter() {
 
     cards.forEach(function(card) {
         var cardCat = card.getAttribute('data-category') || '';
-        var cardPrice = parseFloat(card.getAttribute('data-price') || '0');
         var cardSil = card.getAttribute('data-silhouette') || '';
         var cardSizes = (card.getAttribute('data-sizes') || '').split(',');
         var cardBespoke = card.getAttribute('data-bespoke') === '1';
@@ -612,23 +464,20 @@ function runCatalogFilter() {
             matchDept = (cardCat === activeTopCategory);
         }
 
-        // 2. Price Match
-        var matchPrice = (cardPrice <= maxPriceValue);
-
-        // 3. Silhouette Match
+        // 2. Silhouette Match
         var matchSil = (activeSilhouettes.length === 0 || activeSilhouettes.includes(cardSil));
 
-        // 4. Size Match
+        // 3. Size Match
         var matchSize = true;
         if (activeSizes.length > 0) {
             matchSize = activeSizes.some(function(sz) { return cardSizes.includes(sz); });
         }
 
-        // 5. Bespoke Match
+        // 4. Bespoke Match
         var matchBespoke = (!requireBespoke || cardBespoke);
 
         // Combined Condition
-        if (matchDept && matchPrice && matchSil && matchSize && matchBespoke) {
+        if (matchDept && matchSil && matchSize && matchBespoke) {
             card.style.display = 'flex';
             visibleCount++;
         } else {
@@ -645,19 +494,6 @@ function runCatalogFilter() {
     if (countLabel) countLabel.innerText = visibleCount;
     var badgeLabel = document.getElementById('activeCountBadge');
     if (badgeLabel) badgeLabel.innerText = visibleCount;
-
-    // Update Active Breadcrumbs
-    var tagDept = document.getElementById('tagDept');
-    if (tagDept) {
-        var deptText = (activeTopCategory === 'all') ? (checkedDepts.length === 3 ? 'ALL' : checkedDepts.join(', ').toUpperCase()) : activeTopCategory.toUpperCase();
-        tagDept.innerHTML = 'GENDER: ' + deptText + ' <i class="fas fa-times" onclick="resetSingleFilter(\'dept\')"></i>';
-    }
-
-    var tagSil = document.getElementById('tagSilhouette');
-    if (tagSil) {
-        var silText = activeSilhouettes.length > 0 ? activeSilhouettes.join(', ').replace(/-/g, ' ').toUpperCase() : 'ALL';
-        tagSil.innerHTML = 'SILHOUETTE: ' + silText + ' <i class="fas fa-times" onclick="resetSingleFilter(\'silhouette\')"></i>';
-    }
 
     // Sort visible cards
     var sortVal = document.getElementById('salonSortSelector') ? document.getElementById('salonSortSelector').value : 'curated';
@@ -685,37 +521,10 @@ function sortVisibleCards(val) {
     cards.forEach(function(card) { grid.appendChild(card); });
 }
 
-function resetSingleFilter(type) {
-    if (type === 'dept') {
-        activeTopCategory = 'all';
-        document.querySelectorAll('.salon-pill').forEach(function(b) { b.classList.remove('active'); });
-        var firstPill = document.querySelector('.salon-pill[data-topcat="all"]');
-        if (firstPill) firstPill.classList.add('active');
-        document.querySelectorAll('.salon-checkbox-label input[name="deptFilter"]').forEach(function(cb) { cb.checked = true; });
-    } else if (type === 'silhouette') {
-        activeSilhouettes = [];
-        document.querySelectorAll('.cloud-pill').forEach(function(p) { p.classList.remove('active'); });
-    } else if (type === 'price') {
-        var slider = document.getElementById('priceRangeInput');
-        if (slider) slider.value = <?= $sliderMax ?>;
-        maxPriceValue = <?= $sliderMax ?>;
-        var label = document.getElementById('priceLabel');
-        if (label) label.innerText = '₹<?= number_format($sliderMin) ?> – ₹<?= number_format($sliderMax) ?>';
-    }
-    runCatalogFilter();
-}
-
 function clearAllFilters() {
     activeTopCategory = 'all';
     activeSilhouettes = [];
     activeSizes = [];
-    activePalette = null;
-    maxPriceValue = <?= $sliderMax ?>;
-
-    var slider = document.getElementById('priceRangeInput');
-    if (slider) slider.value = <?= $sliderMax ?>;
-    var label = document.getElementById('priceLabel');
-    if (label) label.innerText = '₹<?= number_format($sliderMin) ?> – ₹<?= number_format($sliderMax) ?>';
 
     var bespokeChk = document.getElementById('chkFilterBespoke');
     if (bespokeChk) bespokeChk.checked = false;
@@ -727,7 +536,6 @@ function clearAllFilters() {
     document.querySelectorAll('.salon-checkbox-label input[name="deptFilter"]').forEach(function(cb) { cb.checked = true; });
     document.querySelectorAll('.cloud-pill').forEach(function(p) { p.classList.remove('active'); });
     document.querySelectorAll('.size-box').forEach(function(s) { s.classList.remove('active'); });
-    document.querySelectorAll('.palette-circle').forEach(function(c) { c.classList.remove('active'); });
 
     runCatalogFilter();
 }
