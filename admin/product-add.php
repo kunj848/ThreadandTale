@@ -186,6 +186,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<?= asset('assets/css/admin.css') ?>">
+    <!-- Preload Three.js for Real-Time 3D Avatar Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <style>
         .padd-container {
@@ -2232,6 +2234,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (idx === 0 ? 'Main' : 'Gallery') + '</span>' +
                             '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
                         grid.appendChild(box);
+
+                        // Automatically map the first uploaded image to the 3D Human Avatar
+                        if (idx === 0 && typeof applyTextureToAvatar === 'function') {
+                            applyTextureToAvatar(e.target.result);
+                        }
                     };
                     reader.readAsDataURL(file);
                 })(input.files[i], i);
@@ -2603,22 +2610,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
     // Apply Uploaded Image Texture directly onto 3D Human Avatar
     function applyTextureToAvatar(imageUrl) {
-        if (!avatarMaterial) return;
-        var loader = new THREE.TextureLoader();
-        loader.load(imageUrl, function(texture) {
-            texture.wrapS = THREE.RepeatWrapping;
-            texture.wrapT = THREE.RepeatWrapping;
-            texture.repeat.set(1.5, 1.5);
-            avatarMaterial.map = texture;
-            avatarMaterial.color.setHex(0xFFFFFF); // Show true image coloration
-            avatarMaterial.needsUpdate = true;
+        if (!imageUrl) return;
+
+        var img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+            var canvasTexture = new THREE.CanvasTexture(img);
+            canvasTexture.wrapS = THREE.RepeatWrapping;
+            canvasTexture.wrapT = THREE.RepeatWrapping;
+            canvasTexture.repeat.set(1.2, 1.2);
+            canvasTexture.needsUpdate = true;
+
+            if (avatarMaterial) {
+                avatarMaterial.map = canvasTexture;
+                avatarMaterial.color.setHex(0xFFFFFF); // Show real fabric image color
+                avatarMaterial.needsUpdate = true;
+            }
+
+            // Also map texture to torso and arms directly
+            if (avatarGroup) {
+                avatarGroup.traverse(function(child) {
+                    if (child.isMesh && child.material === avatarMaterial) {
+                        child.material.map = canvasTexture;
+                        child.material.color.setHex(0xFFFFFF);
+                        child.material.needsUpdate = true;
+                    }
+                });
+            }
 
             var badge = document.getElementById('textureMapBadge');
             if (badge) {
                 badge.style.display = 'inline-flex';
-                setTimeout(function() { badge.style.display = 'none'; }, 4000);
+                badge.innerHTML = '<i class="fas fa-check-circle"></i> Fabric Live Mapped';
+                setTimeout(function() { badge.style.display = 'none'; }, 4500);
             }
-        });
+        };
+        img.src = imageUrl;
     }
 
     // Hook into file selection to texture map the avatar in real-time
