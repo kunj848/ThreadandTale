@@ -1,0 +1,64 @@
+<?php
+/**
+ * Thread & Tale - Admin Recolor AJAX API Endpoint
+ * Handles:
+ * 1. action=preview (Generates side-by-side AI recolor preview for admin approval)
+ * 2. action=approve (Saves approved AI image as a verified variant)
+ */
+
+header('Content-Type: application/json; charset=utf-8');
+
+require_once dirname(dirname(__DIR__)) . '/config/app.php';
+require_once dirname(dirname(__DIR__)) . '/services/AuthService.php';
+require_once dirname(dirname(__DIR__)) . '/services/ProductService.php';
+require_once dirname(dirname(__DIR__)) . '/services/RecolorService.php';
+
+// Ensure admin session
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+if (!isset($_SESSION['admin_logged_in']) && !isset($_SESSION['user_id'])) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Unauthorized admin access required.']);
+    exit;
+}
+
+$action = trim($_POST['action'] ?? $_GET['action'] ?? 'preview');
+
+if ($action === 'preview') {
+    $inputImage = trim($_POST['input_image'] ?? '');
+    $targetHex = trim($_POST['target_hex'] ?? '');
+    $colorName = trim($_POST['color_name'] ?? '');
+
+    if (empty($inputImage) || empty($targetHex)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'input_image and target_hex are required.']);
+        exit;
+    }
+
+    $res = \Services\RecolorService::generateRecolorPreview($inputImage, $targetHex, $colorName);
+    echo json_encode($res);
+    exit;
+}
+
+if ($action === 'approve') {
+    $previewUrl = trim($_POST['preview_url'] ?? '');
+    $targetHex = trim($_POST['target_hex'] ?? '');
+    $colorName = trim($_POST['color_name'] ?? '');
+    $productId = trim($_POST['product_id'] ?? '');
+
+    if (empty($previewUrl) || empty($targetHex)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'preview_url and target_hex are required.']);
+        exit;
+    }
+
+    $approved = \Services\RecolorService::approveRecolor($previewUrl, $targetHex, $colorName);
+    echo json_encode($approved);
+    exit;
+}
+
+http_response_code(400);
+echo json_encode(['success' => false, 'message' => "Unknown action: {$action}"]);
+exit;

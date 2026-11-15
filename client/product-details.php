@@ -1323,7 +1323,7 @@ function switchStageImage(src, btn) {
     currentMainImgUrl = src;
 }
 
-// Select Palette Color with Dynamic Image Switch & Color Tinting
+// Select Palette Color with Dynamic Image Switch & AI Garment Recoloring
 function selectAtelierColor(dot) {
     document.querySelectorAll('.atelier-color-dot').forEach(function(d) { d.classList.remove('active'); });
     dot.classList.add('active');
@@ -1340,35 +1340,65 @@ function selectAtelierColor(dot) {
     if (!main) return;
 
     if (colorImg && colorImg.trim() !== '') {
-        // Switch to specific color variant image
+        // High priority: Verified uploaded color variant image
         main.style.filter = 'none';
-        main.style.opacity = '0.5';
+        main.style.opacity = '0.4';
         setTimeout(function() {
             main.src = colorImg;
             main.style.opacity = '1';
-        }, 150);
+        }, 120);
         currentMainImgUrl = colorImg;
     } else if (colorHex) {
-        // Smart Hue Filter based on selected swatch hex when no custom image is uploaded
-        const hex = colorHex.toLowerCase().trim();
-        main.style.opacity = '0.7';
-        setTimeout(function() {
-            if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb')) {
-                main.style.filter = 'hue-rotate(270deg) saturate(1.25)';
-            } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981')) {
-                main.style.filter = 'hue-rotate(110deg) saturate(1.2)';
-            } else if (hex.includes('#df1f11') || hex.includes('#ef4444') || hex.includes('red')) {
-                main.style.filter = 'hue-rotate(0deg) saturate(1)';
-            } else if (hex.includes('#000000') || hex.includes('black')) {
-                main.style.filter = 'grayscale(100%) contrast(1.15)';
-            } else if (hex.includes('#3b82f6') || hex.includes('blue')) {
-                main.style.filter = 'hue-rotate(210deg) saturate(1.2)';
+        // Secondary priority: AI Garment Recoloring via Computer Vision Engine
+        main.style.opacity = '0.5';
+        const pSlug = '<?= e($slug ?? '') ?>';
+        const pId = '<?= e($product['id'] ?? '') ?>';
+        
+        fetch('../api/products/recolor.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+                slug: pSlug,
+                product_id: pId,
+                target_hex: colorHex,
+                color_name: colorName
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && data.image_url) {
+                const recoloredUrl = '../' + data.image_url;
+                main.style.filter = 'none';
+                main.src = recoloredUrl;
+                main.style.opacity = '1';
+                currentMainImgUrl = recoloredUrl;
             } else {
-                main.style.filter = 'sepia(30%) saturate(1.1)';
+                // Graceful fallback: CSS Hue Shifting if AI engine is temporarily unreachable
+                fallbackCssRecolor(main, colorHex);
             }
-            main.style.opacity = '1';
-        }, 150);
+        })
+        .catch(err => {
+            fallbackCssRecolor(main, colorHex);
+        });
     }
+}
+
+function fallbackCssRecolor(main, colorHex) {
+    const hex = colorHex.toLowerCase().trim();
+    if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb')) {
+        main.style.filter = 'hue-rotate(270deg) saturate(1.25)';
+    } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981')) {
+        main.style.filter = 'hue-rotate(110deg) saturate(1.2)';
+    } else if (hex.includes('#df1f11') || hex.includes('#ef4444') || hex.includes('red')) {
+        main.style.filter = 'hue-rotate(0deg) saturate(1)';
+    } else if (hex.includes('#000000') || hex.includes('black')) {
+        main.style.filter = 'grayscale(100%) contrast(1.15)';
+    } else if (hex.includes('#3b82f6') || hex.includes('blue')) {
+        main.style.filter = 'hue-rotate(210deg) saturate(1.2)';
+    } else {
+        main.style.filter = 'sepia(30%) saturate(1.1)';
+    }
+    main.style.opacity = '1';
 }
 
 // Select Size with Instant Dynamic Price Update
