@@ -301,7 +301,7 @@ $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'c
                         $name = $piece['name'];
                         $price = (float)$piece['price'];
                         $sizesStr = implode(',', $piece['sizes'] ?? ['M']);
-                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']) . (!empty($piece['id']) ? '&id=' . urlencode($piece['id']) : ''));
+                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']));
                     ?>
                         <article class="salon-product-card" 
                                  onclick="if(!event.target.closest('.salon-wishlist-btn') && !event.target.closest('.swatch-dot')) { window.location.href='<?= $detailUrl ?>'; }"
