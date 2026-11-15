@@ -31,6 +31,8 @@ $isOtpPending = OtpService::hasPendingOtp();
 $pendingDetails = $isOtpPending ? OtpService::getPendingDetails() : null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Rate limit login attempts: max 6 attempts per minute per IP
+    tt_rate_limit('admin_login', 6, 60);
     csrf_verify();
     $action = $_POST['action'] ?? ($isOtpPending ? 'verify_otp' : 'login');
 

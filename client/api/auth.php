@@ -25,6 +25,11 @@ if (!UserAuthService::checkRateLimit($action, 20, 60)) {
     exit;
 }
 
+// Sanitize incoming payload to block NoSQL operator injection ($gt, $where, etc.)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $_POST = tt_sanitize_input($_POST);
+}
+
 switch ($action) {
     case 'check_status':
         echo json_encode([

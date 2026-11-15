@@ -1477,6 +1477,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <!-- Populated dynamically when user uploads or selects images -->
                             </div>
 
+                            <!-- Interactive 3D Real Human Fitting Avatar Preview -->
+                            <div class="human-3d-preview-card" style="margin-top: 18px; background: linear-gradient(145deg, #1A130E 0%, #2A1D15 100%); border-radius: 18px; border: 1.5px solid rgba(212, 175, 55, 0.4); padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); position: relative; overflow: hidden;">
+                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981;"></span>
+                                        <span style="font-size: 12px; font-weight: 700; color: #F5E8C9; letter-spacing: 0.05em; text-transform: uppercase;">
+                                            <i class="fas fa-male" style="color: #D4AF37; margin-right: 4px;"></i> 3D Human Avatar Live Fit
+                                        </span>
+                                    </div>
+                                    <div style="display: flex; gap: 6px;">
+                                        <button type="button" onclick="set3DAvatarGender('male')" id="btnAvatarMale" style="background: rgba(212,175,55,0.2); border: 1px solid #D4AF37; color: #F5E8C9; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 12px; cursor: pointer;">Male</button>
+                                        <button type="button" onclick="set3DAvatarGender('female')" id="btnAvatarFemale" style="background: transparent; border: 1px solid rgba(212,175,55,0.3); color: #C5A059; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 12px; cursor: pointer;">Female</button>
+                                        <button type="button" onclick="reset3DAvatarView()" style="background: rgba(255,255,255,0.1); border: none; color: #FFF; font-size: 10px; padding: 2px 8px; border-radius: 12px; cursor: pointer;" title="Reset Rotation"><i class="fas fa-redo"></i></button>
+                                    </div>
+                                </div>
+
+                                <!-- 3D Canvas Viewport -->
+                                <div id="human3DCanvasContainer" style="width: 100%; height: 320px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #3D2B1F 0%, #150E0A 100%); position: relative; overflow: hidden; cursor: grab;" onmousedown="this.style.cursor='grabbing'" onmouseup="this.style.cursor='grab'">
+                                    <canvas id="human3DCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                                    
+                                    <!-- Orbit & Zoom Instruction Pill -->
+                                    <div style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); padding: 3px 12px; border-radius: 20px; font-size: 10.5px; color: #ECC880; pointer-events: none; border: 1px solid rgba(212,175,55,0.25); white-space: nowrap;">
+                                        <i class="fas fa-hand-pointer"></i> Drag to rotate 360° · Scroll to zoom
+                                    </div>
+
+                                    <!-- Texture Mapping Status Badge -->
+                                    <div id="textureMapBadge" style="position: absolute; top: 8px; left: 8px; background: rgba(16, 185, 129, 0.2); border: 1px solid #10B981; color: #34D399; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; display: none;">
+                                        <i class="fas fa-tshirt"></i> Fabric Mapped
+                                    </div>
+                                </div>
+                            </div>
+
                         </div>
 
                         <!-- 2. Product Status Card -->
@@ -2327,6 +2359,286 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             wrapText('descriptionInput', '<a href="' + url + '" target="_blank">', '</a>');
         }
     }
+
+    // ==============================================================================
+    // REALISTIC 3D HUMAN FITTING AVATAR ENGINE (Three.js WebGL)
+    // Renders Anatomical Male & Female Mannequin with Fabric Texture Mapping
+    // ==============================================================================
+    var avatarScene, avatarCamera, avatarRenderer, avatarGroup;
+    var avatarGarmentMesh, avatarMaterial;
+    var isDraggingAvatar = false;
+    var previousMousePosition = { x: 0, y: 0 };
+    var currentAvatarGender = 'male';
+
+    function init3DHumanAvatar() {
+        var canvas = document.getElementById('human3DCanvas');
+        var container = document.getElementById('human3DCanvasContainer');
+        if (!canvas || !container) return;
+
+        // Load Three.js dynamically if not present
+        if (typeof THREE === 'undefined') {
+            var script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+            script.onload = function() { setupAvatarScene(canvas, container); };
+            document.head.appendChild(script);
+        } else {
+            setupAvatarScene(canvas, container);
+        }
+    }
+
+    function setupAvatarScene(canvas, container) {
+        var width = container.clientWidth || 320;
+        var height = container.clientHeight || 320;
+
+        avatarScene = new THREE.Scene();
+
+        avatarCamera = new THREE.PerspectiveCamera(40, width / height, 0.1, 1000);
+        avatarCamera.position.set(0, 0.3, 3.8);
+
+        avatarRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        avatarRenderer.setSize(width, height);
+        avatarRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        avatarRenderer.shadowMap.enabled = true;
+
+        // Luxury Lighting
+        var ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.7);
+        avatarScene.add(ambientLight);
+
+        var keyLight = new THREE.DirectionalLight(0xFCE7C8, 1.2);
+        keyLight.position.set(2, 4, 3);
+        avatarScene.add(keyLight);
+
+        var fillLight = new THREE.DirectionalLight(0x93C5FD, 0.5);
+        fillLight.position.set(-3, 1, 2);
+        avatarScene.add(fillLight);
+
+        var backLight = new THREE.DirectionalLight(0xD4AF37, 0.8);
+        backLight.position.set(0, 2, -3);
+        avatarScene.add(backLight);
+
+        // Build Human Avatar Model
+        buildHumanMesh(currentAvatarGender);
+
+        // Mouse Drag Interaction for 360 Rotation
+        container.addEventListener('mousedown', function(e) {
+            isDraggingAvatar = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        window.addEventListener('mouseup', function() {
+            isDraggingAvatar = false;
+        });
+
+        container.addEventListener('mousemove', function(e) {
+            if (!isDraggingAvatar || !avatarGroup) return;
+            var deltaX = e.clientX - previousMousePosition.x;
+            var deltaY = e.clientY - previousMousePosition.y;
+
+            avatarGroup.rotation.y += deltaX * 0.015;
+            avatarGroup.rotation.x = Math.max(-0.35, Math.min(0.35, avatarGroup.rotation.x + deltaY * 0.008));
+
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+
+        // Touch Interaction for Mobile & Tablets
+        container.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 1) {
+                isDraggingAvatar = true;
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+        });
+
+        container.addEventListener('touchmove', function(e) {
+            if (!isDraggingAvatar || !avatarGroup || e.touches.length !== 1) return;
+            var deltaX = e.touches[0].clientX - previousMousePosition.x;
+            var deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+            avatarGroup.rotation.y += deltaX * 0.015;
+            previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        });
+
+        container.addEventListener('touchend', function() { isDraggingAvatar = false; });
+
+        // Mouse Wheel Zoom
+        container.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            avatarCamera.position.z = Math.max(2.2, Math.min(5.5, avatarCamera.position.z + e.deltaY * 0.003));
+        }, { passive: false });
+
+        animateAvatar();
+    }
+
+    function buildHumanMesh(gender) {
+        if (avatarGroup) {
+            avatarScene.remove(avatarGroup);
+        }
+        avatarGroup = new THREE.Group();
+
+        // High Quality Anatomical Skin Material
+        var skinMat = new THREE.MeshStandardMaterial({
+            color: 0xDBB196,
+            roughness: 0.45,
+            metalness: 0.05
+        });
+
+        // Garment Fabric Material (Initialized with Gold/Royal Navy Couture Texture)
+        avatarMaterial = new THREE.MeshStandardMaterial({
+            color: 0x162D88,
+            roughness: 0.6,
+            metalness: 0.15
+        });
+
+        var isFemale = (gender === 'female');
+        var shoulderWidth = isFemale ? 0.48 : 0.62;
+        var waistWidth = isFemale ? 0.32 : 0.42;
+        var chestDepth = isFemale ? 0.36 : 0.32;
+
+        // 1. Torso Garment (Suit / Kurti / Blazer Fit)
+        var torsoGeo = new THREE.CylinderGeometry(shoulderWidth * 0.75, waistWidth, 1.05, 32);
+        avatarGarmentMesh = new THREE.Mesh(torsoGeo, avatarMaterial);
+        avatarGarmentMesh.position.y = 0.1;
+        avatarGarmentMesh.castShadow = true;
+        avatarGroup.add(avatarGarmentMesh);
+
+        // 2. Head & Neck
+        var neckGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.28, 24);
+        var neck = new THREE.Mesh(neckGeo, skinMat);
+        neck.position.y = 0.72;
+        avatarGroup.add(neck);
+
+        var headGeo = new THREE.SphereGeometry(0.24, 32, 32);
+        headGeo.scale(0.92, 1.25, 1.0);
+        var head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 1.02;
+        avatarGroup.add(head);
+
+        // 3. Hair Crown (Styled Royal Silhouette)
+        var hairMat = new THREE.MeshStandardMaterial({ color: 0x1A1412, roughness: 0.8 });
+        var hairGeo = new THREE.SphereGeometry(0.26, 24, 24);
+        hairGeo.scale(0.95, isFemale ? 1.4 : 1.15, 1.05);
+        var hair = new THREE.Mesh(hairGeo, hairMat);
+        hair.position.set(0, isFemale ? 1.04 : 1.1, -0.04);
+        avatarGroup.add(hair);
+
+        // 4. Arms & Sleeves
+        [-1, 1].forEach(function(side) {
+            // Upper Arm Sleeve
+            var armGeo = new THREE.CylinderGeometry(0.12, 0.1, 0.75, 24);
+            var arm = new THREE.Mesh(armGeo, avatarMaterial);
+            arm.position.set(side * (shoulderWidth * 0.6 + 0.08), 0.25, 0);
+            arm.rotation.z = side * -0.15;
+            avatarGroup.add(arm);
+
+            // Forearm
+            var forearmGeo = new THREE.CylinderGeometry(0.09, 0.075, 0.65, 24);
+            var forearm = new THREE.Mesh(forearmGeo, skinMat);
+            forearm.position.set(side * (shoulderWidth * 0.68 + 0.12), -0.42, 0.04);
+            forearm.rotation.z = side * -0.1;
+            avatarGroup.add(forearm);
+        });
+
+        // 5. Lower Body / Trousers / Saree Drape
+        var lowerMat = new THREE.MeshStandardMaterial({
+            color: 0x111625,
+            roughness: 0.7
+        });
+        var legGeo = new THREE.CylinderGeometry(waistWidth * 0.95, 0.38, 1.2, 32);
+        var lowerBody = new THREE.Mesh(legGeo, lowerMat);
+        lowerBody.position.y = -0.95;
+        avatarGroup.add(lowerBody);
+
+        // Pedestal Platform
+        var standGeo = new THREE.CylinderGeometry(0.7, 0.75, 0.08, 32);
+        var standMat = new THREE.MeshStandardMaterial({ color: 0x241A12, metalness: 0.6, roughness: 0.3 });
+        var stand = new THREE.Mesh(standGeo, standMat);
+        stand.position.y = -1.6;
+        avatarGroup.add(stand);
+
+        avatarGroup.position.y = 0.15;
+        avatarScene.add(avatarGroup);
+    }
+
+    function animateAvatar() {
+        requestAnimationFrame(animateAvatar);
+        if (!isDraggingAvatar && avatarGroup) {
+            avatarGroup.rotation.y += 0.005; // Gentle elegant auto-turntable
+        }
+        if (avatarRenderer && avatarScene && avatarCamera) {
+            avatarRenderer.render(avatarScene, avatarCamera);
+        }
+    }
+
+    function set3DAvatarGender(gender) {
+        currentAvatarGender = gender;
+        var btnM = document.getElementById('btnAvatarMale');
+        var btnF = document.getElementById('btnAvatarFemale');
+        if (btnM && btnF) {
+            if (gender === 'male') {
+                btnM.style.background = 'rgba(212,175,55,0.2)';
+                btnM.style.borderColor = '#D4AF37';
+                btnM.style.color = '#F5E8C9';
+                btnF.style.background = 'transparent';
+                btnF.style.borderColor = 'rgba(212,175,55,0.3)';
+                btnF.style.color = '#C5A059';
+            } else {
+                btnF.style.background = 'rgba(212,175,55,0.2)';
+                btnF.style.borderColor = '#D4AF37';
+                btnF.style.color = '#F5E8C9';
+                btnM.style.background = 'transparent';
+                btnM.style.borderColor = 'rgba(212,175,55,0.3)';
+                btnM.style.color = '#C5A059';
+            }
+        }
+        buildHumanMesh(gender);
+    }
+
+    function reset3DAvatarView() {
+        if (avatarGroup) {
+            avatarGroup.rotation.set(0, 0, 0);
+        }
+        if (avatarCamera) {
+            avatarCamera.position.set(0, 0.3, 3.8);
+        }
+    }
+
+    // Apply Uploaded Image Texture directly onto 3D Human Avatar
+    function applyTextureToAvatar(imageUrl) {
+        if (!avatarMaterial) return;
+        var loader = new THREE.TextureLoader();
+        loader.load(imageUrl, function(texture) {
+            texture.wrapS = THREE.RepeatWrapping;
+            texture.wrapT = THREE.RepeatWrapping;
+            texture.repeat.set(1.5, 1.5);
+            avatarMaterial.map = texture;
+            avatarMaterial.color.setHex(0xFFFFFF); // Show true image coloration
+            avatarMaterial.needsUpdate = true;
+
+            var badge = document.getElementById('textureMapBadge');
+            if (badge) {
+                badge.style.display = 'inline-flex';
+                setTimeout(function() { badge.style.display = 'none'; }, 4000);
+            }
+        });
+    }
+
+    // Hook into file selection to texture map the avatar in real-time
+    var originalHandleMultiSelect = window.handleMultiImageSelect;
+    window.handleMultiImageSelect = function(input) {
+        if (typeof originalHandleMultiSelect === 'function') {
+            originalHandleMultiSelect(input);
+        }
+        if (input && input.files && input.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                applyTextureToAvatar(e.target.result);
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(init3DHumanAvatar, 500);
+    });
 </script>
 
 </body>

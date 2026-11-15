@@ -40,6 +40,7 @@ if (!$user || empty($user['email'])) {
 
 $rawInput = file_get_contents('php://input');
 $input = json_decode($rawInput, true) ?? $_POST;
+$input = tt_sanitize_input($input);
 
 $action = trim($input['action'] ?? $_GET['action'] ?? 'add');
 $productId = (int)($input['product_id'] ?? $_GET['product_id'] ?? 0);

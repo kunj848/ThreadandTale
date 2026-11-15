@@ -45,6 +45,9 @@ if (file_exists(dirname(__DIR__) . '/.env.production')) {
     load_env(dirname(__DIR__) . '/.env.production');
 }
 
+// Load Central Security Kernel (Cookies, Headers, CSRF, NoSQL Defense, Rate Limits)
+require_once __DIR__ . '/security.php';
+
 // Helper to read env variables
 function env($key, $default = null) {
     $val = getenv($key);
