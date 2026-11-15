@@ -3,6 +3,20 @@
 if (empty($currentPage)) {
     $currentPage = basename($_SERVER['PHP_SELF'], '.php');
 }
+
+// Compute live active order count dynamically from MongoDB Atlas
+$sidebarOrderBadgeCount = 0;
+try {
+    if (class_exists('MongoDBService')) {
+        $mService = MongoDBService::getInstance();
+        if ($mService->isConnected()) {
+            $sidebarOrderBadgeCount = $mService->count('orders', ['status' => ['$in' => ['confirmed', 'pending', 'processing']]]);
+            if ($sidebarOrderBadgeCount === 0) {
+                $sidebarOrderBadgeCount = $mService->count('orders');
+            }
+        }
+    }
+} catch (\Throwable $t) {}
 ?>
 <!-- Mobile Sidebar Overlay Backdrop -->
 <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleAdminSidebar(false)"></div>
@@ -66,7 +80,9 @@ if (empty($currentPage)) {
         <a href="<?= base_url('admin/orders.php') ?>" class="sidebar-link <?= $currentPage === 'orders' ? 'active' : '' ?>">
             <i class="fas fa-shopping-cart"></i>
             <span>Orders</span>
-            <span class="sidebar-badge">12</span>
+            <?php if ($sidebarOrderBadgeCount > 0): ?>
+                <span class="sidebar-badge"><?= $sidebarOrderBadgeCount ?></span>
+            <?php endif; ?>
         </a>
 
         <a href="<?= base_url('admin/suppliers.php') ?>" class="sidebar-link <?= $currentPage === 'suppliers' ? 'active' : '' ?>">
