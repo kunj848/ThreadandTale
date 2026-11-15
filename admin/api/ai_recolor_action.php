@@ -31,6 +31,20 @@ if ($action === 'preview') {
     $targetHex = trim($_POST['target_hex'] ?? '');
     $colorName = trim($_POST['color_name'] ?? '');
 
+    // Support direct base64 image data from browser file upload in product-add.php
+    $imageBase64 = trim($_POST['image_base64'] ?? '');
+    if (!empty($imageBase64)) {
+        if (preg_match('/^data:image\/(\w+);base64,/', $imageBase64, $type)) {
+            $data = substr($imageBase64, strpos($imageBase64, ',') + 1);
+            $data = base64_decode($data);
+            $tmpName = 'temp_recolor_in_' . time() . '_' . rand(1000, 9999) . '.' . strtolower($type[1]);
+            $tmpRelPath = "assets/uploads/products/{$tmpName}";
+            $tmpAbsPath = dirname(dirname(__DIR__)) . '/' . $tmpRelPath;
+            file_put_contents($tmpAbsPath, $data);
+            $inputImage = $tmpRelPath;
+        }
+    }
+
     if (empty($inputImage) || empty($targetHex)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'message' => 'input_image and target_hex are required.']);
@@ -62,3 +76,4 @@ if ($action === 'approve') {
 http_response_code(400);
 echo json_encode(['success' => false, 'message' => "Unknown action: {$action}"]);
 exit;
+

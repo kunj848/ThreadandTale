@@ -2214,6 +2214,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     });
 
+    var uploadedMasterImageBase64 = null;
+
     function handleMultiImageSelect(input) {
         var grid = document.getElementById('galleryPreviewGrid');
         if (!grid || !input || !input.files) return;
@@ -2235,9 +2237,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
                         grid.appendChild(box);
 
-                        // Automatically map the first uploaded image to the 3D Human Avatar
-                        if (idx === 0 && typeof applyTextureToAvatar === 'function') {
-                            applyTextureToAvatar(e.target.result);
+                        // If primary image uploaded, store for AI recoloring and update Color Variants preview
+                        if (idx === 0) {
+                            uploadedMasterImageBase64 = e.target.result;
+                            updateColorVariantsPreviewWithUploadedImage(e.target.result);
+
+                            // Trigger AI Recolor Assistant prompt
+                            setTimeout(function() {
+                                showAiColorVariantPrompt(e.target.result);
+                            }, 500);
+
+                            if (typeof applyTextureToAvatar === 'function') {
+                                applyTextureToAvatar(e.target.result);
+                            }
                         }
                     };
                     reader.readAsDataURL(file);
@@ -2246,6 +2258,250 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             var pIdx = document.getElementById('primaryImageIndex');
             if (pIdx) pIdx.value = '0';
         }
+    }
+
+    // Function to update the small garment preview in Color Variants with uploaded clothes image
+    function updateColorVariantsPreviewWithUploadedImage(imgSrc) {
+        var wraps = document.querySelectorAll('.color-preview-tshirt-wrap');
+        wraps.forEach(function(wrap) {
+            wrap.innerHTML = '<img src="' + imgSrc + '" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">';
+        });
+    }
+
+    // AI Recolor Assistant Prompt Dialog
+    function showAiColorVariantPrompt(imgSrc) {
+        let modal = document.getElementById('aiRecolorAssistantModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'aiRecolorAssistantModal';
+            modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:9999999;';
+            modal.innerHTML = `
+                <div style="background:#FFF; width:640px; max-width:92vw; border-radius:22px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.45); border:1.5px solid #8B5CF6; font-family:'Plus Jakarta Sans',sans-serif;">
+                    <div style="background:linear-gradient(135deg, #2E1065 0%, #4C1D95 100%); padding:20px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px solid #8B5CF6;">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="width:38px; height:38px; border-radius:10px; background:rgba(139,92,246,0.3); border:1px solid #C4B5FD; display:flex; align-items:center; justify-content:center; color:#DDD6FE; font-size:17px;">
+                                <i class="fas fa-magic"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:800; font-size:16px; color:#FAF5EE; letter-spacing:0.5px;">AI Color Variant Generator</div>
+                                <div style="font-size:12px; color:#C4B5FD;">તમારે કેવા કલરમાં આ કપડાંની ઇમેજ જનરેટ કરાવવી છે?</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="closeAiAssistantModal()" style="background:none; border:none; color:#C4B5FD; font-size:24px; cursor:pointer;">&times;</button>
+                    </div>
+
+                    <div style="padding:24px; max-height:82vh; overflow-y:auto;">
+                        <div style="display:flex; gap:18px; align-items:center; background:#FAF9FD; padding:14px; border-radius:14px; border:1px solid #EDE9FE; margin-bottom:18px;">
+                            <img id="aiAssistantSourcePreview" src="${imgSrc}" style="width:75px; height:95px; object-fit:cover; border-radius:10px; border:1.5px solid #C4B5FD; box-shadow:0 4px 10px rgba(0,0,0,0.08);">
+                            <div>
+                                <div style="font-weight:700; font-size:13.5px; color:#1F2937; margin-bottom:4px;">✨ Garment Image Detected!</div>
+                                <div style="font-size:12px; color:#6B7280; line-height:1.45;">કપડાંનો કલર પસંદ કરો. AI મોડલ, સ્કીન ટોન અને બેકગ્રાઉન્ડને કોઈપણ અસર કર્યા વગર માત્ર કપડાંનો જ કલર બદલશે.</div>
+                            </div>
+                        </div>
+
+                        <!-- Color Suggestions matching prompt -->
+                        <div style="margin-bottom:16px;">
+                            <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:8px;">Color Suggestions (કલર પસંદ કરો):</label>
+                            <div style="display:flex; flex-wrap:wrap; gap:8px;" id="aiColorSuggestionsPills">
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Crimson Red', '#DC2626')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#DC2626;"></span> Crimson Red
+                                </button>
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Rust Copper', '#BD520A')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #FED7AA; background:#FFF7ED; color:#C2410C; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#BD520A;"></span> Rust Copper
+                                </button>
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Emerald Green', '#10B981')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #A7F3D0; background:#ECFDF5; color:#047857; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span> Emerald Green
+                                </button>
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Royal Navy Blue', '#1D4ED8')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #BFDBFE; background:#EFF6FF; color:#1D4ED8; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#1D4ED8;"></span> Royal Navy
+                                </button>
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Lavender Violet', '#8B5CF6')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #DDD6FE; background:#F5F3FF; color:#6D28D9; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#8B5CF6;"></span> Lavender
+                                </button>
+                                <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Midnight Black', '#1E1E1E')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #D1D5DB; background:#F9FAFB; color:#111827; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                    <span style="width:10px; height:10px; border-radius:50%; background:#1E1E1E;"></span> Midnight Black
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Target Color input -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px;">
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target Color Name:</label>
+                                <input type="text" id="aiAssistantColorName" class="padd-input" style="width:100%; height:40px; font-weight:600;" value="Crimson Red">
+                            </div>
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
+                                <div style="display:flex; gap:10px; align-items:center;">
+                                    <input type="color" id="aiAssistantColorHex" value="#DC2626" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" onchange="document.getElementById('aiAssistantHexText').value = this.value.toUpperCase()">
+                                    <input type="text" id="aiAssistantHexText" value="#DC2626" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" onchange="document.getElementById('aiAssistantColorHex').value = this.value">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btnRunAiAssistant" onclick="generateAiVariantFromUploadedImage()" style="width:100%; height:44px; background:linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color:#FFF; font-weight:700; font-size:14px; border:none; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                            <i class="fas fa-sparkles"></i> Generate AI Color Variant Image
+                        </button>
+
+                        <div id="aiAssistantLoader" style="display:none; text-align:center; padding:18px;">
+                            <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
+                            <div style="margin-top:8px; font-size:13px; font-weight:600; color:#4B5563;">AI Computer Vision Engine is segmenting fabric &amp; generating recolored clothing...</div>
+                        </div>
+
+                        <!-- Side by Side Preview Section -->
+                        <div id="aiAssistantResultSection" style="display:none; margin-top:20px; border-top:1px solid #E5E7EB; padding-top:16px;">
+                            <div style="font-weight:700; font-size:13px; color:#111827; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                                <span>Side-by-Side Comparison:</span>
+                                <span style="font-size:11.5px; color:#059669; font-weight:700;"><i class="fas fa-shield-alt"></i> Model &amp; Background 100% Preserved</span>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                                <div style="text-align:center;">
+                                    <div style="font-size:11.5px; font-weight:700; color:#6B7280; margin-bottom:6px;">Original Image</div>
+                                    <img id="aiAssistImgOrig" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:12px; border:1px solid #E5E7EB;">
+                                </div>
+                                <div style="text-align:center;">
+                                    <div style="font-size:11.5px; font-weight:700; color:#8B5CF6; margin-bottom:6px;">Generated Color Variant</div>
+                                    <img id="aiAssistImgResult" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:12px; border:2px solid #8B5CF6; box-shadow:0 8px 20px rgba(139,92,246,0.25);">
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:12px; margin-top:18px;">
+                                <button type="button" onclick="closeAiAssistantModal()" style="flex:1; height:42px; background:#F3F4F6; border:1px solid #D1D5DB; color:#4B5563; font-weight:700; border-radius:10px; cursor:pointer;">Discard</button>
+                                <button type="button" onclick="approveAndStoreAiVariant()" style="flex:1; height:42px; background:#059669; border:none; color:#FFF; font-weight:700; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                                    <i class="fas fa-check"></i> Approve &amp; Add To Color Variants
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        } else {
+            var srcPreview = document.getElementById('aiAssistantSourcePreview');
+            if (srcPreview) srcPreview.src = imgSrc;
+        }
+        modal.style.display = 'flex';
+    }
+
+    function closeAiAssistantModal() {
+        var modal = document.getElementById('aiRecolorAssistantModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function selectAiColorSuggestion(name, hex) {
+        document.getElementById('aiAssistantColorName').value = name;
+        document.getElementById('aiAssistantColorHex').value = hex;
+        document.getElementById('aiAssistantHexText').value = hex.toUpperCase();
+    }
+
+    var currentAiGeneratedData = null;
+
+    function generateAiVariantFromUploadedImage() {
+        if (!uploadedMasterImageBase64) {
+            alert('Please upload a product image first.');
+            return;
+        }
+
+        var colName = document.getElementById('aiAssistantColorName').value;
+        var colHex = document.getElementById('aiAssistantHexText').value;
+
+        var btn = document.getElementById('btnRunAiAssistant');
+        var loader = document.getElementById('aiAssistantLoader');
+        var resSec = document.getElementById('aiAssistantResultSection');
+
+        btn.style.display = 'none';
+        loader.style.display = 'block';
+        resSec.style.display = 'none';
+
+        var fd = new FormData();
+        fd.append('action', 'preview');
+        fd.append('image_base64', uploadedMasterImageBase64);
+        fd.append('target_hex', colHex);
+        fd.append('color_name', colName);
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                loader.style.display = 'none';
+                btn.style.display = 'flex';
+                if (data.success) {
+                    currentAiGeneratedData = data;
+                    document.getElementById('aiAssistImgOrig').src = uploadedMasterImageBase64;
+                    document.getElementById('aiAssistImgResult').src = '../' + data.preview_url + '?t=' + new Date().getTime();
+                    resSec.style.display = 'block';
+                } else {
+                    alert('AI Generation error: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                loader.style.display = 'none';
+                btn.style.display = 'flex';
+                alert('Server error generating AI recolor: ' + err.message);
+            });
+    }
+
+    function approveAndStoreAiVariant() {
+        if (!currentAiGeneratedData) return;
+
+        var fd = new FormData();
+        fd.append('action', 'approve');
+        fd.append('preview_url', currentAiGeneratedData.preview_url);
+        fd.append('target_hex', currentAiGeneratedData.target_hex);
+        fd.append('color_name', currentAiGeneratedData.color_name);
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    // Add this approved color variant row in Color Variants card with the generated image
+                    addColorRowWithImage(data.color_name, data.hex, data.image_url);
+                    closeAiAssistantModal();
+                    alert('✨ Success! ' + data.color_name + ' variant with recolored image has been stored and added to Color Variants!');
+                } else {
+                    alert('Error saving variant: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('Save error: ' + err.message);
+            });
+    }
+
+    // Function to add a color row with an actual image preview and hidden input
+    function addColorRowWithImage(name, hex, imgUrl) {
+        var container = document.getElementById('colorsContainer');
+        var idx = new Date().getTime();
+        var div = document.createElement('div');
+        div.className = 'color-variant-row';
+        div.id = 'colorRow_' + idx;
+        div.innerHTML = `
+            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${hex}; position: relative;" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${hex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow('${idx}', this.value)">
+            </div>
+            
+            <div class="color-info-col">
+                <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${name}" placeholder="Color Name" class="color-name-input" required>
+                <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to change color">
+                    <span class="color-hex-text" id="colorHexText_${idx}">${hex.toUpperCase()}</span>
+                    <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('${hex}')" title="Copy HEX"></i>
+                </div>
+                <input type="hidden" name="colors[${idx}][image]" value="${imgUrl}">
+            </div>
+
+            <div class="color-preview-tshirt-wrap" id="tshirtWrap_${idx}">
+                <img src="../${imgUrl}" alt="${name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
+            </div>
+
+            <div class="color-status-pill">
+                <span class="color-status-dot"></span>
+                <span>Active</span>
+            </div>
+
+            <div class="color-action-btn-group">
+                <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-act-btn edit-btn" onclick="document.getElementById('colorInput_${idx}').click()" title="Pick Color"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `;
+        container.appendChild(div);
     }
 
     function setPrimaryImage(idx) {
