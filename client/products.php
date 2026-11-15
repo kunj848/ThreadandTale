@@ -301,9 +301,11 @@ $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'c
                         $name = $piece['name'];
                         $price = (float)$piece['price'];
                         $sizesStr = implode(',', $piece['sizes'] ?? ['M']);
-                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']));
+                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']) . (!empty($piece['id']) ? '&id=' . urlencode($piece['id']) : ''));
                     ?>
                         <article class="salon-product-card" 
+                                 onclick="if(!event.target.closest('.salon-wishlist-btn') && !event.target.closest('.swatch-dot')) { window.location.href='<?= $detailUrl ?>'; }"
+                                 style="cursor: pointer;"
                                  data-category="<?= e($piece['category']) ?>" 
                                  data-price="<?= $price ?>" 
                                  data-silhouette="<?= e($piece['silhouette']) ?>" 
@@ -312,7 +314,7 @@ $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'c
                                  data-name="<?= e($name) ?>">
                             <div class="salon-card-media">
                                 <span class="salon-badge"><?= e($piece['badge']) ?></span>
-                                <button type="button" class="salon-wishlist-btn" onclick="this.classList.toggle('active')" aria-label="Add to Wishlist">
+                                <button type="button" class="salon-wishlist-btn" onclick="event.stopPropagation(); this.classList.toggle('active')" aria-label="Add to Wishlist">
                                     <i class="far fa-heart"></i>
                                 </button>
                                 <a href="<?= $detailUrl ?>">
@@ -321,8 +323,7 @@ $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'c
                             </div>
 
                             <div class="salon-card-body">
-                                <div class="salon-card-meta">
-                                    <span class="salon-edition"><?= e($piece['edition']) ?></span>
+                                <div class="salon-card-meta" style="justify-content: flex-end;">
                                     <span class="salon-rating"><i class="fas fa-star" style="color: #ECC880;"></i> <?= e($piece['rating']) ?></span>
                                 </div>
                                 <h3 class="salon-card-title">

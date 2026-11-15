@@ -3,7 +3,15 @@ require_once dirname(__DIR__) . '/config/app.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
 
 $slug = trim($_GET['slug'] ?? '');
-$product = !empty($slug) ? ProductService::getProductBySlug($slug) : null;
+$id = trim($_GET['id'] ?? '');
+
+$product = null;
+if (!empty($slug)) {
+    $product = ProductService::getProductBySlug($slug);
+}
+if (!$product && !empty($id)) {
+    $product = ProductService::getProductById($id);
+}
 
 // Fallback to first product if slug not found
 if (!$product) {
