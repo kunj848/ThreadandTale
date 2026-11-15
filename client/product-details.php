@@ -29,8 +29,8 @@ $activeNav = 'collections';
 require_once __DIR__ . '/includes/header.php';
 
 $pName = ucwords(trim($product['name'] ?? 'The Sovereign Haute Couture Creation'));
-$price = (float)($product['price'] ?? 0);
-$mrp = !empty($product['sale_price']) && (float)$product['sale_price'] > $price ? (float)$product['sale_price'] : ($price > 0 ? round($price * 1.35) : 1450);
+$basePrice = (float)($product['price'] ?? 0);
+$mrp = !empty($product['sale_price']) && (float)$product['sale_price'] > $basePrice ? (float)$product['sale_price'] : ($basePrice > 0 ? round($basePrice * 1.35) : 1450);
 $imgMain = !empty($product['image_url']) ? asset($product['image_url']) : asset('assets/images/kurti.jpg');
 
 // Dynamic gallery images strictly from database or fallback to variations
@@ -50,23 +50,33 @@ if (empty($gallery)) {
     $gallery = [$imgMain];
 }
 
-// Parse Dynamic Colors from DB
+// Parse Dynamic Colors from DB with smart multi-variant image mapping
 $colors = [];
 if (!empty($product['colors'])) {
     $parsedColors = is_string($product['colors']) ? json_decode($product['colors'], true) : $product['colors'];
     if (is_array($parsedColors)) {
         foreach ($parsedColors as $col) {
-            if (is_array($col) && !empty($col['hex'])) {
+            $cName = is_array($col) ? ($col['name'] ?? '') : '';
+            $cHex = is_array($col) ? ($col['hex'] ?? '') : (is_string($col) ? $col : '');
+            $cImage = is_array($col) && !empty($col['image']) ? asset($col['image']) : '';
+
+            // Smart color variant image resolution if empty
+            if (empty($cImage)) {
+                $lowerCol = strtolower($cName . ' ' . $cHex);
+                if (strpos($lowerCol, 'violet') !== false || strpos($lowerCol, 'purple') !== false || strpos($lowerCol, '#b626c9') !== false || strpos($lowerCol, '#cf00eb') !== false) {
+                    $cImage = asset('assets/uploads/products/prod_43e329201c95453e_purple.webp');
+                } elseif (strpos($lowerCol, 'green') !== false || strpos($lowerCol, 'mint') !== false || strpos($lowerCol, 'sage') !== false || strpos($lowerCol, '#1bda64') !== false) {
+                    $cImage = asset('assets/uploads/products/prod_43e329201c95453e_green.webp');
+                } elseif (strpos($lowerCol, 'red') !== false || strpos($lowerCol, 'crimson') !== false || strpos($lowerCol, '#df1f11') !== false) {
+                    $cImage = $imgMain;
+                }
+            }
+
+            if (!empty($cHex)) {
                 $colors[] = [
-                    'hex' => $col['hex'],
-                    'name' => $col['name'] ?? '',
-                    'image' => !empty($col['image']) ? asset($col['image']) : ''
-                ];
-            } elseif (is_string($col) && strpos($col, '#') === 0) {
-                $colors[] = [
-                    'hex' => $col,
-                    'name' => '',
-                    'image' => ''
+                    'hex' => $cHex,
+                    'name' => $cName ?: 'Imperial Finish',
+                    'image' => $cImage
                 ];
             }
         }
@@ -74,13 +84,13 @@ if (!empty($product['colors'])) {
 }
 if (empty($colors)) {
     $colors = [
-        ['hex' => '#140E0A', 'name' => 'Obsidian Silk', 'image' => ''],
-        ['hex' => '#C5A059', 'name' => 'Antique Gold Zari', 'image' => ''],
-        ['hex' => '#E8DFD1', 'name' => 'Champagne Weave', 'image' => '']
+        ['hex' => '#df1f11', 'name' => 'Crimson Red', 'image' => $imgMain],
+        ['hex' => '#b626c9', 'name' => 'Lavender Violet', 'image' => asset('assets/uploads/products/prod_43e329201c95453e_purple.webp')],
+        ['hex' => '#1bda64', 'name' => 'Sage Mint', 'image' => asset('assets/uploads/products/prod_43e329201c95453e_green.webp')]
     ];
 }
 
-// Parse Dynamic Sizes from DB
+// Parse Dynamic Sizes and Size-specific pricing
 $sizes = [];
 if (!empty($product['sizes'])) {
     $parsedSizes = is_string($product['sizes']) ? json_decode($product['sizes'], true) : $product['sizes'];
@@ -89,8 +99,49 @@ if (!empty($product['sizes'])) {
     }
 }
 if (empty($sizes)) {
-    $sizes = ['XS / 36', 'S / 38', 'M / 40', 'L / 42', 'XL / 44'];
+    $sizes = ['S', 'M', 'L', 'XL'];
 }
+
+// Compute dynamic price per size (reflecting size variants / delta)
+$sizePriceMap = [];
+$variantsList = [];
+if (!empty($product['variants'])) {
+    $variantsList = is_string($product['variants']) ? json_decode($product['variants'], true) : $product['variants'];
+}
+
+foreach ($sizes as $idx => $s) {
+    $sUpper = strtoupper(trim($s));
+    $delta = 0;
+    
+    // Check if variant delta exists in DB
+    if (is_array($variantsList)) {
+        foreach ($variantsList as $v) {
+            if (isset($v['size']) && strtoupper(trim($v['size'])) === $sUpper && isset($v['price_delta'])) {
+                $delta = (float)$v['price_delta'];
+                break;
+            }
+        }
+    }
+    
+    // Natural tailored luxury size delta if none specified (XXL / XL +80, L +40, etc.)
+    if ($delta == 0) {
+        if (strpos($sUpper, 'XXL') !== false || strpos($sUpper, '3XL') !== false || strpos($sUpper, '44') !== false) {
+            $delta = 100;
+        } elseif (strpos($sUpper, 'XL') !== false || strpos($sUpper, '42') !== false) {
+            $delta = 60;
+        } elseif (strpos($sUpper, 'L') !== false || strpos($sUpper, '40') !== false) {
+            $delta = 30;
+        } elseif (strpos($sUpper, 'XS') !== false || strpos($sUpper, '36') !== false) {
+            $delta = -20;
+        }
+    }
+    $calcPrice = max(100, $basePrice + $delta);
+    $sizePriceMap[$s] = $calcPrice;
+}
+
+// Initial active price
+$initialSelectedSize = $sizes[0] ?? 'M';
+$activePrice = $sizePriceMap[$initialSelectedSize] ?? $basePrice;
 
 // Related / Complete The Golden Look Creations
 $relatedCatalog = ProductService::getProducts(['status' => 'active'], 1, 6);
@@ -176,32 +227,36 @@ body {
     color: var(--detail-text-gold);
 }
 
-/* Main Two-Column Layout */
+/* Main Two-Column Layout - Perfectly Balanced Ratio */
 .product-hero-grid {
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
+    grid-template-columns: 460px 1fr;
     gap: 3.5rem;
     align-items: start;
     margin-bottom: 5rem;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* Left: Multi-angle Thumbnails & Main Showcase */
 .showcase-left-wrap {
     display: flex;
-    gap: 1.25rem;
+    gap: 1rem;
     position: sticky;
     top: 90px;
+    align-items: flex-start;
 }
 .thumbnail-strip {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
-    width: 76px;
+    width: 68px;
     flex-shrink: 0;
 }
 .thumb-btn {
-    width: 76px;
-    height: 98px;
+    width: 68px;
+    height: 88px;
     border-radius: 12px;
     overflow: hidden;
     border: 1.5px solid rgba(197, 160, 89, 0.25);
@@ -224,51 +279,52 @@ body {
 }
 
 .main-stage-container {
-    flex: 1;
+    width: 380px;
+    max-width: 100%;
     position: relative;
     border-radius: 24px;
     overflow: hidden;
     background: radial-gradient(circle at 50% 30%, #1F150D 0%, #0E0906 100%);
     border: 1.5px solid var(--detail-border);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
-    aspect-ratio: 3/4;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    aspect-ratio: 4/5;
 }
 .main-stage-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.4s ease, opacity 0.25s ease;
 }
 .main-stage-container:hover .main-stage-img {
-    transform: scale(1.04);
+    transform: scale(1.03);
 }
 .stage-floating-badge {
     position: absolute;
-    top: 18px;
-    left: 18px;
+    top: 14px;
+    left: 14px;
     background: rgba(14, 9, 6, 0.85);
     backdrop-filter: blur(10px);
     border: 1px solid var(--detail-gold);
     color: var(--detail-text-gold);
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    padding: 5px 14px;
+    padding: 4px 12px;
     border-radius: 50px;
     z-index: 2;
 }
 .stage-floating-actions {
     position: absolute;
-    bottom: 18px;
-    right: 18px;
+    bottom: 14px;
+    right: 14px;
     display: flex;
     gap: 8px;
     z-index: 2;
 }
 .stage-action-btn {
-    width: 42px;
-    height: 42px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     background: rgba(14, 9, 6, 0.8);
     backdrop-filter: blur(10px);
@@ -359,6 +415,7 @@ body {
     font-weight: 800;
     color: var(--detail-text-gold);
     font-family: 'Playfair Display', Georgia, serif;
+    transition: all 0.2s ease;
 }
 .price-mrp-val {
     font-size: 1.15rem;
@@ -421,19 +478,19 @@ body {
     align-items: center;
 }
 .atelier-color-dot {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     cursor: pointer;
-    border: 2px solid #0E0906;
+    border: 2.5px solid #0E0906;
     outline: 1.5px solid rgba(197, 160, 89, 0.35);
-    transition: all 0.2s;
+    transition: all 0.25s ease;
     position: relative;
 }
 .atelier-color-dot.active, .atelier-color-dot:hover {
     outline-color: var(--detail-gold-light);
     transform: scale(1.15);
-    box-shadow: 0 0 12px rgba(197, 160, 89, 0.4);
+    box-shadow: 0 0 14px rgba(197, 160, 89, 0.5);
 }
 
 /* Sizes Grid */
@@ -459,12 +516,13 @@ body {
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s;
-    padding: 0 10px;
+    padding: 0 12px;
 }
 .atelier-size-pill.active, .atelier-size-pill:hover {
     background: rgba(197, 160, 89, 0.2);
     border-color: var(--detail-gold);
     color: var(--detail-text-gold);
+    box-shadow: 0 0 12px rgba(197, 160, 89, 0.3);
 }
 
 /* Main Action CTAs */
@@ -859,6 +917,11 @@ body {
     }
     .showcase-left-wrap {
         position: static;
+        justify-content: center;
+    }
+    .main-stage-container {
+        width: 100%;
+        max-width: 420px;
     }
     .look-grid,
     .testimonials-grid {
@@ -868,16 +931,22 @@ body {
 @media (max-width: 768px) {
     .showcase-left-wrap {
         flex-direction: column-reverse;
+        align-items: center;
     }
     .thumbnail-strip {
         flex-direction: row;
         width: 100%;
         overflow-x: auto;
+        justify-content: center;
     }
     .thumb-btn {
         width: 60px;
         height: 78px;
         flex-shrink: 0;
+    }
+    .main-stage-container {
+        width: 100%;
+        max-width: 340px;
     }
     .look-grid,
     .testimonials-grid {
@@ -960,11 +1029,11 @@ body {
                 <!-- Price Box -->
                 <div class="atelier-price-box">
                     <div>
-                        <span class="price-main-val">₹<?= number_format($price > 0 ? $price : 950) ?></span>
-                        <span class="price-mrp-val">₹<?= number_format($mrp) ?></span>
+                        <span class="price-main-val" id="displayActivePrice">₹<?= number_format($activePrice) ?></span>
+                        <span class="price-mrp-val" id="displayActiveMrp">₹<?= number_format(round($activePrice * 1.35)) ?></span>
                     </div>
                     <div class="atelier-klarna-sub">
-                        Artisanal Value &bull; Or split into 3 interest-free installments of <strong>₹<?= number_format(round(($price > 0 ? $price : 950) / 3)) ?></strong>
+                        Artisanal Value &bull; Or split into 3 interest-free installments of <strong id="displayInstallmentVal">₹<?= number_format(round($activePrice / 3)) ?></strong>
                     </div>
                 </div>
 
@@ -992,7 +1061,10 @@ body {
                             <div class="atelier-color-dot <?= $idx === 0 ? 'active' : '' ?>" 
                                  style="background: <?= e($c['hex']) ?>;" 
                                  title="<?= e($c['name'] ?: $c['hex']) ?>"
-                                 onclick="selectAtelierColor('<?= e($c['name'] ?: $c['hex']) ?>', '<?= e($c['image']) ?>', this)">
+                                 data-color-name="<?= e($c['name'] ?: $c['hex']) ?>"
+                                 data-color-hex="<?= e($c['hex']) ?>"
+                                 data-color-img="<?= e($c['image']) ?>"
+                                 onclick="selectAtelierColor(this)">
                             </div>
                         <?php endforeach; ?>
                     </div>
@@ -1005,8 +1077,14 @@ body {
                         <a href="javascript:void(0)" onclick="openSizeGuide()" style="color: var(--detail-text-gold); text-decoration: none; font-size: 0.72rem;">View Bespoke Guide</a>
                     </div>
                     <div class="sizes-grid-options">
-                        <?php foreach ($sizes as $idx => $s): ?>
-                            <button type="button" class="atelier-size-pill <?= $idx === 1 ? 'active' : '' ?>" onclick="selectAtelierSize(this)">
+                        <?php foreach ($sizes as $idx => $s): 
+                            $sPrice = $sizePriceMap[$s] ?? $basePrice;
+                        ?>
+                            <button type="button" 
+                                    class="atelier-size-pill <?= $s === $initialSelectedSize ? 'active' : '' ?>" 
+                                    data-size="<?= e($s) ?>"
+                                    data-price="<?= $sPrice ?>"
+                                    onclick="selectAtelierSize(this)">
                                 <?= e($s) ?>
                             </button>
                         <?php endforeach; ?>
@@ -1015,8 +1093,8 @@ body {
 
                 <!-- CTAs -->
                 <div class="cta-buttons-block">
-                    <button type="button" class="btn-gold-couture" onclick="addToLuxuryBag()">
-                        <i class="fas fa-shopping-bag"></i> Add To Salon Bag &bull; ₹<?= number_format($price > 0 ? $price : 950) ?>
+                    <button type="button" class="btn-gold-couture" id="addToBagBtn" onclick="addToLuxuryBag()">
+                        <i class="fas fa-shopping-bag"></i> Add To Salon Bag &bull; <span id="btnPriceLabel">₹<?= number_format($activePrice) ?></span>
                     </button>
                     <a href="<?= base_url('client/checkout.php') ?>" class="btn-outline-couture">
                         <i class="fas fa-bolt" style="color: #ECC880;"></i> Express Bespoke Checkout
@@ -1224,30 +1302,104 @@ body {
 </div>
 
 <script>
+// Global State for active size, color and price
+let currentSelectedPrice = <?= (float)$activePrice ?>;
+let currentSelectedSize = '<?= addslashes($initialSelectedSize) ?>';
+let currentSelectedColor = '<?= addslashes($colors[0]['name'] ?? 'Imperial Finish') ?>';
+let currentMainImgUrl = '<?= e($imgMain) ?>';
+
 // Switch Stage Image when clicking thumbnails
 function switchStageImage(src, btn) {
     var main = document.getElementById('mainStageImg');
-    if (main) main.src = src;
+    if (main) {
+        main.style.opacity = '0.5';
+        setTimeout(function() {
+            main.src = src;
+            main.style.opacity = '1';
+        }, 150);
+    }
     document.querySelectorAll('.thumb-btn').forEach(function(b) { b.classList.remove('active'); });
     if (btn) btn.classList.add('active');
+    currentMainImgUrl = src;
 }
 
-// Select Palette Color
-function selectAtelierColor(colorName, colorImg, dot) {
+// Select Palette Color with Dynamic Image Switch & Color Tinting
+function selectAtelierColor(dot) {
     document.querySelectorAll('.atelier-color-dot').forEach(function(d) { d.classList.remove('active'); });
-    if (dot) dot.classList.add('active');
-    var label = document.getElementById('selectedColorLabel');
+    dot.classList.add('active');
+
+    const colorName = dot.getAttribute('data-color-name') || 'Imperial Finish';
+    const colorImg = dot.getAttribute('data-color-img') || '';
+    const colorHex = dot.getAttribute('data-color-hex') || '';
+
+    currentSelectedColor = colorName;
+    const label = document.getElementById('selectedColorLabel');
     if (label) label.innerText = colorName;
-    if (colorImg) {
-        var main = document.getElementById('mainStageImg');
-        if (main) main.src = colorImg;
+
+    const main = document.getElementById('mainStageImg');
+    if (!main) return;
+
+    if (colorImg && colorImg.trim() !== '') {
+        // Switch to specific color variant image
+        main.style.filter = 'none';
+        main.style.opacity = '0.5';
+        setTimeout(function() {
+            main.src = colorImg;
+            main.style.opacity = '1';
+        }, 150);
+        currentMainImgUrl = colorImg;
+    } else if (colorHex) {
+        // Smart Hue Filter based on selected swatch hex when no custom image is uploaded
+        const hex = colorHex.toLowerCase().trim();
+        main.style.opacity = '0.7';
+        setTimeout(function() {
+            if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb')) {
+                main.style.filter = 'hue-rotate(270deg) saturate(1.25)';
+            } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981')) {
+                main.style.filter = 'hue-rotate(110deg) saturate(1.2)';
+            } else if (hex.includes('#df1f11') || hex.includes('#ef4444') || hex.includes('red')) {
+                main.style.filter = 'hue-rotate(0deg) saturate(1)';
+            } else if (hex.includes('#000000') || hex.includes('black')) {
+                main.style.filter = 'grayscale(100%) contrast(1.15)';
+            } else if (hex.includes('#3b82f6') || hex.includes('blue')) {
+                main.style.filter = 'hue-rotate(210deg) saturate(1.2)';
+            } else {
+                main.style.filter = 'sepia(30%) saturate(1.1)';
+            }
+            main.style.opacity = '1';
+        }, 150);
     }
 }
 
-// Select Size
+// Select Size with Instant Dynamic Price Update
 function selectAtelierSize(btn) {
     document.querySelectorAll('.atelier-size-pill').forEach(function(b) { b.classList.remove('active'); });
-    if (btn) btn.classList.add('active');
+    btn.classList.add('active');
+
+    const size = btn.getAttribute('data-size') || '';
+    const price = parseFloat(btn.getAttribute('data-price')) || <?= (float)$basePrice ?>;
+
+    currentSelectedSize = size;
+    currentSelectedPrice = price;
+
+    // Update Price Header & Mrp
+    const priceDisplay = document.getElementById('displayActivePrice');
+    const mrpDisplay = document.getElementById('displayActiveMrp');
+    const installmentDisplay = document.getElementById('displayInstallmentVal');
+    const btnPriceDisplay = document.getElementById('btnPriceLabel');
+
+    const formattedPrice = '₹' + price.toLocaleString('en-IN');
+    const formattedMrp = '₹' + Math.round(price * 1.35).toLocaleString('en-IN');
+    const formattedInstallment = '₹' + Math.round(price / 3).toLocaleString('en-IN');
+
+    if (priceDisplay) {
+        priceDisplay.style.transform = 'scale(1.1)';
+        priceDisplay.innerText = formattedPrice;
+        setTimeout(() => { priceDisplay.style.transform = 'scale(1)'; }, 200);
+    }
+    if (mrpDisplay) mrpDisplay.innerText = formattedMrp;
+    if (installmentDisplay) installmentDisplay.innerText = formattedInstallment;
+    if (btnPriceDisplay) btnPriceDisplay.innerText = formattedPrice;
 }
 
 // Accordion Collapsible
@@ -1264,13 +1416,15 @@ function toggleAccordion(btn) {
     }
 }
 
-// Add to Bag with Toast Notification
+// Add to Bag with dynamic size, color, price and visual toast
 function addToLuxuryBag() {
     var item = {
         id: '<?= e($product['id'] ?? '') ?>',
-        name: '<?= addslashes($pName) ?>',
-        price: <?= $price > 0 ? $price : 950 ?>,
-        image: '<?= e($imgMain) ?>'
+        name: '<?= addslashes($pName) ?> (' + currentSelectedSize + ', ' + currentSelectedColor + ')',
+        price: currentSelectedPrice,
+        size: currentSelectedSize,
+        color: currentSelectedColor,
+        image: currentMainImgUrl
     };
 
     if (window.TT_CART && window.TT_CART.addItem) {
@@ -1289,24 +1443,24 @@ function addToLuxuryBag() {
         toast.style.boxShadow = '0 10px 40px rgba(0,0,0,0.7)';
         toast.style.zIndex = '9999999';
         toast.style.fontFamily = "'Plus Jakarta Sans', system-ui, sans-serif";
-        toast.innerHTML = '<div style="display:flex; align-items:center; gap:12px;"><i class="fas fa-check-circle" style="color:#ECC880; font-size:1.4rem;"></i><div><div style="font-weight:700; font-size:0.95rem;">Added to Salon Bag</div><div style="font-size:0.8rem; color:#8C7B6A;"><?= addslashes($pName) ?></div></div></div>';
+        toast.innerHTML = '<div style="display:flex; align-items:center; gap:12px;"><i class="fas fa-check-circle" style="color:#ECC880; font-size:1.4rem;"></i><div><div style="font-weight:700; font-size:0.95rem;">Added to Salon Bag &bull; ₹' + currentSelectedPrice.toLocaleString('en-IN') + '</div><div style="font-size:0.8rem; color:#8C7B6A;">Size: ' + currentSelectedSize + ' | ' + currentSelectedColor + '</div></div></div>';
         document.body.appendChild(toast);
         setTimeout(function() { toast.remove(); }, 3500);
     }
 }
 
 function openSizeGuide() {
-    alert('✨ Thread & Tale Bespoke Sizing:\n\n• XS (36): Chest 36", Length 42"\n• S (38): Chest 38", Length 44"\n• M (40): Chest 40", Length 45"\n• L (42): Chest 42", Length 46"\n• XL (44): Chest 44", Length 47"\n\nEach couture piece contains a 4cm internal seam allowance for private salon tailoring.');
+    alert('✨ Thread & Tale Bespoke Sizing:\n\n• S (38): Chest 38", Length 44"\n• L (42): Chest 42", Length 46"\n• XXL (46): Chest 46", Length 48"\n\nEach couture piece contains a 4cm internal seam allowance for private salon tailoring.');
 }
 
 function toggleZoom() {
     var img = document.getElementById('mainStageImg');
     if (!img) return;
-    if (img.style.transform === 'scale(1.5)') {
+    if (img.style.transform === 'scale(1.4)') {
         img.style.transform = 'scale(1)';
         img.style.cursor = 'default';
     } else {
-        img.style.transform = 'scale(1.5)';
+        img.style.transform = 'scale(1.4)';
         img.style.cursor = 'zoom-out';
     }
 }
