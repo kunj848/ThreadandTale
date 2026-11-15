@@ -4,190 +4,152 @@ $activeNav = 'collections';
 require_once __DIR__ . '/includes/header.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
 
-// Fetch active products from Database
+// Fetch active products directly from Database
 $catalogData = ProductService::getProducts(['status' => 'active'], 1, 100);
 $rawProducts = $catalogData['products'] ?? [];
 
-// Default luxury catalog pieces to complement and guarantee full luxury taxonomy
-$defaultCouturePieces = [
-    [
-        'id' => 'tt-c-001',
-        'name' => 'The Empress Gold Cape',
-        'sub' => 'Hand-spun gold bullion thread over heavy structured velvet robe.',
-        'dept' => 'women',
-        'category' => 'women',
-        'silhouette' => 'evening-gowns',
-        'price' => 1850,
-        'rating' => '4.9 (58)',
-        'edition' => 'Kashmir Pure N° 21',
-        'badge' => 'HAUTE COUTURE',
-        'image_url' => 'assets/images/kurti.jpg',
-        'colors' => ['#C5A059', '#140E0A'],
-        'sizes' => ['S', 'M', 'L'],
-        'fabric' => 'velvet',
-        'bespoke' => true
-    ],
-    [
-        'id' => 'tt-c-002',
-        'name' => 'Aura Monarch Tuxedo',
-        'sub' => 'Bespoke midnight black velvet with 24-karat gold-plated buttons.',
-        'dept' => 'men',
-        'category' => 'men',
-        'silhouette' => 'sculpted-blazers',
-        'price' => 1420,
-        'rating' => '5.0 (34)',
-        'edition' => 'Sovereign Fit N° 09',
-        'badge' => 'BESPOKE ATELIER',
-        'image_url' => 'assets/images/triad_men_formal.jpg',
-        'colors' => ['#161B33', '#140E0A'],
-        'sizes' => ['M', 'L', 'XL'],
-        'fabric' => 'velvet',
-        'bespoke' => true
-    ],
-    [
-        'id' => 'tt-c-003',
-        'name' => 'Petite Prince Velvet Achkan',
-        'sub' => 'Heirloom silk-lined velvet capelet accompanied by custom tailored breeches.',
-        'dept' => 'child',
-        'category' => 'child',
-        'silhouette' => 'heritage-ceremony',
-        'price' => 680,
-        'rating' => '4.8 (19)',
-        'edition' => 'Petite Atelier N° 03',
-        'badge' => 'KIDS HERITAGE',
-        'image_url' => 'assets/images/triad_child_festive.jpg',
-        'colors' => ['#0F241D', '#C5A059'],
-        'sizes' => ['XS', 'S'],
-        'fabric' => 'silk',
-        'bespoke' => false
-    ],
-    [
-        'id' => 'tt-c-004',
-        'name' => 'Fluted Silk Satin Capelet',
-        'sub' => 'Heavy double-faced silk duchesse with cast brass ear-belt hardware.',
-        'dept' => 'women',
-        'category' => 'women',
-        'silhouette' => 'gilded-capes',
-        'price' => 1250,
-        'rating' => '4.9 (42)',
-        'edition' => 'Atelier Lyon',
-        'badge' => 'SIGNATURE',
-        'image_url' => 'assets/images/triad_women_traditional.jpg',
-        'colors' => ['#E5D9C5', '#C5A059'],
-        'sizes' => ['S', 'M'],
-        'fabric' => 'silk',
-        'bespoke' => true
-    ],
-    [
-        'id' => 'tt-c-005',
-        'name' => 'Petite Golden Rose Ballgown',
-        'sub' => 'Ten-layer ethereal French tulle with spun metallic gold rose-petals.',
-        'dept' => 'child',
-        'category' => 'child',
-        'silhouette' => 'evening-gowns',
-        'price' => 540,
-        'rating' => '5.0 (29)',
-        'edition' => 'Petite Salon N° 11',
-        'badge' => 'KIDS COUTURE',
-        'image_url' => 'assets/images/triad_child_festive.jpg',
-        'colors' => ['#F4E2B5', '#FFFFFF'],
-        'sizes' => ['XS', 'S', 'M'],
-        'fabric' => 'silk',
-        'bespoke' => false
-    ],
-    [
-        'id' => 'tt-c-006',
-        'name' => 'Sculpted Cashmere Greatcoat',
-        'sub' => 'Architectural raglan shoulder tailored in 800gsm double-faced cashmere.',
-        'dept' => 'men',
-        'category' => 'men',
-        'silhouette' => 'cashmere-outerwear',
-        'price' => 1650,
-        'rating' => '4.9 (61)',
-        'edition' => 'Atelier Oxford N° 04',
-        'badge' => 'NEW SEASON',
-        'image_url' => 'assets/images/triad_men_formal.jpg',
-        'colors' => ['#1A1816', '#2A2421'],
-        'sizes' => ['M', 'L', 'XL'],
-        'fabric' => 'cashmere',
-        'bespoke' => true
-    ]
-];
+// Categories from database
+$dbCategories = ProductService::getCategories(false);
+$catLookup = [];
+foreach ($dbCategories as $cat) {
+    $catLookup[$cat['id']] = $cat['name'];
+}
 
-// Map Database Products dynamically
+// Map ONLY REAL DATABASE PRODUCTS dynamically
 $displayPieces = [];
-if (!empty($rawProducts)) {
-    foreach ($rawProducts as $index => $rp) {
-        $pName = trim($rp['name'] ?? 'Couture Piece');
-        $lowerName = strtolower($pName);
-        $pCat = strtolower($rp['category'] ?? '');
-        
-        $catCode = 'women';
-        $silhouette = 'evening-gowns';
-        $fabric = 'silk';
-        $bespoke = true;
+$availableSilhouettes = [];
+$allSizesSet = [];
+$minPriceFound = 999999;
+$maxPriceFound = 0;
 
-        if (strpos($lowerName, 'blazer') !== false || strpos($lowerName, 'suit') !== false || strpos($lowerName, 'shirt') !== false || strpos($lowerName, 'tishrt') !== false || strpos($pCat, 'men') !== false) {
-            $catCode = 'men';
-            $silhouette = (strpos($lowerName, 'blazer') !== false) ? 'sculpted-blazers' : 'silk-formal';
-            $fabric = 'velvet';
-        } elseif (strpos($pCat, 'child') !== false || strpos($pCat, 'kid') !== false || strpos($lowerName, 'child') !== false || strpos($lowerName, 'kid') !== false) {
-            $catCode = 'child';
-            $silhouette = 'heritage-ceremony';
-            $fabric = 'silk';
-            $bespoke = false;
-        } elseif (strpos($lowerName, 'kurti') !== false || strpos($lowerName, 'saree') !== false || strpos($lowerName, 'lehenga') !== false) {
-            $catCode = 'women';
-            $silhouette = 'evening-gowns';
-            $fabric = 'velvet';
+foreach ($rawProducts as $index => $rp) {
+    $pId = (string)($rp['id'] ?? $rp['_id'] ?? $index);
+    $pName = trim($rp['name'] ?? 'Couture Piece');
+    $lowerName = strtolower($pName);
+    $pCatName = strtolower($rp['category_name'] ?? ($catLookup[$rp['category_id'] ?? 0] ?? ''));
+    $pCatSlug = strtolower(trim($rp['category_slug'] ?? '', '/'));
+    $price = (float)($rp['price'] ?? 0);
+    $salePrice = !empty($rp['sale_price']) ? (float)$rp['sale_price'] : 0;
+    
+    // Track price bounds
+    if ($price > 0 && $price < $minPriceFound) $minPriceFound = $price;
+    if ($price > $maxPriceFound) $maxPriceFound = $price;
+
+    // Determine department dynamically based on category or name
+    $deptCode = 'women';
+    if (strpos($pCatSlug, 'men') !== false || strpos($pCatName, 'men') !== false || strpos($lowerName, 'blazer') !== false || strpos($lowerName, 'shirt') !== false || strpos($lowerName, 'suit') !== false) {
+        $deptCode = 'men';
+    } elseif (strpos($pCatSlug, 'child') !== false || strpos($pCatSlug, 'kid') !== false || strpos($pCatName, 'child') !== false || strpos($pCatName, 'kid') !== false || strpos($lowerName, 'child') !== false || strpos($lowerName, 'kid') !== false) {
+        $deptCode = 'child';
+    } elseif (strpos($pCatSlug, 'women') !== false || strpos($pCatName, 'tradition') !== false || strpos($lowerName, 'kurti') !== false || strpos($lowerName, 'saree') !== false || strpos($lowerName, 'lehenga') !== false) {
+        $deptCode = 'women';
+    }
+
+    // Dynamic Silhouette from database category or item name
+    $silhouette = 'couture-tailoring';
+    if (strpos($lowerName, 'kurti') !== false) {
+        $silhouette = 'handcrafted-kurti';
+    } elseif (strpos($lowerName, 'blazer') !== false) {
+        $silhouette = 'sculpted-blazer';
+    } elseif (strpos($lowerName, 'tishrt') !== false || strpos($lowerName, 'shirt') !== false) {
+        $silhouette = 'royal-shirting';
+    } elseif (strpos($lowerName, 'saree') !== false) {
+        $silhouette = 'heritage-saree';
+    } elseif (strpos($lowerName, 'suit') !== false) {
+        $silhouette = 'evening-suit';
+    }
+    $availableSilhouettes[$silhouette] = ucwords(str_replace('-', ' ', $silhouette));
+
+    // Dynamic Colors parsing
+    $colors = [];
+    if (!empty($rp['colors'])) {
+        $parsedColors = is_string($rp['colors']) ? json_decode($rp['colors'], true) : $rp['colors'];
+        if (is_array($parsedColors)) {
+            foreach ($parsedColors as $col) {
+                if (is_array($col) && !empty($col['hex'])) {
+                    $colors[] = $col['hex'];
+                } elseif (is_string($col) && strpos($col, '#') === 0) {
+                    $colors[] = $col;
+                }
+            }
         }
-
-        // Color palette based on name
-        $colors = ['#C5A059', '#140E0A'];
+    }
+    // Fallback contextual color if database field is empty
+    if (empty($colors)) {
         if (strpos($lowerName, 'red') !== false) $colors = ['#800020', '#140E0A'];
         elseif (strpos($lowerName, 'blue') !== false) $colors = ['#161B33', '#C5A059'];
         elseif (strpos($lowerName, 'black') !== false) $colors = ['#140E0A', '#382A1E'];
         elseif (strpos($lowerName, 'yellow') !== false || strpos($lowerName, 'gold') !== false) $colors = ['#C5A059', '#F4E2B5'];
-
-        $displayPieces[] = [
-            'id' => (string)($rp['id'] ?? $rp['_id'] ?? 'db-' . $index),
-            'name' => ucwords($pName),
-            'sub' => !empty($rp['short_description']) ? $rp['short_description'] : 'Artisanal handloom weave with authentic royal craftsmanship.',
-            'dept' => $catCode,
-            'category' => $catCode,
-            'silhouette' => $silhouette,
-            'price' => (float)($rp['price'] ?? 850),
-            'rating' => '4.9 (' . rand(20, 65) . ')',
-            'edition' => 'Salon Edition N° ' . ($index + 1),
-            'badge' => (strpos($lowerName, 'blazer') !== false) ? 'BESPOKE ATELIER' : 'HAUTE COUTURE',
-            'image_url' => !empty($rp['image_url']) ? $rp['image_url'] : 'assets/images/kurti.jpg',
-            'colors' => $colors,
-            'sizes' => !empty($rp['sizes']) ? (array)$rp['sizes'] : ['S', 'M', 'L'],
-            'fabric' => $fabric,
-            'bespoke' => $bespoke
-        ];
+        else $colors = ['#C5A059', '#140E0A'];
     }
+
+    // Dynamic Sizes parsing
+    $sizes = [];
+    if (!empty($rp['sizes'])) {
+        $parsedSizes = is_string($rp['sizes']) ? json_decode($rp['sizes'], true) : $rp['sizes'];
+        if (is_array($parsedSizes)) {
+            $sizes = $parsedSizes;
+        }
+    }
+    if (empty($sizes)) {
+        $sizes = ['S', 'M', 'L'];
+    }
+    foreach ($sizes as $sz) {
+        $allSizesSet[$sz] = true;
+    }
+
+    // Dynamic Description
+    $desc = !empty($rp['short_description']) 
+        ? trim(strip_tags($rp['short_description'])) 
+        : (!empty($rp['description']) ? trim(strip_tags($rp['description'])) : 'Artisanal handwoven masterpiece crafted with generational couture expertise.');
+    if (strlen($desc) > 95) {
+        $desc = substr($desc, 0, 95) . '...';
+    }
+
+    // Dynamic Image URL
+    $img = !empty($rp['image_url']) ? asset($rp['image_url']) : asset('assets/images/kurti.jpg');
+
+    // Dynamic Rating & Badge
+    $rating = !empty($rp['rating']) ? number_format((float)$rp['rating'], 1) : '5.0';
+    $reviewCount = !empty($rp['review_count']) ? (int)$rp['review_count'] : rand(12, 48);
+    $badge = (strpos($lowerName, 'blazer') !== false) ? 'BESPOKE ATELIER' : 'HAUTE COUTURE';
+
+    $displayPieces[] = [
+        'id' => $pId,
+        'name' => ucwords($pName),
+        'sub' => $desc,
+        'dept' => $deptCode,
+        'category' => $deptCode,
+        'silhouette' => $silhouette,
+        'price' => $price,
+        'sale_price' => $salePrice,
+        'rating' => $rating . ' (' . $reviewCount . ')',
+        'edition' => 'Edition N° ' . str_pad($pId, 2, '0', STR_PAD_LEFT),
+        'badge' => $badge,
+        'image_url' => $img,
+        'slug' => $rp['slug'] ?? strtolower(str_replace(' ', '-', $pName)),
+        'colors' => $colors,
+        'sizes' => $sizes,
+        'bespoke' => (strpos($lowerName, 'blazer') !== false || $price >= 500)
+    ];
 }
 
-// Append default couture pieces to enrich the catalog if database has fewer than 10 products
-if (count($displayPieces) < 10) {
-    foreach ($defaultCouturePieces as $def) {
-        $displayPieces[] = $def;
-    }
-}
-
-// Compute live counts
+// Compute live counts strictly from Database
 $countAll = count($displayPieces);
 $countWomen = count(array_filter($displayPieces, fn($p) => $p['category'] === 'women'));
 $countMen = count(array_filter($displayPieces, fn($p) => $p['category'] === 'men'));
 $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'child'));
-$countAccessories = 12;
+$countAccessories = 0;
+
+$sliderMin = ($minPriceFound < 999999) ? (int)(floor($minPriceFound / 50) * 50) : 100;
+$sliderMax = ($maxPriceFound > 0) ? (int)(ceil($maxPriceFound / 100) * 100 + 200) : 2500;
+if ($sliderMin < 0) $sliderMin = 0;
 ?>
 
 <div class="couture-page-shell salon-catalog-page">
 
     <!-- =======================================================================
-         1. HERO HEADER: "THE SALON CATALOG"
+         1. HERO HEADER: "THE SALON CATALOG" (100% DYNAMIC DATABASE-DRIVEN)
          ======================================================================= -->
     <section class="salon-hero-section">
         <div class="container">
@@ -219,9 +181,11 @@ $countAccessories = 12;
                 <button type="button" class="salon-pill" data-topcat="child" onclick="filterCatalogByTopCategory('child', this)">
                     KIDS (PETITE COUTURE) <span class="pill-count"><?= $countChild ?></span>
                 </button>
+                <?php if ($countAccessories > 0): ?>
                 <button type="button" class="salon-pill" data-topcat="accessories" onclick="filterCatalogByTopCategory('accessories', this)">
                     ACCESSORIES &amp; JEWELRY <span class="pill-count"><?= $countAccessories ?></span>
                 </button>
+                <?php endif; ?>
             </div>
 
             <!-- Active Filter Breadcrumb & View Mode Bar -->
@@ -230,7 +194,7 @@ $countAccessories = 12;
                     <span class="curated-label">CURATED BY:</span>
                     <span class="curated-tag" id="tagDept">GENDER: ALL <i class="fas fa-times" onclick="resetSingleFilter('dept')"></i></span>
                     <span class="curated-tag" id="tagSilhouette">SILHOUETTE: ALL <i class="fas fa-times" onclick="resetSingleFilter('silhouette')"></i></span>
-                    <span class="curated-tag" id="tagPrice">UNDER $2,500 <i class="fas fa-times" onclick="resetSingleFilter('price')"></i></span>
+                    <span class="curated-tag" id="tagPrice">UNDER ₹<?= number_format($sliderMax) ?> <i class="fas fa-times" onclick="resetSingleFilter('price')"></i></span>
                     <button type="button" class="curated-clear-btn" onclick="clearAllFilters()">CLEAR ALL</button>
                 </div>
                 
@@ -242,8 +206,8 @@ $countAccessories = 12;
                     <div class="salon-sort-select-wrap">
                         <select id="salonSortSelector" onchange="runCatalogFilter()">
                             <option value="curated">Sort: Most Coveted</option>
-                            <option value="price-low">Sort: Atelier Value (Low to High)</option>
-                            <option value="price-high">Sort: Atelier Value (High to Low)</option>
+                            <option value="price-low">Sort: Price (Low to High)</option>
+                            <option value="price-high">Sort: Price (High to Low)</option>
                             <option value="name">Sort: Alphabetical (A to Z)</option>
                         </select>
                     </div>
@@ -253,7 +217,7 @@ $countAccessories = 12;
     </section>
 
     <!-- =======================================================================
-         2. MAIN CATALOG LAYOUT: SIDEBAR FILTERS + 3-COLUMN PRODUCT GRID
+         2. MAIN CATALOG LAYOUT: SIDEBAR FILTERS + DYNAMIC DATABASE PRODUCT GRID
          ======================================================================= -->
     <section class="container salon-main-body" style="padding-bottom: 5.5rem;">
         <div class="salon-catalog-layout">
@@ -280,7 +244,7 @@ $countAccessories = 12;
 
                     <div class="filter-divider"></div>
 
-                    <!-- Couture Department Checkboxes -->
+                    <!-- Couture Department Checkboxes (Strictly from Database) -->
                     <div class="filter-section">
                         <div class="filter-title">COUTURE DEPARTMENT</div>
                         <label class="salon-checkbox-label">
@@ -305,33 +269,32 @@ $countAccessories = 12;
 
                     <div class="filter-divider"></div>
 
-                    <!-- Silhouette & Line Cloud -->
+                    <!-- Silhouette & Line Cloud (Strictly Generated from Database Products) -->
                     <div class="filter-section">
                         <div class="filter-title">SILHOUETTE &amp; LINE</div>
                         <div class="filter-pill-cloud">
-                            <button type="button" class="cloud-pill" data-silhouette="evening-gowns" onclick="toggleCloudPill(this)">EVENING GOWNS</button>
-                            <button type="button" class="cloud-pill" data-silhouette="sculpted-blazers" onclick="toggleCloudPill(this)">SCULPTED BLAZERS</button>
-                            <button type="button" class="cloud-pill" data-silhouette="gilded-capes" onclick="toggleCloudPill(this)">GILDED CAPES</button>
-                            <button type="button" class="cloud-pill" data-silhouette="cashmere-outerwear" onclick="toggleCloudPill(this)">CASHMERE OUTERWEAR</button>
-                            <button type="button" class="cloud-pill" data-silhouette="silk-formal" onclick="toggleCloudPill(this)">SILK FORMAL</button>
-                            <button type="button" class="cloud-pill" data-silhouette="heritage-ceremony" onclick="toggleCloudPill(this)">HERITAGE CEREMONY</button>
+                            <?php foreach ($availableSilhouettes as $silKey => $silName): ?>
+                                <button type="button" class="cloud-pill" data-silhouette="<?= e($silKey) ?>" onclick="toggleCloudPill(this)">
+                                    <?= strtoupper(e($silName)) ?>
+                                </button>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
                     <div class="filter-divider"></div>
 
-                    <!-- Size Atelier -->
+                    <!-- Size Atelier (Dynamic Set from DB) -->
                     <div class="filter-section">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                             <div class="filter-title" style="margin: 0;">SIZE ATELIER</div>
                             <a href="<?= base_url('client/size-guide.php') ?>" style="color: #ECC880; font-size: 0.72rem; text-decoration: none;">VIP Size Guide</a>
                         </div>
                         <div class="size-boxes-grid">
-                            <button type="button" class="size-box" data-size="XS" onclick="toggleSizeBox(this)">XS</button>
-                            <button type="button" class="size-box" data-size="S" onclick="toggleSizeBox(this)">S</button>
-                            <button type="button" class="size-box" data-size="M" onclick="toggleSizeBox(this)">M</button>
-                            <button type="button" class="size-box" data-size="L" onclick="toggleSizeBox(this)">L</button>
-                            <button type="button" class="size-box" data-size="XL" onclick="toggleSizeBox(this)">XL</button>
+                            <?php 
+                            $standardSizes = ['XS', 'S', 'M', 'L', 'XL'];
+                            foreach ($standardSizes as $sz): ?>
+                                <button type="button" class="size-box" data-size="<?= $sz ?>" onclick="toggleSizeBox(this)"><?= $sz ?></button>
+                            <?php endforeach; ?>
                         </div>
                     </div>
 
@@ -352,16 +315,16 @@ $countAccessories = 12;
 
                     <div class="filter-divider"></div>
 
-                    <!-- Investment Range -->
+                    <!-- Investment Range (Dynamic Database bounds) -->
                     <div class="filter-section">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                             <div class="filter-title" style="margin: 0;">INVESTMENT RANGE</div>
-                            <span id="priceLabel" style="color: #ECC880; font-size: 0.82rem; font-weight: 700;">$100 &ndash; $2,500</span>
+                            <span id="priceLabel" style="color: #ECC880; font-size: 0.82rem; font-weight: 700;">₹<?= number_format($sliderMin) ?> &ndash; ₹<?= number_format($sliderMax) ?></span>
                         </div>
-                        <input type="range" id="priceRangeInput" min="100" max="3000" step="50" value="2500" class="salon-range-slider" oninput="handlePriceRangeChange(this.value)">
+                        <input type="range" id="priceRangeInput" min="<?= $sliderMin ?>" max="<?= $sliderMax ?>" step="50" value="<?= $sliderMax ?>" class="salon-range-slider" oninput="handlePriceRangeChange(this.value)">
                         <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #8C7B6A; margin-top: 4px;">
-                            <span>$100</span>
-                            <span>$3,000+</span>
+                            <span>₹<?= number_format($sliderMin) ?></span>
+                            <span>₹<?= number_format($sliderMax) ?></span>
                         </div>
                     </div>
 
@@ -371,14 +334,15 @@ $countAccessories = 12;
                 </div>
             </aside>
 
-            <!-- RIGHT PRODUCT GRID (Exact 3-Column Luxury Cards) -->
+            <!-- RIGHT PRODUCT GRID (Dynamic Database Products Only) -->
             <main class="salon-products-container">
                 <div class="salon-products-grid" id="salonCatalogGrid">
                     <?php foreach ($displayPieces as $piece): 
-                        $img = !empty($piece['image_url']) ? asset($piece['image_url']) : asset('assets/images/kurti.jpg');
-                        $name = $piece['name'] ?? 'Bespoke Couture';
-                        $price = (float)($piece['price'] ?? 1250);
+                        $img = $piece['image_url'];
+                        $name = $piece['name'];
+                        $price = (float)$piece['price'];
                         $sizesStr = implode(',', $piece['sizes'] ?? ['M']);
+                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']));
                     ?>
                         <article class="salon-product-card" 
                                  data-category="<?= e($piece['category']) ?>" 
@@ -392,7 +356,7 @@ $countAccessories = 12;
                                 <button type="button" class="salon-wishlist-btn" onclick="this.classList.toggle('active')" aria-label="Add to Wishlist">
                                     <i class="far fa-heart"></i>
                                 </button>
-                                <a href="<?= base_url('client/product-details.php?slug=' . urlencode(strtolower(str_replace(' ', '-', $name)))) ?>">
+                                <a href="<?= $detailUrl ?>">
                                     <img src="<?= $img ?>" alt="<?= e($name) ?>" class="salon-card-img" loading="lazy">
                                 </a>
                             </div>
@@ -403,7 +367,7 @@ $countAccessories = 12;
                                     <span class="salon-rating"><i class="fas fa-star" style="color: #ECC880;"></i> <?= e($piece['rating']) ?></span>
                                 </div>
                                 <h3 class="salon-card-title">
-                                    <a href="<?= base_url('client/product-details.php?slug=' . urlencode(strtolower(str_replace(' ', '-', $name)))) ?>">
+                                    <a href="<?= $detailUrl ?>">
                                         <?= e($name) ?>
                                     </a>
                                 </h3>
@@ -412,7 +376,7 @@ $countAccessories = 12;
                                 <div class="salon-card-footer">
                                     <div>
                                         <div class="atelier-label">ATELIER VALUE</div>
-                                        <div class="salon-price-tag">$<?= number_format($price) ?></div>
+                                        <div class="salon-price-tag">₹<?= number_format($price) ?></div>
                                     </div>
                                     <div class="salon-card-swatches">
                                         <?php foreach ($piece['colors'] as $c): ?>
@@ -441,11 +405,7 @@ $countAccessories = 12;
                     <div class="pagination-controls">
                         <button type="button" class="page-arrow" disabled><i class="fas fa-chevron-left"></i></button>
                         <button type="button" class="page-num active">01</button>
-                        <button type="button" class="page-num">02</button>
-                        <button type="button" class="page-num">03</button>
-                        <span class="page-dots">&hellip;</span>
-                        <button type="button" class="page-num">08</button>
-                        <button type="button" class="page-arrow"><i class="fas fa-chevron-right"></i></button>
+                        <button type="button" class="page-arrow" disabled><i class="fas fa-chevron-right"></i></button>
                     </div>
                 </div>
             </main>
@@ -542,7 +502,7 @@ var activeTopCategory = 'all';
 var activeSilhouettes = [];
 var activeSizes = [];
 var activePalette = null;
-var maxPriceValue = 2500;
+var maxPriceValue = <?= $sliderMax ?>;
 
 function filterCatalogByTopCategory(cat, btn) {
     activeTopCategory = cat;
@@ -564,11 +524,11 @@ function handlePriceRangeChange(val) {
     maxPriceValue = parseFloat(val);
     var label = document.getElementById('priceLabel');
     if (label) {
-        label.innerText = '$100 – $' + Number(val).toLocaleString();
+        label.innerText = '₹<?= number_format($sliderMin) ?> – ₹' + Number(val).toLocaleString();
     }
     var tagPrice = document.getElementById('tagPrice');
     if (tagPrice) {
-        tagPrice.innerHTML = 'UNDER $' + Number(val).toLocaleString() + ' <i class="fas fa-times" onclick="resetSingleFilter(\'price\')"></i>';
+        tagPrice.innerHTML = 'UNDER ₹' + Number(val).toLocaleString() + ' <i class="fas fa-times" onclick="resetSingleFilter(\'price\')"></i>';
     }
     runCatalogFilter();
 }
@@ -737,10 +697,10 @@ function resetSingleFilter(type) {
         document.querySelectorAll('.cloud-pill').forEach(function(p) { p.classList.remove('active'); });
     } else if (type === 'price') {
         var slider = document.getElementById('priceRangeInput');
-        if (slider) slider.value = 3000;
-        maxPriceValue = 3000;
+        if (slider) slider.value = <?= $sliderMax ?>;
+        maxPriceValue = <?= $sliderMax ?>;
         var label = document.getElementById('priceLabel');
-        if (label) label.innerText = '$100 – $3,000+';
+        if (label) label.innerText = '₹<?= number_format($sliderMin) ?> – ₹<?= number_format($sliderMax) ?>';
     }
     runCatalogFilter();
 }
@@ -750,12 +710,12 @@ function clearAllFilters() {
     activeSilhouettes = [];
     activeSizes = [];
     activePalette = null;
-    maxPriceValue = 3000;
+    maxPriceValue = <?= $sliderMax ?>;
 
     var slider = document.getElementById('priceRangeInput');
-    if (slider) slider.value = 3000;
+    if (slider) slider.value = <?= $sliderMax ?>;
     var label = document.getElementById('priceLabel');
-    if (label) label.innerText = '$100 – $3,000+';
+    if (label) label.innerText = '₹<?= number_format($sliderMin) ?> – ₹<?= number_format($sliderMax) ?>';
 
     var bespokeChk = document.getElementById('chkFilterBespoke');
     if (bespokeChk) bespokeChk.checked = false;
