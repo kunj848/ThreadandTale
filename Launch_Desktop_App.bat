@@ -17,3 +17,4 @@ if not exist "node_modules\electron" (
 
 start "" npx electron .
 exit
+

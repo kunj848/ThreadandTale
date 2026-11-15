@@ -51,7 +51,7 @@ $categories = ProductService::getCategories(true);
 <!-- ==============================================================================
      1. TOP PROMO BAR (Festive Sale, Free Shipping, Easy Returns, Socials)
      ============================================================================== -->
-<div class="top-promo-bar" style="background: rgba(15, 5, 28, 0.95); border-bottom: 1px solid rgba(229, 184, 105, 0.15); padding: 0.45rem 0; font-size: 0.8rem; color: #D4C7B8;">
+<div class="top-promo-bar" style="background: rgba(14, 8, 5, 0.95); border-bottom: 1px solid rgba(212, 175, 55, 0.2); padding: 0.45rem 0; font-size: 0.8rem; color: #D4C7B8;">
     <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
             <span style="color: #ECC880; font-weight: 600;">Thread &amp; Tale — Haute Couture</span>
@@ -76,21 +76,29 @@ $categories = ProductService::getCategories(true);
 <!-- ==============================================================================
      2. MAIN STICKY HEADER (Exact Original Logo, Clean Links, Search & Actions)
      ============================================================================== -->
-<header class="main-header" style="background: rgba(20, 7, 39, 0.88); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(229, 184, 105, 0.2); position: sticky; top: 0; z-index: 1000;">
+<header class="main-header" id="mainHeaderElement">
     <div class="container">
         <div class="header-inner" style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 0;">
-            <!-- Brand Logo (Original Logo Unchanged) -->
-            <a href="<?= base_url('client/index.php') ?>" class="brand-logo" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none;">
-                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo" class="brand-logo-img" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #C5A059; object-fit: cover;">
-                <div class="brand-text-block">
-                    <div class="brand-name" style="font-family: var(--tt-font-heading); font-size: 1.35rem; font-weight: 700; color: #FAF5EE; letter-spacing: 0.05em; line-height: 1.1;">Thread &amp; Tale</div>
-                    <div class="brand-tagline" style="font-size: 0.65rem; color: #C5A059; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600;">Haute Couture</div>
-                </div>
-            </a>
+            
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <!-- Left Sidebar Toggle Hamburger Button (Mobile & Responsive) -->
+                <button type="button" class="mobile-menu-btn" onclick="openLeftSidebarMenu()" style="cursor: pointer;" title="Open Menu" aria-label="Open Left Navigation Menu">
+                    <i class="fas fa-bars"></i>
+                </button>
 
-            <!-- Navigation Links -->
+                <!-- Brand Logo (Original Logo Unchanged) -->
+                <a href="<?= base_url('client/index.php') ?>" class="brand-logo" style="display: flex; align-items: center; gap: 0.75rem; text-decoration: none;">
+                    <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo" class="brand-logo-img" style="width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #C5A059; object-fit: cover;">
+                    <div class="brand-text-block">
+                        <div class="brand-name" style="font-family: var(--tt-font-heading); font-size: 1.35rem; font-weight: 700; color: #FAF5EE; letter-spacing: 0.05em; line-height: 1.1;">Thread &amp; Tale</div>
+                        <div class="brand-tagline" style="font-size: 0.65rem; color: #C5A059; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600;">Haute Couture</div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Navigation Links (Home, About, Collections <Men, Women, Child>) -->
             <nav class="nav-menu-wrap" aria-label="Primary Navigation">
-                <ul class="nav-menu" style="display: flex; align-items: center; gap: 1.75rem; list-style: none; margin: 0; padding: 0;">
+                <ul class="nav-menu" style="display: flex; align-items: center; gap: 1.5rem; list-style: none; margin: 0; padding: 0;">
                     <li>
                         <a href="<?= base_url('client/index.php') ?>" class="nav-item-link <?= $activeNav === 'home' ? 'active' : '' ?>" style="display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: var(--tt-radius-full); background: <?= $activeNav === 'home' ? 'rgba(197, 160, 89, 0.25)' : 'transparent' ?>; color: <?= $activeNav === 'home' ? '#ECC880' : '#D4C7B8' ?>; font-weight: 500; text-decoration: none; border: 1px solid <?= $activeNav === 'home' ? '#C5A059' : 'transparent' ?>;">
                             <i class="fas fa-home" style="font-size: 0.85rem;"></i> Home
@@ -98,51 +106,48 @@ $categories = ProductService::getCategories(true);
                     </li>
                     <li><a href="<?= base_url('client/about.php') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">About</a></li>
                     
-                    <!-- Collections Dropdown -->
-                    <li class="nav-dropdown-item" style="position: relative;">
-                        <a href="<?= base_url('client/products.php') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.35rem;">
+                    <!-- Collections Dropdown with Direct Men, Women, Child Options -->
+                    <li class="nav-dropdown-item" style="position: relative;" onmouseenter="var d=this.querySelector('.nav-submenu-dropdown'); if(d) d.style.display='block';" onmouseleave="var d=this.querySelector('.nav-submenu-dropdown'); if(d) d.style.display='none';">
+                        <a href="<?= base_url('client/products.php') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
                             Collections <i class="fas fa-chevron-down" style="font-size: 0.7rem; color: #C5A059;"></i>
                         </a>
+                        <ul class="nav-submenu-dropdown" style="display: none; position: absolute; top: 100%; left: 0; background: #160F0B; border: 1.5px solid rgba(212,175,55,0.4); border-radius: 14px; padding: 10px 0; min-width: 210px; box-shadow: 0 15px 35px rgba(0,0,0,0.8); list-style: none; z-index: 9999;">
+                            <li><a href="<?= base_url('client/category.php?slug=men') ?>" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600;"><i class="fas fa-male" style="color: #ECC880; width: 16px;"></i> Men (Formal Suits)</a></li>
+                            <li><a href="<?= base_url('client/category.php?slug=women') ?>" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600;"><i class="fas fa-female" style="color: #ECC880; width: 16px;"></i> Women (Traditional)</a></li>
+                            <li><a href="<?= base_url('client/category.php?slug=child') ?>" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600;"><i class="fas fa-child" style="color: #ECC880; width: 16px;"></i> Child (Festive Wear)</a></li>
+                            <li style="border-top: 1px solid rgba(212,175,55,0.2); margin-top: 6px; padding-top: 6px;"><a href="<?= base_url('client/products.php') ?>" style="display: flex; align-items: center; gap: 10px; padding: 8px 18px; color: #ECC880; text-decoration: none; font-size: 0.82rem; font-weight: 700;"><i class="fas fa-th-large" style="width: 16px;"></i> View All Collections</a></li>
+                        </ul>
                     </li>
-                    <li><a href="<?= base_url('client/category.php?slug=men') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Men</a></li>
-                    <li><a href="<?= base_url('client/category.php?slug=women') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Women</a></li>
-                    <li><a href="<?= base_url('client/category.php?slug=child') ?>" class="nav-item-link" style="color: #D4C7B8; text-decoration: none; font-weight: 500;">Child</a></li>
                 </ul>
             </nav>
 
-            <!-- Search Bar -->
-            <form action="<?= base_url('client/search.php') ?>" method="GET" class="search-wrapper" style="position: relative; width: 280px;">
+            <!-- Small Search Bar Icon / Input Form -->
+            <form action="<?= base_url('client/search.php') ?>" method="GET" class="search-wrapper" style="position: relative; width: 220px;">
                 <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #C5A059; font-size: 0.85rem;"></i>
-                <input type="text" name="q" placeholder="Search kurtas, sarees, sets..." value="<?= e($_GET['q'] ?? '') ?>" style="width: 100%; padding: 0.6rem 1rem 0.6rem 2.4rem; border-radius: var(--tt-radius-full); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(229, 184, 105, 0.3); color: #FAF5EE; font-family: var(--tt-font-body); font-size: 0.88rem; outline: none;" aria-label="Search Catalog">
+                <input type="text" name="q" placeholder="Search..." value="<?= e($_GET['q'] ?? '') ?>" style="width: 100%; padding: 0.5rem 1rem 0.5rem 2.2rem; border-radius: var(--tt-radius-full); background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(229, 184, 105, 0.3); color: #FAF5EE; font-family: var(--tt-font-body); font-size: 0.85rem; outline: none;" aria-label="Search Catalog">
             </form>
 
-            <!-- Accessibility & Actions Controls -->
-            <div class="header-actions" style="display: flex; align-items: center; gap: 1rem;">
-                <!-- Font Scale Controls (A- / A / A+) -->
-                <div class="tt-a11y-bar" title="Adjust text size">
-                    <button type="button" class="tt-a11y-btn" onclick="setFontScale('85%')" aria-label="Decrease Font Size">A-</button>
-                    <button type="button" class="tt-a11y-btn active" onclick="setFontScale('100%')" aria-label="Default Font Size">A</button>
-                    <button type="button" class="tt-a11y-btn" onclick="setFontScale('115%')" aria-label="Increase Font Size">A+</button>
-                </div>
-
-                <!-- Theme Toggle Button -->
-                <button type="button" class="tt-a11y-btn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" aria-label="Toggle Theme" style="background: rgba(255, 255, 255, 0.08); border-radius: 50%; width: 34px; height: 34px;">
-                    <i class="fas fa-moon" id="ttThemeIcon" style="color: #C5A059;"></i>
+            <!-- Actions Controls: Theme Toggle, User Profile, Checkout & Cart -->
+            <div class="header-actions" style="display: flex; align-items: center; gap: 0.85rem;">
+                <!-- Luxury Light / Dark Mode Toggle Button -->
+                <button type="button" id="clientThemeToggleBtn" onclick="toggleClientTheme()" class="theme-toggle-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Dark / Light Mode">
+                    <i class="fas fa-sun" id="themeToggleSunIcon" style="display: none;"></i>
+                    <i class="fas fa-moon" id="themeToggleMoonIcon" style="display: inline-block;"></i>
                 </button>
-
-                <!-- Wishlist -->
-                <a href="<?= base_url('client/products.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.1rem;" title="Wishlist" aria-label="Wishlist">
-                    <i class="far fa-heart"></i>
-                    <span style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
-                </a>
-
-                <!-- Account Modal Trigger -->
-                <a href="javascript:void(0)" onclick="openAtelierAuthModal()" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem;" title="Account / Sign In" aria-label="Account">
+                <!-- User Profile Option -->
+                <a href="<?= base_url('client/profile.php') ?>" onclick="if(typeof openAtelierAuthModal === 'function' && !window.IS_USER_LOGGED_IN){ openAtelierAuthModal(); return false; }" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;" title="User Profile / Sign In" aria-label="User Profile">
                     <i class="far fa-user"></i>
+                    <span style="font-size: 0.82rem; font-weight: 600; color: #D4C7B8; display: none;" class="profile-label">Profile</span>
                 </a>
 
-                <!-- Cart Bag -->
-                <a href="<?= base_url('client/cart.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.1rem;" title="Shopping Bag" aria-label="Shopping Bag">
+                <!-- Checkout / Shopping Bag Option -->
+                <a href="<?= base_url('client/checkout.php') ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(212,175,55,0.15); border: 1px solid #C5A059; border-radius: 50px; color: #ECC880; font-size: 0.82rem; font-weight: 700; text-decoration: none;" title="Checkout" aria-label="Proceed to Checkout">
+                    <i class="fas fa-credit-card"></i>
+                    <span>Checkout</span>
+                </a>
+
+                <!-- Cart Bag Icon with Live Badge -->
+                <a href="<?= base_url('client/cart.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.15rem;" title="Shopping Bag" aria-label="Shopping Bag">
                     <i class="fas fa-shopping-bag"></i>
                     <span id="headerCartCount" style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
                 </a>
@@ -150,5 +155,136 @@ $categories = ProductService::getCategories(true);
         </div>
     </div>
 </header>
+
+<!-- ==============================================================================
+     PREMIUM LUXURY LEFT SIDEBAR DRAWER (REPLACING OLD BOTTOM NAV)
+     ============================================================================== -->
+<div id="leftSidebarBackdrop" onclick="closeLeftSidebarMenu()" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 99998; opacity: 0; transition: opacity 0.3s ease;"></div>
+
+<aside id="leftSidebarMenu" style="position: fixed; top: 0; left: -320px; width: 300px; height: 100vh; background: #140E0A; border-right: 1.5px solid rgba(212, 175, 55, 0.4); box-shadow: 10px 0 40px rgba(0,0,0,0.8); z-index: 99999; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
+    <div>
+        <!-- Sidebar Header with Brand & Prominent Close Button -->
+        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(212,175,55,0.25); padding-bottom: 16px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Logo" style="width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #C5A059; object-fit: cover;">
+                <div>
+                    <div style="font-family: var(--tt-font-heading); font-size: 1.15rem; font-weight: 700; color: #FAF5EE;">Thread &amp; Tale</div>
+                    <div style="font-size: 0.62rem; color: #C5A059; letter-spacing: 0.15em; text-transform: uppercase;">Haute Couture</div>
+                </div>
+            </div>
+            <button type="button" onclick="closeLeftSidebarMenu()" class="sidebar-close-btn" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(212,175,55,0.18); border: 1.5px solid #ECC880; color: #ECC880; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.25s ease;" title="Close Menu" aria-label="Close Left Navigation Menu">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Navigation Links -->
+        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
+            <li>
+                <a href="<?= base_url('client/index.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; background: rgba(212,175,55,0.12); color: #ECC880; font-weight: 600; text-decoration: none;">
+                    <i class="fas fa-home" style="width: 18px;"></i> Home
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/about.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-info-circle" style="width: 18px;"></i> About Us
+                </a>
+            </li>
+            <li style="border-top: 1px solid rgba(212,175,55,0.15); margin-top: 8px; padding-top: 8px;">
+                <div style="font-size: 0.72rem; letter-spacing: 0.15em; color: #ECC880; text-transform: uppercase; font-weight: 700; padding: 4px 16px 8px;">COLLECTIONS</div>
+            </li>
+            <li>
+                <a href="<?= base_url('client/category.php?slug=men') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-male" style="width: 18px; color: #ECC880;"></i> Men (Formal Suits)
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/category.php?slug=women') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-female" style="width: 18px; color: #ECC880;"></i> Women (Traditional)
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/category.php?slug=child') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-child" style="width: 18px; color: #ECC880;"></i> Child (Kids Clothes)
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/products.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-th-large" style="width: 18px; color: #ECC880;"></i> All Collections
+                </a>
+            </li>
+            <li style="border-top: 1px solid rgba(212,175,55,0.15); margin-top: 8px; padding-top: 8px;"></li>
+            <li>
+                <a href="<?= base_url('client/cart.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-shopping-bag" style="width: 18px;"></i> Shopping Cart
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/profile.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-user" style="width: 18px;"></i> My Profile
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Sidebar Bottom Footer CTA -->
+    <div>
+        <a href="<?= base_url('client/checkout.php') ?>" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 50px; background: #E5B869; color: #120A05; font-weight: 700; text-decoration: none; width: 100%; box-shadow: 0 6px 20px rgba(229,184,105,0.35);">
+            <i class="fas fa-credit-card"></i> Proceed to Checkout
+        </a>
+    </div>
+</aside>
+
+<script>
+function openLeftSidebarMenu() {
+    var sidebar = document.getElementById('leftSidebarMenu');
+    var backdrop = document.getElementById('leftSidebarBackdrop');
+    if (sidebar && backdrop) {
+        backdrop.style.display = 'block';
+        setTimeout(function() {
+            backdrop.style.opacity = '1';
+            sidebar.style.left = '0';
+        }, 10);
+    }
+}
+function closeLeftSidebarMenu() {
+    var sidebar = document.getElementById('leftSidebarMenu');
+    var backdrop = document.getElementById('leftSidebarBackdrop');
+    if (sidebar && backdrop) {
+        backdrop.style.opacity = '0';
+        sidebar.style.left = '-320px';
+        setTimeout(function() { backdrop.style.display = 'none'; }, 350);
+    }
+}
+
+// Global Luxury Client Dark / Light Mode Switcher
+function toggleClientTheme() {
+    var currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    var newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    try {
+        localStorage.setItem('tt_theme', newTheme);
+    } catch(e) {}
+    updateThemeToggleIcons(newTheme);
+}
+
+function updateThemeToggleIcons(theme) {
+    var sun = document.getElementById('themeToggleSunIcon');
+    var moon = document.getElementById('themeToggleMoonIcon');
+    if (theme === 'light') {
+        if (sun) sun.style.display = 'inline-block';
+        if (moon) moon.style.display = 'none';
+    } else {
+        if (sun) sun.style.display = 'none';
+        if (moon) moon.style.display = 'inline-block';
+    }
+}
+
+// Sync icons on page load
+document.addEventListener('DOMContentLoaded', function() {
+    var currentTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('tt_theme') || 'dark';
+    updateThemeToggleIcons(currentTheme);
+});
+
+</script>
 
 <main id="main-content">

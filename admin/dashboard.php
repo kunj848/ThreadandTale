@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 $currentPage = 'dashboard';
 require_once __DIR__ . '/includes/auth_check.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';

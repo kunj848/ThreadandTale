@@ -544,3 +544,1833 @@ select:focus-visible {
         grid-template-columns: repeat(6, 1fr);
     }
 }
+
+
+/* ==============================================================================
+   GOLDEN ERA OF COUTURE — SEAM-TO-SEAM EDITORIAL STYLES
+   ============================================================================== */
+.couture-hero-wrapper {
+    position: relative;
+    padding: 3.5rem 0 5rem;
+    overflow: hidden;
+}
+.couture-hero-center-header {
+    text-align: center;
+    max-width: 900px;
+    margin: 0 auto 3.5rem;
+}
+.couture-edition-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    border-radius: 50px;
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: #ECC880;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+}
+.couture-hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 6.5vw, 5.2rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #FAF5EE;
+    line-height: 1.05;
+    margin: 0 0 1.25rem;
+    text-transform: uppercase;
+}
+.couture-hero-title em {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: #ECC880;
+    text-transform: capitalize;
+}
+.couture-hero-sub {
+    font-size: 1.05rem;
+    color: #C5BAA8;
+    max-width: 650px;
+    margin: 0 auto 2.2rem;
+    line-height: 1.7;
+}
+.couture-hero-nav-tabs {
+    display: inline-flex;
+    align-items: center;
+    background: rgba(18, 12, 10, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 50px;
+    padding: 4px;
+    gap: 4px;
+}
+.couture-nav-tab {
+    padding: 8px 22px;
+    border-radius: 40px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #C5BAA8;
+    text-decoration: none;
+    transition: all 0.25s ease;
+}
+.couture-nav-tab.active,
+.couture-nav-tab:hover {
+    background: #E5B869;
+    color: #120A05;
+    font-weight: 700;
+}
+
+/* Feature Spotlight Showcase Card */
+.couture-spotlight-card {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.35);
+    border-radius: 28px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.65);
+    position: relative;
+    margin-bottom: 5.5rem;
+}
+.couture-spotlight-img-wrap {
+    position: relative;
+    min-height: 480px;
+    overflow: hidden;
+}
+.couture-spotlight-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.couture-spotlight-content {
+    padding: 3rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.couture-spotlight-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #ECC880;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+}
+.couture-spotlight-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    color: #FAF5EE;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+}
+.couture-spotlight-desc {
+    color: #B5A998;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+}
+.couture-specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 2rem;
+}
+.couture-spec-item .spec-label {
+    font-size: 0.72rem;
+    color: #8C7E6C;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+}
+.couture-spec-item .spec-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ECC880;
+}
+
+/* Department Triad (Women, Men, Child) */
+.couture-triad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 2.5rem;
+}
+.couture-triad-card {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.3);
+    border-radius: 20px;
+    overflow: hidden;
+    text-decoration: none;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+}
+.couture-triad-card:hover {
+    transform: translateY(-8px);
+    border-color: #ECC880;
+    box-shadow: 0 20px 50px rgba(212, 175, 55, 0.2);
+}
+.couture-triad-media {
+    position: relative;
+    height: 380px;
+    overflow: hidden;
+}
+.couture-triad-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+}
+.couture-triad-card:hover .couture-triad-media img {
+    transform: scale(1.06);
+}
+.couture-triad-body {
+    padding: 1.75rem 1.5rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.couture-triad-tag {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: #ECC880;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+.couture-triad-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    color: #FAF5EE;
+    margin-bottom: 0.75rem;
+}
+.couture-triad-desc {
+    font-size: 0.88rem;
+    color: #A99B88;
+    line-height: 1.6;
+    margin-bottom: 1.25rem;
+}
+.couture-triad-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #ECC880;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+/* Craftsmanship & Atelier Section */
+.couture-craft-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3.5rem;
+    align-items: center;
+    margin: 5.5rem 0;
+}
+.couture-craft-quote {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+    color: #ECC880;
+    line-height: 1.35;
+    margin-bottom: 1.5rem;
+}
+.couture-craft-feature-item {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    background: rgba(20, 14, 10, 0.6);
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+}
+.couture-craft-icon {
+    font-size: 1.5rem;
+    color: #ECC880;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Grand Salon Hotspots */
+.couture-salon-banner {
+    position: relative;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 1.5px solid rgba(212, 175, 55, 0.35);
+    height: 480px;
+    box-shadow: 0 25px 70px rgba(0,0,0,0.6);
+    margin: 3.5rem 0 5.5rem;
+}
+.couture-salon-banner img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.couture-salon-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(14,8,5,0.92) 0%, rgba(14,8,5,0.3) 50%, rgba(14,8,5,0.6) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 3rem;
+}
+
+/* Critical Reception (Reviews) */
+.couture-reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.75rem;
+    margin-top: 2.5rem;
+}
+.couture-review-card {
+    background: #140E0A;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 18px;
+    padding: 2rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.couture-stars {
+    color: #ECC880;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+}
+.couture-review-text {
+    font-size: 0.92rem;
+    color: #D4C7B8;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+    font-style: italic;
+}
+.couture-review-author {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #FAF5EE;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/* Private Fitting Consultation CTA */
+.couture-private-cta {
+    background: radial-gradient(circle at 50% 50%, #2A1D15 0%, #120A05 100%);
+    border: 1.5px solid rgba(212, 175, 55, 0.45);
+    border-radius: 24px;
+    padding: 3rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    margin: 4rem 0 3.5rem;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+/* Newsletter Invitations */
+.couture-newsletter-box {
+    background: #140E0A;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    border-radius: 20px;
+    padding: 2.5rem;
+    text-align: center;
+    max-width: 780px;
+    margin: 0 auto 4rem;
+}
+.couture-newsletter-form {
+    display: flex;
+    max-width: 520px;
+    margin: 1.5rem auto 0;
+    gap: 8px;
+}
+.couture-newsletter-input {
+    flex-grow: 1;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 50px;
+    padding: 12px 22px;
+    color: #FAF5EE;
+    font-size: 0.9rem;
+    outline: none;
+}
+.couture-newsletter-btn {
+    background: #E5B869;
+    color: #120A05;
+    border: none;
+    border-radius: 50px;
+    padding: 12px 28px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.couture-newsletter-btn:hover {
+    background: #F5D28E;
+    transform: translateY(-2px);
+}
+
+/* Responsive Support for All Screens: Mobile to 4K TV */
+@media (max-width: 1024px) {
+    .couture-spotlight-card { grid-template-columns: 1fr; }
+    .couture-craft-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+    .couture-private-cta { flex-direction: column; text-align: center; }
+}
+@media (max-width: 768px) {
+    .couture-triad-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+    .couture-reviews-grid { grid-template-columns: 1fr; gap: 1.25rem; }
+    .couture-hero-title { font-size: 2.6rem; }
+    .couture-newsletter-form { flex-direction: column; }
+    .couture-newsletter-btn { width: 100%; }
+}
+
+
+/* ==============================================================================
+   LUXURY EDITORIAL FOOTER (.tt-footer & .luxury-footer compatible)
+   ============================================================================== */
+.tt-footer, .luxury-footer {
+    background: #140E0A !important;
+    color: #F1EDE5 !important;
+    padding: 4.5rem 0 2.5rem !important;
+    border-top: 1.5px solid rgba(212, 175, 55, 0.3) !important;
+    margin-top: 4rem !important;
+    position: relative;
+    z-index: 10;
+}
+.tt-footer-grid, .footer-grid {
+    display: grid !important;
+    grid-template-columns: 2fr 1fr 1fr 1fr !important;
+    gap: 3rem !important;
+    margin-bottom: 3.5rem !important;
+}
+@media (max-width: 1024px) {
+    .tt-footer-grid, .footer-grid {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 2.5rem !important;
+    }
+}
+@media (max-width: 640px) {
+    .tt-footer-grid, .footer-grid {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+}
+.tt-footer-brand-title, .footer-brand-title {
+    font-family: 'Playfair Display', serif !important;
+    font-size: 1.6rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    color: #FAF5EE !important;
+    margin-bottom: 0.75rem !important;
+}
+.tt-footer-desc, .footer-brand-desc {
+    color: #A99B88 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.7 !important;
+    margin-bottom: 1.5rem !important;
+    max-width: 360px !important;
+}
+.tt-footer-socials, .footer-social-links {
+    display: flex !important;
+    gap: 0.85rem !important;
+}
+.tt-footer-socials a, .footer-social-links a {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    background: rgba(212, 175, 55, 0.12) !important;
+    border: 1px solid rgba(212, 175, 55, 0.3) !important;
+    color: #ECC880 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 0.95rem !important;
+    transition: all 0.3s ease !important;
+    text-decoration: none !important;
+}
+.tt-footer-socials a:hover, .footer-social-links a:hover {
+    background: #C5A059 !important;
+    color: #140E0A !important;
+    transform: translateY(-3px) !important;
+    box-shadow: 0 6px 16px rgba(197, 160, 89, 0.35) !important;
+}
+.tt-footer-col-title, .footer-col-heading {
+    font-family: 'Playfair Display', serif !important;
+    font-size: 1.1rem !important;
+    font-weight: 600 !important;
+    color: #FAF5EE !important;
+    margin-bottom: 1.25rem !important;
+    letter-spacing: 0.04em !important;
+}
+.tt-footer-links, .footer-links-list {
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.75rem !important;
+}
+.tt-footer-links a, .footer-links-list a {
+    color: #A99B88 !important;
+    font-size: 0.88rem !important;
+    text-decoration: none !important;
+    transition: all 0.25s ease !important;
+    display: inline-block !important;
+}
+.tt-footer-links a:hover, .footer-links-list a:hover {
+    color: #ECC880 !important;
+    padding-left: 5px !important;
+}
+.tt-footer-bottom, .footer-bottom-bar {
+    padding-top: 1.75rem !important;
+    border-top: 1px solid rgba(212, 175, 55, 0.2) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    font-size: 0.82rem !important;
+    color: #8C7E6C !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+}
+@media (max-width: 640px) {
+    .tt-footer-bottom, .footer-bottom-bar {
+        flex-direction: column !important;
+        gap: 1rem !important;
+        text-align: center !important;
+    }
+}
+
+
+/* ==============================================================================
+   LIGHT & DARK MODE COMPREHENSIVE OVERRIDES
+   ============================================================================== */
+.theme-toggle-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    background: rgba(212, 175, 55, 0.15) !important;
+    border: 1.5px solid #C5A059 !important;
+    color: #ECC880 !important;
+    font-size: 1rem !important;
+    cursor: pointer !important;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.theme-toggle-btn:hover {
+    background: #C5A059 !important;
+    color: #140E0A !important;
+    transform: rotate(15deg) scale(1.08) !important;
+    box-shadow: 0 4px 14px rgba(197, 160, 89, 0.4) !important;
+}
+
+/* Light Theme Styling for Header, Cards, Modals & Backgrounds */
+[data-theme="light"] {
+    --tt-bg-deep: #FAF7F2 !important;
+    --tt-bg-velvet: #F4EFE6 !important;
+    --tt-bg-surface: #FFFFFF !important;
+    --tt-bg-surface-elevated: #F9F5EC !important;
+    --tt-text-primary: #1C120C !important;
+    --tt-text-secondary: #4A3B2C !important;
+    --tt-text-muted: #7A6958 !important;
+}
+
+[data-theme="light"] body {
+    background-color: #F8F5EF !important;
+    color: #23160C !important;
+}
+
+[data-theme="light"] .main-header {
+    background: rgba(255, 255, 255, 0.94) !important;
+    border-bottom: 1.5px solid rgba(197, 160, 89, 0.35) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="light"] .brand-name,
+[data-theme="light"] .couture-hero-title,
+[data-theme="light"] .couture-triad-title {
+    color: #1A1108 !important;
+}
+
+[data-theme="light"] .nav-item-link,
+[data-theme="light"] .header-actions a {
+    color: #382A1E !important;
+}
+
+[data-theme="light"] .nav-submenu-dropdown {
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(197, 160, 89, 0.45) !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12) !important;
+}
+
+[data-theme="light"] .nav-submenu-dropdown a {
+    color: #23160C !important;
+}
+
+[data-theme="light"] .nav-submenu-dropdown a:hover {
+    background: rgba(197, 160, 89, 0.12) !important;
+}
+
+[data-theme="light"] .couture-triad-card {
+    background: #FFFFFF !important;
+    border: 1.5px solid rgba(197, 160, 89, 0.3) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-theme="light"] .couture-triad-desc {
+    color: #5C4B3A !important;
+}
+
+[data-theme="light"] .search-wrapper input {
+    background: rgba(0, 0, 0, 0.05) !important;
+    color: #1A1108 !important;
+    border-color: rgba(197, 160, 89, 0.4) !important;
+}
+
+[data-theme="light"] .search-wrapper input::placeholder {
+    color: #8C7B6A !important;
+}
+
+[data-theme="light"] #leftSidebarMenu {
+    background: #FFFFFF !important;
+    border-right: 1.5px solid rgba(197, 160, 89, 0.4) !important;
+    box-shadow: 10px 0 40px rgba(0, 0, 0, 0.15) !important;
+}
+
+[data-theme="light"] #leftSidebarMenu a {
+    color: #2A1D12 !important;
+}
+
+[data-theme="light"] .theme-toggle-btn {
+    background: rgba(197, 160, 89, 0.2) !important;
+    color: #8E7036 !important;
+    border-color: #8E7036 !important;
+}
+
+[data-theme="light"] .tt-footer,
+[data-theme="light"] .luxury-footer {
+    background: #241A14 !important;
+    color: #F8F5EE !important;
+}
+
+
+/* ==============================================================================
+   RESPONSIVE HAMBURGER MENU VISIBILITY & LIGHT THEME STYLING
+   ============================================================================== */
+
+/* Hamburger menu button is ONLY visible on small/mobile devices (<992px), NEVER on Desktop */
+.mobile-menu-btn {
+    display: none !important;
+}
+
+@media (max-width: 991px) {
+    .mobile-menu-btn {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        font-size: 1.15rem;
+        background: rgba(212, 175, 55, 0.15);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        color: #ECC880;
+        cursor: pointer;
+    }
+}
+
+/* Page Background Wrapper in Dark / Light */
+.couture-page-shell {
+    background: #0B0705;
+    color: #FAF5EE;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+[data-theme="light"] .couture-page-shell {
+    background: #FAF7F2 !important;
+    color: #1F150E !important;
+}
+
+/* Golden Hero Headlines in Light Mode — Crisp Rich Imperial Gold & Warm Espresso */
+[data-theme="light"] .couture-hero-title {
+    color: #1A1108 !important;
+    text-shadow: none !important;
+}
+
+[data-theme="light"] .couture-hero-title em {
+    color: #A37A2C !important;
+    font-weight: 600 !important;
+}
+
+[data-theme="light"] .couture-hero-sub {
+    color: #5C4B3A !important;
+}
+
+[data-theme="light"] .couture-edition-pill {
+    background: rgba(197, 160, 89, 0.15) !important;
+    color: #8C651A !important;
+    border-color: rgba(197, 160, 89, 0.45) !important;
+}
+
+/* Spotlight Card in Light Mode */
+[data-theme="light"] .couture-spotlight-card {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.45) !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .couture-spotlight-title {
+    color: #1C120C !important;
+}
+
+[data-theme="light"] .couture-spotlight-desc {
+    color: #5C4B3A !important;
+}
+
+[data-theme="light"] .couture-spotlight-badge {
+    color: #8C651A !important;
+}
+
+[data-theme="light"] .couture-spec-item {
+    background: #FDFBF7 !important;
+    border-color: rgba(197, 160, 89, 0.3) !important;
+}
+
+[data-theme="light"] .couture-spec-label {
+    color: #8C7B6A !important;
+}
+
+[data-theme="light"] .couture-spec-val {
+    color: #1C120C !important;
+}
+
+[data-theme="light"] .couture-triad-card {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.35) !important;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-theme="light"] .couture-triad-title {
+    color: #1C120C !important;
+}
+
+[data-theme="light"] .couture-triad-desc {
+    color: #5C4B3A !important;
+}
+
+[data-theme="light"] .couture-triad-tag {
+    color: #8C651A !important;
+}
+
+[data-theme="light"] .couture-triad-link {
+    color: #8C651A !important;
+}
+
+[data-theme="light"] .couture-product-card {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.3) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="light"] .couture-product-title a {
+    color: #1C120C !important;
+}
+
+[data-theme="light"] .couture-product-price {
+    color: #8C651A !important;
+}
+
+[data-theme="light"] .couture-slider-btn {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.5) !important;
+    color: #8C651A !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-theme="light"] .couture-slider-btn:hover {
+    background: #8C651A !important;
+    color: #FFFFFF !important;
+}
+
+
+/* Base styling for couture-slider-btn (both Dark and Light mode) */
+.couture-slider-btn {
+    width: 46px !important;
+    height: 46px !important;
+    border-radius: 50% !important;
+    background: #18100B !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.45) !important;
+    color: #ECC880 !important;
+    font-size: 1.15rem !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+.couture-slider-btn:hover {
+    background: #C5A059 !important;
+    color: #120A05 !important;
+    border-color: #ECC880 !important;
+    transform: scale(1.08) !important;
+    box-shadow: 0 6px 20px rgba(197, 160, 89, 0.45) !important;
+}
+
+.couture-slider-btn:active {
+    transform: scale(0.95) !important;
+}
+
+.couture-swiper-track {
+    scroll-behavior: smooth;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+
+/* Sidebar Close Button Luxury Hover Styling */
+.sidebar-close-btn:hover {
+    background: #C5A059 !important;
+    color: #120A05 !important;
+    border-color: #ECC880 !important;
+    transform: rotate(90deg) scale(1.08) !important;
+    box-shadow: 0 4px 14px rgba(197, 160, 89, 0.45) !important;
+}
+
+[data-theme="light"] .sidebar-close-btn {
+    background: rgba(197, 160, 89, 0.2) !important;
+    color: #8C651A !important;
+    border-color: #8C651A !important;
+}
+
+[data-theme="light"] .sidebar-close-btn:hover {
+    background: #8C651A !important;
+    color: #FFFFFF !important;
+}
+
+
+/* ==============================================================================
+   THE SALON CATALOG (EXACT LUXURY EDITORIAL SPECIFICATION)
+   ============================================================================== */
+.salon-catalog-page {
+    background: #0D0805;
+    color: #FAF5EE;
+    min-height: 100vh;
+}
+
+[data-theme="light"] .salon-catalog-page {
+    background: #FAF7F2 !important;
+    color: #1C120C !important;
+}
+
+/* 1. HERO HEADER */
+.salon-hero-section {
+    padding: 3.5rem 0 2rem;
+    border-bottom: 1.5px solid rgba(212, 175, 55, 0.2);
+    margin-bottom: 2.5rem;
+}
+
+.salon-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.25em;
+    color: #ECC880;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+}
+
+[data-theme="light"] .salon-eyebrow {
+    color: #8C651A !important;
+}
+
+.salon-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.salon-main-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #FAF5EE;
+    line-height: 1.1;
+    margin: 0;
+    text-transform: uppercase;
+}
+
+.salon-main-title em {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: #ECC880;
+    text-transform: capitalize;
+}
+
+[data-theme="light"] .salon-main-title {
+    color: #1A1108 !important;
+}
+
+[data-theme="light"] .salon-main-title em {
+    color: #A37A2C !important;
+}
+
+.salon-archive-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 50px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: #ECC880;
+    text-transform: uppercase;
+}
+
+.badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ECC880;
+    box-shadow: 0 0 8px #ECC880;
+}
+
+/* Filter Pills Row */
+.salon-filter-pills-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.salon-pill {
+    padding: 10px 22px;
+    border-radius: 50px;
+    background: #160F0B;
+    border: 1.5px solid rgba(212, 175, 55, 0.25);
+    color: #D4C7B8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.25s ease;
+}
+
+.salon-pill .pill-count {
+    background: rgba(212, 175, 55, 0.18);
+    color: #ECC880;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+}
+
+.salon-pill:hover,
+.salon-pill.active {
+    background: #C5A059;
+    border-color: #ECC880;
+    color: #120A05;
+    box-shadow: 0 4px 16px rgba(197, 160, 89, 0.35);
+}
+
+.salon-pill.active .pill-count {
+    background: #120A05;
+    color: #ECC880;
+}
+
+[data-theme="light"] .salon-pill {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.3) !important;
+    color: #382A1E !important;
+}
+
+[data-theme="light"] .salon-pill.active {
+    background: #8C651A !important;
+    color: #FFFFFF !important;
+}
+
+[data-theme="light"] .salon-pill.active .pill-count {
+    background: #FFFFFF !important;
+    color: #8C651A !important;
+}
+
+/* Active Curated Tags Bar */
+.salon-curated-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding: 1rem 0;
+    border-top: 1px solid rgba(212, 175, 55, 0.15);
+    font-size: 0.8rem;
+}
+
+.curated-tags-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.curated-label {
+    color: #8C7B6A;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.curated-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 50px;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    color: #ECC880;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.curated-tag i {
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.curated-tag i:hover {
+    opacity: 1;
+}
+
+.curated-clear-btn {
+    background: none;
+    border: none;
+    color: #8C7B6A;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.curated-view-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.view-mode-toggle {
+    display: flex;
+    border: 1.5px solid rgba(212, 175, 55, 0.35);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.view-btn {
+    width: 36px;
+    height: 36px;
+    background: #160F0B;
+    border: none;
+    color: #8C7B6A;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.view-btn.active, .view-btn:hover {
+    background: rgba(212, 175, 55, 0.25);
+    color: #ECC880;
+}
+
+.salon-sort-select-wrap select {
+    background: #160F0B;
+    border: 1.5px solid rgba(212, 175, 55, 0.35);
+    border-radius: 50px;
+    padding: 8px 18px;
+    color: #FAF5EE;
+    font-family: inherit;
+    font-size: 0.8rem;
+    outline: none;
+    cursor: pointer;
+}
+
+[data-theme="light"] .salon-sort-select-wrap select,
+[data-theme="light"] .view-btn {
+    background: #FFFFFF !important;
+    color: #23160C !important;
+    border-color: rgba(197, 160, 89, 0.4) !important;
+}
+
+/* 2. LAYOUT: SIDEBAR + PRODUCT GRID */
+.salon-catalog-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 2.5rem;
+    align-items: start;
+}
+
+@media (max-width: 1024px) {
+    .salon-catalog-layout {
+        grid-template-columns: 1fr;
+    }
+    .atelier-filters-sidebar {
+        display: none; /* Collapsible on mobile */
+    }
+}
+
+/* LEFT SIDEBAR: FILTERS */
+.filters-card-box {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.3);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .filters-card-box {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.35) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06) !important;
+}
+
+.filters-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.filters-heading {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #FAF5EE;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filters-heading i {
+    color: #ECC880;
+}
+
+[data-theme="light"] .filters-heading {
+    color: #1A1108 !important;
+}
+
+.filters-active-count {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: rgba(212, 175, 55, 0.18);
+    color: #ECC880;
+    font-weight: 700;
+}
+
+.filter-switch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.switch-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #ECC880;
+}
+
+.switch-desc {
+    font-size: 0.68rem;
+    color: #8C7B6A;
+    line-height: 1.4;
+    margin-top: 2px;
+}
+
+.salon-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.salon-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider-round {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #241A14;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    transition: .3s;
+    border-radius: 34px;
+}
+
+.slider-round:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ECC880;
+    transition: .3s;
+    border-radius: 50%;
+}
+
+input:checked + .slider-round {
+    background-color: #C5A059;
+}
+
+input:checked + .slider-round:before {
+    transform: translateX(20px);
+    background-color: #120A05;
+}
+
+.filter-divider {
+    height: 1px;
+    background: rgba(212, 175, 55, 0.18);
+    margin: 1.25rem 0;
+}
+
+.filter-title {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: #FAF5EE;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 0.85rem;
+}
+
+[data-theme="light"] .filter-title {
+    color: #1A1108 !important;
+}
+
+.salon-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.6rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    color: #D4C7B8;
+}
+
+.salon-checkbox-label input {
+    accent-color: #ECC880;
+    width: 16px;
+    height: 16px;
+}
+
+.salon-checkbox-label .count-tag {
+    margin-left: auto;
+    font-size: 0.7rem;
+    color: #8C7B6A;
+}
+
+[data-theme="light"] .salon-checkbox-label {
+    color: #382A1E !important;
+}
+
+/* Cloud Pills */
+.filter-pill-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.cloud-pill {
+    padding: 6px 12px;
+    border-radius: 50px;
+    background: #1E1510;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    color: #B5A695;
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.cloud-pill.active, .cloud-pill:hover {
+    background: rgba(212, 175, 55, 0.25);
+    border-color: #ECC880;
+    color: #ECC880;
+}
+
+/* Size Boxes */
+.size-boxes-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+}
+
+.size-box {
+    height: 36px;
+    background: #1E1510;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    color: #FAF5EE;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.size-box.active, .size-box:hover {
+    background: #C5A059;
+    border-color: #ECC880;
+    color: #120A05;
+    font-weight: 700;
+}
+
+/* Palette Swatches */
+.palette-swatches-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.palette-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.2s;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.palette-circle:hover, .palette-circle.active {
+    transform: scale(1.18);
+    box-shadow: 0 0 10px #ECC880;
+}
+
+.salon-range-slider {
+    width: 100%;
+    accent-color: #ECC880;
+    cursor: pointer;
+}
+
+.update-salon-view-btn {
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 12px;
+    border-radius: 50px;
+    background: #140E0A;
+    border: 1.5px solid #ECC880;
+    color: #ECC880;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.update-salon-view-btn:hover {
+    background: #C5A059;
+    color: #120A05;
+    box-shadow: 0 6px 20px rgba(197, 160, 89, 0.4);
+}
+
+/* 3. PRODUCT CARDS (3-COLUMN GRID) */
+.salon-products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+}
+
+@media (max-width: 900px) {
+    .salon-products-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.25rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .salon-products-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.salon-product-card {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.25);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4);
+}
+
+.salon-product-card:hover {
+    transform: translateY(-8px);
+    border-color: #ECC880;
+    box-shadow: 0 20px 50px rgba(212, 175, 55, 0.22);
+}
+
+[data-theme="light"] .salon-product-card {
+    background: #FFFFFF !important;
+    border-color: rgba(197, 160, 89, 0.3) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05) !important;
+}
+
+.salon-card-media {
+    position: relative;
+    height: 380px;
+    overflow: hidden;
+    background: #0E0906;
+}
+
+.salon-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s ease;
+}
+
+.salon-product-card:hover .salon-card-img {
+    transform: scale(1.06);
+}
+
+.salon-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    background: rgba(18, 10, 5, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid #ECC880;
+    color: #ECC880;
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    z-index: 2;
+}
+
+.salon-wishlist-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(18, 10, 5, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #FAF5EE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    z-index: 2;
+    transition: all 0.2s;
+}
+
+.salon-wishlist-btn:hover, .salon-wishlist-btn.active {
+    background: #ECC880;
+    color: #120A05;
+}
+
+.salon-card-body {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+.salon-card-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: #8C7B6A;
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.salon-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem;
+    margin: 0 0 0.5rem;
+    line-height: 1.25;
+}
+
+.salon-card-title a {
+    color: #FAF5EE;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.salon-card-title a:hover {
+    color: #ECC880;
+}
+
+[data-theme="light"] .salon-card-title a {
+    color: #1C120C !important;
+}
+
+.salon-card-desc {
+    font-size: 0.82rem;
+    color: #A99B88;
+    line-height: 1.55;
+    margin: 0 0 1.25rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+[data-theme="light"] .salon-card-desc {
+    color: #5C4B3A !important;
+}
+
+.salon-card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+.atelier-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: #8C7B6A;
+    text-transform: uppercase;
+}
+
+.salon-price-tag {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #ECC880;
+}
+
+[data-theme="light"] .salon-price-tag {
+    color: #8C651A !important;
+}
+
+.salon-card-swatches {
+    display: flex;
+    gap: 6px;
+}
+
+.swatch-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, 0.4);
+}
+
+/* Pagination Bar */
+.salon-pagination-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-top: 3.5rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.pagination-info {
+    font-size: 0.82rem;
+    color: #8C7B6A;
+    letter-spacing: 0.05em;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.page-num, .page-arrow {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: #160F0B;
+    border: 1.5px solid rgba(212, 175, 55, 0.25);
+    color: #D4C7B8;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.page-num.active, .page-num:hover, .page-arrow:hover:not(:disabled) {
+    background: #C5A059;
+    border-color: #ECC880;
+    color: #120A05;
+}
+
+.page-arrow:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.page-dots {
+    color: #8C7B6A;
+    padding: 0 4px;
+}
+
+/* 4. BESPOKE HAUTE FITTING BANNER */
+.bespoke-fitting-banner {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.35);
+    border-radius: 28px;
+    padding: 3.5rem;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 3rem;
+    align-items: center;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 900px) {
+    .bespoke-fitting-banner {
+        grid-template-columns: 1fr;
+        padding: 2rem;
+    }
+}
+
+.bespoke-privilege-tag {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: #ECC880;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+}
+
+.bespoke-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 3.5vw, 3rem);
+    font-weight: 600;
+    color: #FAF5EE;
+    line-height: 1.15;
+    margin: 0 0 1.25rem;
+}
+
+.bespoke-title em {
+    font-style: italic;
+    color: #ECC880;
+    font-weight: 400;
+}
+
+.bespoke-desc {
+    color: #A99B88;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+    max-width: 520px;
+}
+
+.bespoke-features-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    font-size: 0.85rem;
+    color: #ECC880;
+    font-weight: 600;
+}
+
+.bespoke-features-list i {
+    margin-right: 6px;
+}
+
+/* Stylist Emissary Form Card */
+.reserve-emissary-card {
+    background: rgba(22, 15, 11, 0.95);
+    border: 1.5px solid rgba(212, 175, 55, 0.4);
+    border-radius: 20px;
+    padding: 2rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+}
+
+.emissary-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #FAF5EE;
+    margin-bottom: 0.25rem;
+}
+
+.emissary-sub {
+    font-size: 0.75rem;
+    color: #8C7B6A;
+    margin-bottom: 1.5rem;
+}
+
+.emissary-input-group {
+    margin-bottom: 1rem;
+}
+
+.emissary-input-group label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: #ECC880;
+    font-weight: 700;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+}
+
+.emissary-input-group input, .emissary-input-group select {
+    width: 100%;
+    padding: 10px 14px;
+    background: #0E0906;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    border-radius: 8px;
+    color: #FAF5EE;
+    font-family: inherit;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.emissary-row {
+    display: flex;
+    gap: 12px;
+}
+
+.emissary-submit-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 12px;
+    border-radius: 50px;
+    background: #C5A059;
+    border: none;
+    color: #120A05;
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(197, 160, 89, 0.35);
+    transition: all 0.25s ease;
+}
+
+.emissary-submit-btn:hover {
+    background: #ECC880;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(197, 160, 89, 0.5);
+}
+
+/* 5. GAZETTE INVITATIONS */
+.gazette-invitation-card {
+    background: #140E0A;
+    border: 1.5px solid rgba(212, 175, 55, 0.3);
+    border-radius: 24px;
+    padding: 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2rem;
+}
+
+.gazette-tag {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: #ECC880;
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+}
+
+.gazette-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.85rem;
+    color: #FAF5EE;
+    margin: 0 0 0.5rem;
+}
+
+.gazette-desc {
+    color: #A99B88;
+    font-size: 0.9rem;
+    max-width: 540px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.gazette-form {
+    display: flex;
+    gap: 10px;
+    min-width: 380px;
+}
+
+@media (max-width: 600px) {
+    .gazette-form {
+        min-width: 100%;
+        flex-direction: column;
+    }
+}
+
+.gazette-input {
+    flex: 1;
+    padding: 12px 18px;
+    border-radius: 50px;
+    background: #0E0906;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #FAF5EE;
+    font-family: inherit;
+    font-size: 0.88rem;
+    outline: none;
+}
+
+.gazette-btn {
+    padding: 12px 24px;
+    border-radius: 50px;
+    background: #C5A059;
+    border: none;
+    color: #120A05;
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.gazette-btn:hover {
+    background: #ECC880;
+}

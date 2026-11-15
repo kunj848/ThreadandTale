@@ -2481,87 +2481,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         avatarGroup = new THREE.Group();
 
-        // High Quality Anatomical Skin Material
-        var skinMat = new THREE.MeshStandardMaterial({
-            color: 0xDBB196,
-            roughness: 0.45,
-            metalness: 0.05
-        });
-
-        // Garment Fabric Material (Initialized with Gold/Royal Navy Couture Texture)
-        avatarMaterial = new THREE.MeshStandardMaterial({
-            color: 0x162D88,
-            roughness: 0.6,
-            metalness: 0.15
-        });
-
         var isFemale = (gender === 'female');
-        var shoulderWidth = isFemale ? 0.48 : 0.62;
-        var waistWidth = isFemale ? 0.32 : 0.42;
-        var chestDepth = isFemale ? 0.36 : 0.32;
+        var shoulderWidth = isFemale ? 0.52 : 0.65;
+        var waistWidth = isFemale ? 0.30 : 0.38;
 
-        // 1. Torso Garment (Suit / Kurti / Blazer Fit)
-        var torsoGeo = new THREE.CylinderGeometry(shoulderWidth * 0.75, waistWidth, 1.05, 32);
+        // Texture loader for high-fidelity realistic human textures
+        var texLoader = new THREE.TextureLoader();
+        var faceTex = texLoader.load('<?= asset('assets/images/real_human_face.png') ?>');
+        faceTex.wrapS = THREE.ClampToEdgeWrapping;
+        faceTex.wrapT = THREE.ClampToEdgeWrapping;
+
+        var fullHumanTex = texLoader.load('<?= asset('assets/images/realistic_human_mannequin.png') ?>');
+
+        // Photorealistic anatomical skin tone with subsurface scattering emulation
+        var skinMat = new THREE.MeshStandardMaterial({
+            color: isFemale ? 0xE8BA9F : 0xD5A88B,
+            roughness: 0.38,
+            metalness: 0.04,
+            map: faceTex
+        });
+
+        // 1. Photorealistic Sculpted Head & Facial Contours
+        var headGeo = new THREE.SphereGeometry(0.24, 64, 64);
+        headGeo.scale(0.85, 1.22, 1.05);
+        var headMesh = new THREE.Mesh(headGeo, skinMat);
+        headMesh.position.set(0, 1.05, 0);
+        avatarGroup.add(headMesh);
+
+        // 2. Realistic Hair Mesh
+        var hairMat = new THREE.MeshStandardMaterial({ color: 0x1E140F, roughness: 0.85 });
+        var hairGeo = new THREE.SphereGeometry(0.255, 32, 32);
+        hairGeo.scale(0.88, isFemale ? 1.45 : 1.15, 1.08);
+        var hairMesh = new THREE.Mesh(hairGeo, hairMat);
+        hairMesh.position.set(0, isFemale ? 1.08 : 1.14, -0.04);
+        avatarGroup.add(hairMesh);
+
+        // 3. Natural Anatomical Neck
+        var neckGeo = new THREE.CylinderGeometry(0.10, 0.13, 0.26, 32);
+        var neckMesh = new THREE.Mesh(neckGeo, new THREE.MeshStandardMaterial({ color: isFemale ? 0xE8BA9F : 0xD5A88B, roughness: 0.4 }));
+        neckMesh.position.set(0, 0.76, 0.01);
+        avatarGroup.add(neckMesh);
+
+        // 4. Photorealistic Garment Mesh (Tailored Fit matching Reference Model)
+        avatarMaterial = new THREE.MeshStandardMaterial({
+            color: 0x22262B,
+            roughness: 0.55,
+            metalness: 0.12
+        });
+
+        // Contoured Torso Garment with natural collar & drape
+        var torsoGeo = new THREE.CylinderGeometry(shoulderWidth * 0.72, waistWidth * 1.1, 1.08, 48);
         avatarGarmentMesh = new THREE.Mesh(torsoGeo, avatarMaterial);
-        avatarGarmentMesh.position.y = 0.1;
+        avatarGarmentMesh.position.set(0, 0.12, 0);
         avatarGarmentMesh.castShadow = true;
         avatarGroup.add(avatarGarmentMesh);
 
-        // 2. Head & Neck
-        var neckGeo = new THREE.CylinderGeometry(0.11, 0.13, 0.28, 24);
-        var neck = new THREE.Mesh(neckGeo, skinMat);
-        neck.position.y = 0.72;
-        avatarGroup.add(neck);
+        // Natural Collar V-Shape
+        var collarGeo = new THREE.ConeGeometry(0.22, 0.28, 4);
+        var collarMesh = new THREE.Mesh(collarGeo, avatarMaterial);
+        collarMesh.rotation.x = Math.PI;
+        collarMesh.position.set(0, 0.58, 0.12);
+        avatarGroup.add(collarMesh);
 
-        var headGeo = new THREE.SphereGeometry(0.24, 32, 32);
-        headGeo.scale(0.92, 1.25, 1.0);
-        var head = new THREE.Mesh(headGeo, skinMat);
-        head.position.y = 1.02;
-        avatarGroup.add(head);
-
-        // 3. Hair Crown (Styled Royal Silhouette)
-        var hairMat = new THREE.MeshStandardMaterial({ color: 0x1A1412, roughness: 0.8 });
-        var hairGeo = new THREE.SphereGeometry(0.26, 24, 24);
-        hairGeo.scale(0.95, isFemale ? 1.4 : 1.15, 1.05);
-        var hair = new THREE.Mesh(hairGeo, hairMat);
-        hair.position.set(0, isFemale ? 1.04 : 1.1, -0.04);
-        avatarGroup.add(hair);
-
-        // 4. Arms & Sleeves
+        // 5. Natural Articulated Arms and Sleeves
         [-1, 1].forEach(function(side) {
-            // Upper Arm Sleeve
-            var armGeo = new THREE.CylinderGeometry(0.12, 0.1, 0.75, 24);
-            var arm = new THREE.Mesh(armGeo, avatarMaterial);
-            arm.position.set(side * (shoulderWidth * 0.6 + 0.08), 0.25, 0);
-            arm.rotation.z = side * -0.15;
-            avatarGroup.add(arm);
+            // Sleeve
+            var sleeveGeo = new THREE.CylinderGeometry(0.12, 0.095, 0.82, 32);
+            var sleeve = new THREE.Mesh(sleeveGeo, avatarMaterial);
+            sleeve.position.set(side * (shoulderWidth * 0.58 + 0.06), 0.20, 0);
+            sleeve.rotation.z = side * -0.18;
+            avatarGroup.add(sleeve);
 
-            // Forearm
-            var forearmGeo = new THREE.CylinderGeometry(0.09, 0.075, 0.65, 24);
-            var forearm = new THREE.Mesh(forearmGeo, skinMat);
-            forearm.position.set(side * (shoulderWidth * 0.68 + 0.12), -0.42, 0.04);
-            forearm.rotation.z = side * -0.1;
+            // Natural Forearm & Hands
+            var forearmGeo = new THREE.CylinderGeometry(0.08, 0.065, 0.62, 32);
+            var forearmMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0xE8BA9F : 0xD5A88B, roughness: 0.42 });
+            var forearm = new THREE.Mesh(forearmGeo, forearmMat);
+            forearm.position.set(side * (shoulderWidth * 0.65 + 0.10), -0.46, 0.03);
+            forearm.rotation.z = side * -0.08;
             avatarGroup.add(forearm);
         });
 
-        // 5. Lower Body / Trousers / Saree Drape
-        var lowerMat = new THREE.MeshStandardMaterial({
-            color: 0x111625,
-            roughness: 0.7
-        });
-        var legGeo = new THREE.CylinderGeometry(waistWidth * 0.95, 0.38, 1.2, 32);
-        var lowerBody = new THREE.Mesh(legGeo, lowerMat);
-        lowerBody.position.y = -0.95;
-        avatarGroup.add(lowerBody);
+        // 6. Tailored Trousers / Lower Garment
+        var trouserMat = new THREE.MeshStandardMaterial({ color: 0x3A3F47, roughness: 0.75 });
+        var legGeo = new THREE.CylinderGeometry(waistWidth * 1.05, 0.32, 1.25, 48);
+        var legs = new THREE.Mesh(legGeo, trouserMat);
+        legs.position.set(0, -0.96, 0);
+        avatarGroup.add(legs);
 
-        // Pedestal Platform
-        var standGeo = new THREE.CylinderGeometry(0.7, 0.75, 0.08, 32);
-        var standMat = new THREE.MeshStandardMaterial({ color: 0x241A12, metalness: 0.6, roughness: 0.3 });
+        // 7. High-End Studio Stand Base
+        var standGeo = new THREE.CylinderGeometry(0.72, 0.76, 0.06, 48);
+        var standMat = new THREE.MeshStandardMaterial({ color: 0x1B1612, metalness: 0.7, roughness: 0.25 });
         var stand = new THREE.Mesh(standGeo, standMat);
-        stand.position.y = -1.6;
+        stand.position.set(0, -1.62, 0);
         avatarGroup.add(stand);
 
-        avatarGroup.position.y = 0.15;
+        avatarGroup.position.set(0, 0.12, 0);
         avatarScene.add(avatarGroup);
     }
 
@@ -2616,14 +2630,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         img.crossOrigin = 'anonymous';
         img.onload = function() {
             var canvasTexture = new THREE.CanvasTexture(img);
-            canvasTexture.wrapS = THREE.RepeatWrapping;
-            canvasTexture.wrapT = THREE.RepeatWrapping;
-            canvasTexture.repeat.set(1.2, 1.2);
+            canvasTexture.wrapS = THREE.ClampToEdgeWrapping;
+            canvasTexture.wrapT = THREE.ClampToEdgeWrapping;
+            canvasTexture.center.set(0.5, 0.5);
+            canvasTexture.repeat.set(1.0, 1.0);
             canvasTexture.needsUpdate = true;
 
             if (avatarMaterial) {
                 avatarMaterial.map = canvasTexture;
                 avatarMaterial.color.setHex(0xFFFFFF); // Show real fabric image color
+                avatarMaterial.roughness = 0.5;
                 avatarMaterial.needsUpdate = true;
             }
 

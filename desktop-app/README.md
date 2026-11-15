@@ -39,3 +39,4 @@ Launch_Desktop_App.bat
   - `Ctrl + A`: AI Copilot & Business Insights
   - `Ctrl + R`: Refresh Store Data
   - `F11`: Fullscreen Haute Couture Mode
+

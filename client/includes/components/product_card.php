@@ -109,3 +109,4 @@ $detailUrl = base_url('client/product-details.php?slug=' . urlencode($pSlug));
         </div>
     </div>
 </div>
+

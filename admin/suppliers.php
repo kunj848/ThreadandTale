@@ -212,3 +212,4 @@ $suppliers = $db->fetchAll("SELECT * FROM suppliers ORDER BY id ASC");
     </div>
 </body>
 </html>
+
