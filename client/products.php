@@ -54,26 +54,27 @@ foreach ($rawProducts as $index => $rp) {
     }
     $availableSilhouettes[$silhouette] = ucwords(str_replace('-', ' ', $silhouette));
 
-    // Dynamic Colors parsing
+    // Dynamic Colors parsing strictly from Database
     $colors = [];
     if (!empty($rp['colors'])) {
         $parsedColors = is_string($rp['colors']) ? json_decode($rp['colors'], true) : $rp['colors'];
         if (is_array($parsedColors)) {
             foreach ($parsedColors as $col) {
                 if (is_array($col) && !empty($col['hex'])) {
-                    $colors[] = $col['hex'];
+                    $colors[] = [
+                        'hex' => $col['hex'],
+                        'name' => $col['name'] ?? '',
+                        'image' => $col['image'] ?? ''
+                    ];
                 } elseif (is_string($col) && strpos($col, '#') === 0) {
-                    $colors[] = $col;
+                    $colors[] = [
+                        'hex' => $col,
+                        'name' => '',
+                        'image' => ''
+                    ];
                 }
             }
         }
-    }
-    if (empty($colors)) {
-        if (strpos($lowerName, 'red') !== false) $colors = ['#800020', '#140E0A'];
-        elseif (strpos($lowerName, 'blue') !== false) $colors = ['#161B33', '#C5A059'];
-        elseif (strpos($lowerName, 'black') !== false) $colors = ['#140E0A', '#382A1E'];
-        elseif (strpos($lowerName, 'yellow') !== false || strpos($lowerName, 'gold') !== false) $colors = ['#C5A059', '#F4E2B5'];
-        else $colors = ['#C5A059', '#140E0A'];
     }
 
     // Dynamic Sizes parsing
@@ -336,11 +337,21 @@ $countChild = count(array_filter($displayPieces, fn($p) => $p['category'] === 'c
                                         <div class="atelier-label">ATELIER VALUE</div>
                                         <div class="salon-price-tag">₹<?= number_format($price) ?></div>
                                     </div>
+                                    <?php if (!empty($piece['colors'])): ?>
                                     <div class="salon-card-swatches">
-                                        <?php foreach ($piece['colors'] as $c): ?>
-                                            <span class="swatch-dot" style="background: <?= $c ?>;"></span>
+                                        <?php foreach ($piece['colors'] as $c): 
+                                            $hex = is_array($c) ? ($c['hex'] ?? '') : $c;
+                                            $cName = is_array($c) ? ($c['name'] ?? '') : '';
+                                            $cImg = is_array($c) && !empty($c['image']) ? asset($c['image']) : '';
+                                            if (empty($hex)) continue;
+                                        ?>
+                                            <span class="swatch-dot" 
+                                                  style="background: <?= e($hex) ?>;" 
+                                                  title="<?= e($cName ?: $hex) ?>"
+                                                  <?= !empty($cImg) ? 'data-variant-img="' . e($cImg) . '" onclick="var img=this.closest(\'.salon-product-card\').querySelector(\'.salon-card-img\'); if(img){ img.src=this.getAttribute(\'data-variant-img\'); }"' : '' ?>></span>
                                         <?php endforeach; ?>
                                     </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </article>
