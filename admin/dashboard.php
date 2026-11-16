@@ -1814,12 +1814,13 @@ foreach ($dailyRevenueMap as $dVal) {
                     <?php endforeach; ?>
                 </select>
 
-                <!-- Stock Status Filter -->
+                <!-- Stock Status Filter with Critical Low Stock (< 5) -->
                 <select id="inventoryStatusFilter" onchange="filterInventoryProducts()" class="card-filter-select" aria-label="Filter by Status">
                     <option value="all">All Stock Status</option>
-                    <option value="in_stock">In Stock</option>
+                    <option value="critical_low">🚨 Low Stock Size (< 5 Units)</option>
                     <option value="low_stock">Low Stock (&le; threshold)</option>
                     <option value="out_of_stock">Out of Stock (0)</option>
+                    <option value="in_stock">In Stock (&ge; threshold)</option>
                 </select>
 
                 <!-- Sort Filter -->
@@ -1984,9 +1985,23 @@ foreach ($dailyRevenueMap as $dVal) {
             const cat = row.getAttribute('data-category') || '';
             const status = row.getAttribute('data-status') || '';
 
+            const stockVal = parseInt(row.getAttribute('data-stock') || '0', 10);
             const matchSearch = !searchVal || name.includes(searchVal) || sku.includes(searchVal);
             const matchCat = (catVal === 'all') || cat.includes(catVal);
-            const matchStatus = (statusVal === 'all') || (status === statusVal);
+            let matchStatus = false;
+            if (statusVal === 'all') {
+                matchStatus = true;
+            } else if (statusVal === 'critical_low') {
+                matchStatus = (stockVal < 5);
+            } else if (statusVal === 'out_of_stock') {
+                matchStatus = (stockVal <= 0);
+            } else if (statusVal === 'low_stock') {
+                matchStatus = (status === 'low_stock' || stockVal < 10);
+            } else if (statusVal === 'in_stock') {
+                matchStatus = (status === 'in_stock' && stockVal >= 5);
+            } else {
+                matchStatus = (status === statusVal);
+            }
 
             if (matchSearch && matchCat && matchStatus) {
                 row.style.display = '';

@@ -754,6 +754,115 @@ HTML;
 HTML;
     }
 
+
+    /**
+     * Send Out of Stock / Low Stock Alert Email to Registered Administrator
+     * Triggers automatically when size stock drops below 5 (or 0)
+     */
+    public static function sendLowStockAlertEmail(
+        string $productName,
+        string $sizeName,
+        int $stockRemaining,
+        string $productImageUrl = '',
+        string $colorName = ''
+    ): array {
+        $cfg = self::getConfig();
+        $adminEmail = $cfg['admin_registered_email'] ?? 'threadtale280@gmail.com';
+        $adminName = 'Administrator';
+
+        $isOutOfStock = ($stockRemaining <= 0);
+        $statusText = $isOutOfStock ? 'OUT OF STOCK' : 'LOW STOCK ALERT (< 5)';
+        $badgeColor = $isOutOfStock ? '#DC2626' : '#F59E0B';
+
+        $subject = "🚨 {$statusText}: {$productName} (Size {$sizeName}) is {$statusText}";
+        $htmlBody = self::buildLowStockEmailHtml($adminName, $productName, $sizeName, $stockRemaining, $productImageUrl, $colorName, $isOutOfStock);
+        $plainText = "URGENT INVENTORY ALERT:
+Product: {$productName}
+Size: {$sizeName}
+Color: {$colorName}
+Stock Remaining: {$stockRemaining}
+Status: {$statusText}
+
+Please restock immediately in Thread & Tale Admin Portal.";
+
+        return self::sendMail($adminEmail, $adminName, $subject, $htmlBody, $plainText);
+    }
+
+    /**
+     * HTML Template for Low Stock / Out of Stock Alert
+     */
+    private static function buildLowStockEmailHtml(
+        string $adminName,
+        string $productName,
+        string $sizeName,
+        int $stockRemaining,
+        string $productImageUrl,
+        string $colorName,
+        bool $isOutOfStock
+    ): string {
+        $year = date('Y');
+        $imgTag = !empty($productImageUrl) 
+            ? '<img src="' . htmlspecialchars($productImageUrl) . '" alt="' . htmlspecialchars($productName) . '" style="width:120px; height:120px; object-fit:cover; border-radius:12px; border:1.5px solid #E5B869; display:block; margin:0 auto 16px;">'
+            : '';
+        $statusBadge = $isOutOfStock ? 'OUT OF STOCK (0 Items)' : "CRITICAL LOW STOCK ({$stockRemaining} Left)";
+        $badgeBg = $isOutOfStock ? 'rgba(239, 68, 68, 0.2)' : 'rgba(245, 158, 11, 0.2)';
+        $badgeColor = $isOutOfStock ? '#EF4444' : '#F59E0B';
+        $colorInfo = !empty($colorName) ? "<p style='margin:4px 0; color:#CBD5E1;'><strong>Color Variant:</strong> " . htmlspecialchars($colorName) . "</p>" : "";
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Inventory Alert</title>
+</head>
+<body style="margin:0; padding:0; background:#0B0711; font-family:'Plus Jakarta Sans', Arial, sans-serif; color:#E2E8F0;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0B0711; padding:30px 10px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px; background:linear-gradient(145deg, #181024 0%, #0F0A18 100%); border-radius:18px; border:1.5px solid rgba(229, 184, 105, 0.4); box-shadow:0 20px 50px rgba(0,0,0,0.7); overflow:hidden;">
+          <tr>
+            <td style="padding:24px 20px 18px; text-align:center; background:radial-gradient(circle at 50% 0%, rgba(229,184,105,0.2) 0%, transparent 75%); border-bottom:1px solid rgba(229,184,105,0.2);">
+              <h1 style="margin:0; font-size:20px; letter-spacing:2px; color:#FDE68A; text-transform:uppercase;">THREAD &amp; TALE</h1>
+              <div style="font-size:11px; letter-spacing:3px; color:#E5B869; text-transform:uppercase; margin-top:4px;">Inventory Intelligence Alert</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px 24px; text-align:center;">
+              <div style="display:inline-block; padding:6px 18px; border-radius:50px; background:{$badgeBg}; border:1px solid {$badgeColor}; color:{$badgeColor}; font-weight:800; font-size:12px; letter-spacing:1px; margin-bottom:18px;">
+                ⚠️ {$statusBadge}
+              </div>
+              {$imgTag}
+              <h2 style="margin:0 0 8px 0; font-size:20px; color:#FFFFFF;">{$productName}</h2>
+              <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(229,184,105,0.25); border-radius:12px; padding:16px; margin:16px 0; text-align:left; font-size:13.5px;">
+                <p style="margin:4px 0; color:#CBD5E1;"><strong>Product Name:</strong> {$productName}</p>
+                <p style="margin:4px 0; color:#CBD5E1;"><strong>Size:</strong> <span style="display:inline-block; padding:2px 8px; border-radius:4px; background:#E5B869; color:#0F0A18; font-weight:800;">{$sizeName}</span></p>
+                {$colorInfo}
+                <p style="margin:4px 0; color:#CBD5E1;"><strong>Remaining Stock:</strong> <span style="color:{$badgeColor}; font-weight:800; font-size:16px;">{$stockRemaining} Units</span></p>
+                <p style="margin:4px 0; color:#94A3B8; font-size:12px;">Stock dropped below minimum threshold (5 units). This size is now automatically marked as Low Stock / Disabled for customers.</p>
+              </div>
+              <p style="color:#A1A1AA; font-size:12.5px; line-height:1.6; margin:16px 0;">
+                Please replenish the inventory in the Admin Dashboard to keep purchases uninterrupted.
+              </p>
+              <a href="https://thread-and-tale-backend-v41h.onrender.com/admin/inventory.php" style="display:inline-block; background:linear-gradient(135deg, #FDE68A 0%, #E5B869 60%, #B3822E 100%); color:#0B0711; padding:12px 28px; border-radius:50px; text-decoration:none; font-weight:800; font-size:13px; box-shadow:0 6px 20px rgba(229,184,105,0.35);">
+                Manage Inventory &rarr;
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#07040B; padding:16px 20px; text-align:center; font-size:11px; color:#64748B; border-top:1px solid rgba(229,184,105,0.15);">
+              &copy; {$year} Thread &amp; Tale Haute Couture &bull; Automated Atelier Inventory System
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+HTML;
+    }
+
     private static function logMailActivity(string $recipient, string $subject, string $status, string $message): void {
         $logLine = sprintf(
             "[%s] [%s] TO: %s | SUBJ: %s | MSG: %s\n",

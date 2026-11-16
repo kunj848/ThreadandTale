@@ -666,6 +666,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .color-size-stock-input-box:focus-within {
             border-color: #8B5CF6;
         }
+        
+        .color-size-low-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 800;
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FCA5A5;
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .color-size-select option:disabled {
+            color: #9CA3AF;
+            background: #F3F4F6;
+        }
+
         .color-size-stock-input-box span {
             font-size: 11px;
             font-weight: 700;
@@ -2158,13 +2179,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var activeSize = sizes[0] || 'M';
         var totalStock = 0;
 
-        // Dropdown options for selected sizes:
+        // Dropdown options for selected sizes with real-time < 5 check
         var optionsHtml = '';
         var hiddenInputsHtml = '';
         sizes.forEach(function(sz, sIdx) {
             var defaultVal = 10;
             totalStock += defaultVal;
-            optionsHtml += `<option value="${sz}" ${sz === activeSize ? 'selected' : ''}>Size ${sz}</option>`;
+            var isLow = defaultVal < 5;
+            var label = isLow ? `Size ${sz} (Low Stock - Disabled)` : `Size ${sz}`;
+            optionsHtml += `<option value="${sz}" ${sz === activeSize ? 'selected' : ''} ${isLow ? 'disabled' : ''}>${label}</option>`;
             hiddenInputsHtml += `<input type="hidden" id="sizeStock_${idx}_${sz}" name="colors[${idx}][sizes][${sz}]" value="${defaultVal}">`;
         });
 
@@ -2178,6 +2201,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         <span>Stock:</span>
                         <input type="number" min="0" id="sizeStockInput_${idx}" value="10" oninput="handleVariantSizeStockInput('${idx}')">
                     </div>
+                    <span id="lowStockBadge_${idx}" class="color-size-low-badge" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i> Low Stock (&lt; 5)
+                    </span>
                     <div id="hiddenSizeInputs_${idx}">
                         ${hiddenInputsHtml}
                     </div>
@@ -2197,21 +2223,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     function handleVariantSizeChange(idx, size) {
         var hiddenInput = document.getElementById(`sizeStock_${idx}_${size}`);
         var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        var lowBadge = document.getElementById(`lowStockBadge_${idx}`);
         if (hiddenInput && stockDisplayInput) {
-            stockDisplayInput.value = hiddenInput.value || 0;
+            var val = parseInt(hiddenInput.value, 10) || 0;
+            stockDisplayInput.value = val;
+
+            if (val < 5) {
+                if (lowBadge) {
+                    lowBadge.style.display = 'inline-flex';
+                    lowBadge.innerHTML = val === 0 
+                        ? '<i class="fas fa-ban"></i> OUT OF STOCK' 
+                        : `<i class="fas fa-exclamation-triangle"></i> LOW STOCK (${val} Left)`;
+                }
+            } else {
+                if (lowBadge) lowBadge.style.display = 'none';
+            }
         }
     }
 
     function handleVariantSizeStockInput(idx) {
         var select = document.getElementById(`sizeSelect_${idx}`);
         var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        var lowBadge = document.getElementById(`lowStockBadge_${idx}`);
         if (!select || !stockDisplayInput) return;
+
         var activeSize = select.value;
+        var currentVal = parseInt(stockDisplayInput.value, 10);
+        if (isNaN(currentVal)) currentVal = 0;
+
         var hiddenInput = document.getElementById(`sizeStock_${idx}_${activeSize}`);
         if (hiddenInput) {
-            hiddenInput.value = parseInt(stockDisplayInput.value, 10) || 0;
+            hiddenInput.value = currentVal;
         }
+
+        // Check if stock < 5: Disable size & show low stock badge
+        var opt = select.querySelector(`option[value="${activeSize}"]`);
+        if (currentVal < 5) {
+            if (lowBadge) {
+                lowBadge.style.display = 'inline-flex';
+                lowBadge.innerHTML = currentVal === 0 
+                    ? '<i class="fas fa-ban"></i> OUT OF STOCK' 
+                    : `<i class="fas fa-exclamation-triangle"></i> LOW STOCK (${currentVal} Left)`;
+            }
+            if (opt) {
+                opt.disabled = true;
+                opt.textContent = `Size ${activeSize} (Low Stock: ${currentVal})`;
+            }
+
+            // Automatically dispatch out-of-stock / low-stock email alert to registered email
+            triggerLowStockEmailAlert(idx, activeSize, currentVal);
+        } else {
+            if (lowBadge) lowBadge.style.display = 'none';
+            if (opt) {
+                opt.disabled = false;
+                opt.textContent = `Size ${activeSize}`;
+            }
+        }
+
         updateRowTotalStock(idx);
+    }
+
+    var _stockAlertDebounce = {};
+    function triggerLowStockEmailAlert(idx, size, stock) {
+        var pNameInput = document.getElementById('pName');
+        var productName = pNameInput ? pNameInput.value.trim() : 'Thread & Tale Couture Cloths';
+        if (!productName) productName = 'Couture Garment';
+
+        // Variant Color Name
+        var colInput = document.querySelector(`input[name="colors[${idx}][name]"]`);
+        var colorName = colInput ? colInput.value.trim() : 'Variant';
+
+        // Variant Image
+        var imgThumb = document.querySelector(`#tshirtWrap_${idx} img`);
+        var imageUrl = imgThumb ? imgThumb.src : '';
+
+        var alertKey = `${productName}_${colorName}_${size}_${stock}`;
+        if (_stockAlertDebounce[alertKey]) return;
+        _stockAlertDebounce[alertKey] = true;
+
+        fetch('../api/v1/notify-low-stock.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                product_name: productName,
+                size: size,
+                color_name: colorName,
+                stock: stock,
+                image_url: imageUrl
+            })
+        }).then(r => r.json()).then(data => {
+            console.log('Low stock alert dispatched to registered email:', data);
+        }).catch(err => console.warn('Alert dispatch note:', err));
     }
 
     function updateRowTotalStock(idx) {

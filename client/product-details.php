@@ -102,6 +102,18 @@ if (empty($sizes)) {
     $sizes = ['S', 'M', 'L', 'XL'];
 }
 
+// Compute dynamic stock per size (Disable size if stock < 5)
+$sizeStockMap = [];
+if (is_array($variantsList)) {
+    foreach ($variantsList as $v) {
+        $szKey = strtoupper(trim($v['size'] ?? ''));
+        if ($szKey !== '') {
+            $sizeStockMap[$szKey] = (int)($v['stock'] ?? ($v['stock_quantity'] ?? 10));
+        }
+    }
+}
+$globalProductStock = (int)($product['stock_quantity'] ?? 10);
+
 // Compute dynamic price per size (reflecting size variants / delta)
 $sizePriceMap = [];
 $variantsList = [];
@@ -518,6 +530,15 @@ body {
     transition: all 0.2s;
     padding: 0 12px;
 }
+
+.atelier-size-pill.disabled-low-stock {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+    border-color: rgba(239, 68, 68, 0.4) !important;
+    background: rgba(239, 68, 68, 0.06) !important;
+    text-decoration: line-through;
+}
+
 .atelier-size-pill.active, .atelier-size-pill:hover {
     background: rgba(197, 160, 89, 0.2);
     border-color: var(--detail-gold);
@@ -1079,13 +1100,23 @@ body {
                     <div class="sizes-grid-options">
                         <?php foreach ($sizes as $idx => $s): 
                             $sPrice = $sizePriceMap[$s] ?? $basePrice;
+                            $sUpper = strtoupper(trim($s));
+                            $sStock = isset($sizeStockMap[$sUpper]) ? $sizeStockMap[$sUpper] : $globalProductStock;
+                            $isLowStock = ($sStock < 5);
+                            $isOut = ($sStock <= 0);
                         ?>
                             <button type="button" 
-                                    class="atelier-size-pill <?= $s === $initialSelectedSize ? 'active' : '' ?>" 
+                                    class="atelier-size-pill <?= ($s === $initialSelectedSize && !$isLowStock) ? 'active' : '' ?> <?= $isLowStock ? 'disabled-low-stock' : '' ?>" 
                                     data-size="<?= e($s) ?>"
                                     data-price="<?= $sPrice ?>"
-                                    onclick="selectAtelierSize(this)">
-                                <?= e($s) ?>
+                                    data-stock="<?= $sStock ?>"
+                                    <?= $isLowStock ? 'disabled title="Size ' . e($s) . ' is currently Out of Stock / Low Stock (< 5)"' : 'onclick="selectAtelierSize(this)"' ?>>
+                                <span><?= e($s) ?></span>
+                                <?php if ($isOut): ?>
+                                    <small style="display:block; font-size:9px; color:#EF4444; font-weight:800; line-height:1;">Out of Stock</small>
+                                <?php elseif ($isLowStock): ?>
+                                    <small style="display:block; font-size:9px; color:#F59E0B; font-weight:800; line-height:1;">Low Stock (<?= $sStock ?>)</small>
+                                <?php endif; ?>
                             </button>
                         <?php endforeach; ?>
                     </div>
