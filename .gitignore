@@ -41,6 +41,17 @@ test_*.js
 test_*.php
 admin/*-full.php
 admin/*.bak
+*.pyc
+__pycache__/
+desktop-app/dist/
+check_*.php
+execute_*.php
+find_*.php
+inspect_*.php
+locate_*.php
+patch_*.php
+read_*.php
+downloads/
 
 # Storage Reports (Archive locally, keep folder)
 storage/reports/*.pdf

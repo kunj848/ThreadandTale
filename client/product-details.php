@@ -1123,66 +1123,6 @@ body {
         </div>
 
         <!-- ==========================================================================
-             2. TEXTILE STORY & ACCORDION SPECIFICATIONS
-             ========================================================================== -->
-        <div class="textile-specs-section">
-            <div class="textile-story-col">
-                <div class="gold-section-tag">Haute Horlogerie of Textiles</div>
-                <h2 class="story-heading">Hand-Forged Threads &amp; Generational Royal Weaves</h2>
-                <div class="story-paragraph">
-                    <?= !empty($product['description']) ? $product['description'] : 'Each couture creation undergoes dozens of hours of meticulous hand-embroidery at our private ateliers. Real gold thread filaments are woven around pure natural mulberry silk to achieve a mesmerizing, light-catching sheen and heirloom longevity across generations.' ?>
-                </div>
-
-                <div class="atelier-stats-duo">
-                    <div class="stat-duo-item">
-                        <div class="stat-num">48h</div>
-                        <div class="stat-label">Artisan Hand-Creation</div>
-                    </div>
-                    <div class="stat-duo-item">
-                        <div class="stat-num">24k</div>
-                        <div class="stat-label">Gold Filament Accent</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Accordion Specs -->
-            <div class="specs-accordion-col">
-                <div class="luxury-accordion-item">
-                    <button type="button" class="accordion-header-btn" onclick="toggleAccordion(this)">
-                        <span><i class="fas fa-scroll header-icon"></i> Fabric Provenance &amp; Origin</span>
-                        <i class="fas fa-chevron-down acc-arrow"></i>
-                    </button>
-                    <div class="accordion-content-panel">
-                        &bull; <strong>Primary Weave:</strong> 100% Virgin Handspun Silk &amp; Regal Brocade sourced strictly from regenerative master farms in Varanasi and Biella.<br>
-                        &bull; <strong>Embroidered Crest:</strong> 24-Karat gold finish metallic bullion wrapped over finest grade-6A mulberry silk fibers.<br>
-                        &bull; <strong>Inner Lining:</strong> 100% Cupro Bemberg jacquard weave for supreme breathability and frictionless drape.<br>
-                        &bull; <strong>Fastenings:</strong> Hand-carved horn buttons with hand-sewn chamfer edges.
-                    </div>
-                </div>
-
-                <div class="luxury-accordion-item">
-                    <button type="button" class="accordion-header-btn" onclick="toggleAccordion(this)">
-                        <span><i class="fas fa-ruler-combined header-icon"></i> Bespoke Tailoring &amp; Sizing Guide</span>
-                        <i class="fas fa-chevron-down acc-arrow"></i>
-                    </button>
-                    <div class="accordion-content-panel" style="display: none;">
-                        Our master artisans tailor each piece with generous internal seam allowances of up to 4cm, enabling personalized salon adjustments. Our concierge emissaries can also coordinate a private fitting session upon arrival.
-                    </div>
-                </div>
-
-                <div class="luxury-accordion-item">
-                    <button type="button" class="accordion-header-btn" onclick="toggleAccordion(this)">
-                        <span><i class="fas fa-box-open header-icon"></i> Armored Delivery &amp; Salon Allocations</span>
-                        <i class="fas fa-chevron-down acc-arrow"></i>
-                    </button>
-                    <div class="accordion-content-panel" style="display: none;">
-                        Dispatched in our signature monogrammed gold-stamped vault box with archival cedar wood hanger and breathable dust garment suit cover. Shipped via temperature-controlled insured express courier.
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- ==========================================================================
              3. COMPLETE THE GOLDEN LOOK
              ========================================================================== -->
         <?php if (!empty($relatedPieces)): ?>
@@ -1281,21 +1221,6 @@ body {
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- ==========================================================================
-             5. SALON VIP GAZETTE
-             ========================================================================== -->
-        <div class="salon-gazette-bar">
-            <div class="gold-section-tag">Private Salon Gazette</div>
-            <h2 class="gazette-title">Invitations to Vernissages &amp; Private Drops</h2>
-            <div class="gazette-desc">
-                Enter your correspondence details to receive bespoke runway showcases, private allocations, and personal trunk show invitations.
-            </div>
-            <form class="gazette-form" onsubmit="event.preventDefault(); alert('✨ Welcome to Thread & Tale Private Salon Gazette.');">
-                <input type="email" class="gazette-input" placeholder="patron@salon-couture.com" required>
-                <button type="submit" class="gazette-submit-btn">Join Us</button>
-            </form>
         </div>
 
     </div>
