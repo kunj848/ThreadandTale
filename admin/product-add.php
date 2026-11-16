@@ -1782,17 +1782,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </div>
                             </div>
 
-                            <!-- Cloud Upload Dropzone -->
+                            <!-- Cloud Upload Dropzone with Multiple Image Support -->
                             <div class="padd-dropzone" id="imageDropzone" onclick="document.getElementById('multiImageInput').click();">
                                 <div class="padd-dropzone-cloud-icon"><i class="fas fa-cloud-upload-alt"></i></div>
-                                <div class="padd-dropzone-title">Drag & Drop Images Here</div>
-                                <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12.5px;">or <span class="click-browse">click to browse</span></div>
-                                <div class="padd-dropzone-sub">
-                                    <i class="fas fa-check-circle"></i> Supports: JPG, PNG, WebP | Max Size: 5MB per image
+                                <div class="padd-dropzone-title">Drag &amp; Drop Multiple Images Here</div>
+                                <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12px; margin-top: 2px;">
+                                    or <span class="click-browse" style="font-weight: 700; text-decoration: underline;">browse multiple files</span>
+                                </div>
+                                <div class="padd-dropzone-sub" style="margin-top: 6px;">
+                                    <i class="fas fa-check-circle" style="color: #10B981;"></i> Supports multiple: JPG, PNG, WebP | Max: 5MB
                                 </div>
                             </div>
-                            <input type="file" name="product_images[]" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
+                            <input type="file" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
                             <input type="hidden" name="primary_image_index" id="primaryImageIndex" value="0">
+
+                            <!-- Top action bar above gallery preview -->
+                            <div id="galleryActionsBar" style="display: none; align-items: center; justify-content: space-between; margin-top: 14px; padding: 6px 4px;">
+                                <span style="font-size: 12px; font-weight: 700; color: #4B5563;">
+                                    <i class="fas fa-images" style="color: #7C3AED; margin-right: 4px;"></i> Uploaded (<span id="galleryUploadedCount">0</span> images)
+                                </span>
+                                <button type="button" onclick="document.getElementById('multiImageInput').click();" style="background: #F3E8FF; border: 1px dashed #A78BFA; color: #6D28D9; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                    <i class="fas fa-plus"></i> Add More
+                                </button>
+                            </div>
 
                             <!-- Gallery Preview Grid matching mockup 2 -->
                             <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
@@ -2738,98 +2750,143 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     });
 
     var uploadedMasterImageBase64 = null;
+    var accumulatedProductFiles = []; // Persistent store for all selected/uploaded files
 
-    function handleMultiImageSelect(input) {
-        var grid = document.getElementById('galleryPreviewGrid');
-        if (!grid || !input || !input.files) return;
+    function syncAccumulatedFilesToForm() {
+        var form = document.getElementById('productForm') || document.querySelector('form');
+        if (!form) return;
 
-        if (input.files && input.files.length > 0) {
-            // First file to validate
-            var primaryFile = input.files[0];
-            var valReader = new FileReader();
-            valReader.onload = function(ve) {
-                var base64Data = ve.target.result;
-                
-                // Show AI Validating Indicator on dropzone
-                var dropzone = document.getElementById('imageDropzone');
-                var originalDropzoneHtml = dropzone ? dropzone.innerHTML : '';
-                if (dropzone) {
-                    dropzone.innerHTML = `
-                        <div style="padding: 24px 0; text-align: center;">
-                            <i class="fas fa-microchip fa-spin" style="font-size: 36px; color: #8B5CF6; margin-bottom: 12px;"></i>
-                            <div style="font-size: 14px; font-weight: 700; color: #1F2937;">AI Checking Garment Image...</div>
-                            <div style="font-size: 12px; color: #6B7280; margin-top: 4px;">કપડાં (Clothing) ની ઇમેજ વેરિફાય થઈ રહી છે...</div>
-                        </div>
-                    `;
-                }
+        // Remove old hidden file inputs
+        var oldInputs = form.querySelectorAll('input.synced-product-file');
+        oldInputs.forEach(function(el) { el.remove(); });
 
-                var vfd = new FormData();
-                vfd.append('image_base64', base64Data);
+        var dt = new DataTransfer();
+        accumulatedProductFiles.forEach(function(f) {
+            dt.items.add(f);
+        });
 
-                fetch('<?= base_url('admin/api/validate_garment.php') ?>', { method: 'POST', body: vfd })
-                    .then(r => r.json())
-                    .then(res => {
-                        if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
+        // Create or update real form input with all accumulated files
+        var existingReal = document.getElementById('realProductFilesInput');
+        if (!existingReal) {
+            existingReal = document.createElement('input');
+            existingReal.type = 'file';
+            existingReal.name = 'product_images[]';
+            existingReal.id = 'realProductFilesInput';
+            existingReal.multiple = true;
+            existingReal.style.display = 'none';
+            form.appendChild(existingReal);
+        }
+        existingReal.files = dt.files;
 
-                        if (res.success && res.is_garment === false) {
-                            // Block non-garment image!
-                            input.value = '';
-                            uploadedMasterImageBase64 = null;
-                            grid.innerHTML = '';
-                            alert('❌ AI Validation Error:\nઆ ઈમેજ કપડાં (Clothing/Garments) ની નથી!\n' +
-                                  (res.message || 'માત્ર કપડાં (T-Shirts, Shirts, Kurtis, Dresses, Suits) ની ઇમેજ જ અપલોડ કરી શકાશે. પ્રાણીઓ, કુદરતી દ્રશ્યો કે અન્ય ફોટો માન્ય નથી.'));
-                            return;
-                        }
-
-                        // Garment validated! Proceed with populating preview
-                        populateGalleryAndEnableAiVariants(input);
-                    })
-                    .catch(err => {
-                        if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
-                        populateGalleryAndEnableAiVariants(input);
-                    });
-            };
-            valReader.readAsDataURL(primaryFile);
+        // Update count badge & show/hide action bar
+        var countSpan = document.getElementById('galleryUploadedCount');
+        var actionsBar = document.getElementById('galleryActionsBar');
+        if (countSpan) countSpan.textContent = accumulatedProductFiles.length;
+        if (actionsBar) {
+            actionsBar.style.display = accumulatedProductFiles.length > 0 ? 'flex' : 'none';
         }
     }
 
-    function populateGalleryAndEnableAiVariants(input) {
+    function handleMultiImageSelect(input) {
+        if (!input || !input.files || input.files.length === 0) return;
+
+        var newFiles = Array.from(input.files);
+        // Reset picker so same file can be re-selected if needed
+        input.value = '';
+
+        // Validate first new file for garment verification
+        var primaryCandidate = newFiles[0];
+        var valReader = new FileReader();
+        valReader.onload = function(ve) {
+            var base64Data = ve.target.result;
+
+            var dropzone = document.getElementById('imageDropzone');
+            var originalDropzoneHtml = dropzone ? dropzone.innerHTML : '';
+            if (dropzone) {
+                dropzone.innerHTML = `
+                    <div style="padding: 16px 0; text-align: center;">
+                        <i class="fas fa-microchip fa-spin" style="font-size: 28px; color: #8B5CF6; margin-bottom: 8px;"></i>
+                        <div style="font-size: 13px; font-weight: 700; color: #1F2937;">AI Checking Garment Images...</div>
+                        <div style="font-size: 11.5px; color: #6B7280; margin-top: 3px;">કપડાં (Clothing) ની ઇમેજ વેરિફાય થઈ રહી છે...</div>
+                    </div>
+                `;
+            }
+
+            var vfd = new FormData();
+            vfd.append('image_base64', base64Data);
+
+            fetch('<?= base_url('admin/api/validate_garment.php') ?>', { method: 'POST', body: vfd })
+                .then(r => r.json())
+                .then(res => {
+                    if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
+
+                    if (res.success && res.is_garment === false) {
+                        alert('❌ AI Validation Error:\nઆ ઈમેજ કપડાં (Clothing/Garments) ની નથી!\n' +
+                              (res.message || 'માત્ર કપડાં ની ઇમેજ જ અપલોડ કરી શકાશે.'));
+                        return;
+                    }
+
+                    // Append new files to accumulated list
+                    newFiles.forEach(function(f) {
+                        accumulatedProductFiles.push(f);
+                    });
+                    renderAccumulatedGalleryPreviews();
+                })
+                .catch(err => {
+                    if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
+                    newFiles.forEach(function(f) {
+                        accumulatedProductFiles.push(f);
+                    });
+                    renderAccumulatedGalleryPreviews();
+                });
+        };
+        valReader.readAsDataURL(primaryCandidate);
+    }
+
+    function renderAccumulatedGalleryPreviews() {
         var grid = document.getElementById('galleryPreviewGrid');
-        if (!grid || !input || !input.files) return;
+        if (!grid) return;
 
         grid.innerHTML = '';
-        for (var i = 0; i < input.files.length; i++) {
-            (function(file, idx) {
-                var reader = new FileReader();
-                reader.onload = function(e) {
-                    var box = document.createElement('div');
-                    box.className = 'padd-gallery-thumb-box' + (idx === 0 ? ' is-primary' : '');
-                    box.id = 'thumb_box_' + idx;
-                    box.setAttribute('data-idx', idx);
-                    box.onclick = function() { setPrimaryImage(idx); };
-                    box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
-                        '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (idx === 0 ? 'Main' : 'Gallery') + '</span>' +
-                        '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
-                    grid.appendChild(box);
-
-                    // If primary image uploaded, store for AI recoloring, update Color Variants preview,
-                    // and automatically trigger AI Fashion Vision for Description, Summary & Highlights
-                    if (idx === 0) {
-                        uploadedMasterImageBase64 = e.target.result;
-                        updateColorVariantsPreviewWithUploadedImage(e.target.result);
-                        autoGenerateCopyFromImage(file.name, e.target.result);
-
-
-                        if (typeof applyTextureToAvatar === 'function') {
-                            // 3D Avatar removed
-                        }
-                    }
-                };
-                reader.readAsDataURL(file);
-            })(input.files[i], i);
+        var pIdxInput = document.getElementById('primaryImageIndex');
+        var primaryIdx = parseInt(pIdxInput ? pIdxInput.value : 0) || 0;
+        if (primaryIdx >= accumulatedProductFiles.length) {
+            primaryIdx = 0;
+            if (pIdxInput) pIdxInput.value = '0';
         }
-        var pIdx = document.getElementById('primaryImageIndex');
-        if (pIdx) pIdx.value = '0';
+
+        accumulatedProductFiles.forEach(function(file, idx) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var isPrimary = (idx === primaryIdx);
+                var box = document.createElement('div');
+                box.className = 'padd-gallery-thumb-box' + (isPrimary ? ' is-primary' : '');
+                box.id = 'thumb_box_' + idx;
+                box.setAttribute('data-idx', idx);
+                box.onclick = function() { setPrimaryImage(idx); };
+                box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
+                    '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (isPrimary ? 'background:#7C3AED;' : 'background:rgba(0,0,0,0.6);') + '">' + (isPrimary ? 'Main' : 'Gallery') + '</span>' +
+                    '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBoxByIdx(' + idx + ')"><i class="fas fa-trash-alt"></i></button>';
+                grid.appendChild(box);
+
+                // If primary image, trigger auto-copy & recolor assistant
+                if (isPrimary) {
+                    uploadedMasterImageBase64 = e.target.result;
+                    updateColorVariantsPreviewWithUploadedImage(e.target.result);
+                    autoGenerateCopyFromImage(file.name, e.target.result);
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+
+        syncAccumulatedFilesToForm();
+    }
+
+    function removeThumbBoxByIdx(idx) {
+        if (idx >= 0 && idx < accumulatedProductFiles.length) {
+            accumulatedProductFiles.splice(idx, 1);
+            renderAccumulatedGalleryPreviews();
+        }
     }
 
     // Function to update the small garment preview in Color Variants with uploaded clothes image
