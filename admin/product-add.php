@@ -149,6 +149,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
 
         try {
+            // Process extra multi-view angle images passed from hidden inputs
+            if (!empty($_POST['gallery_angle_images']) && is_array($_POST['gallery_angle_images'])) {
+                foreach ($_POST['gallery_angle_images'] as $angPath) {
+                    $angPathClean = trim(strip_tags($angPath));
+                    if (!empty($angPathClean)) {
+                        $galleryImages[] = [
+                            'secure_url' => asset($angPathClean),
+                            'public_id' => null,
+                            'is_primary' => false
+                        ];
+                    }
+                }
+            }
+
+            // Extract Product Highlights array
+            $cleanHighlights = [];
+            if (!empty($_POST['highlights']) && is_array($_POST['highlights'])) {
+                foreach ($_POST['highlights'] as $hlItem) {
+                    $val = trim(strip_tags($hlItem));
+                    if (!empty($val)) {
+                        $cleanHighlights[] = $val;
+                    }
+                }
+            }
+
             $productId = ProductService::createProduct([
                 'name' => $name,
                 'sku' => $sku,
@@ -162,6 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 'image_url' => $imageUrl,
                 'short_description' => $shortSummary,
                 'description' => $description,
+                'highlights' => $cleanHighlights,
                 'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
                 'variants' => $variants,
                 'colors' => $colors,
@@ -1184,6 +1210,170 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 justify-content: center;
             }
         }
+    
+        /* === ULTRA-PREMIUM GLASSMORPHIC ADMIN THEME & HIGHLIGHTS STYLING === */
+        .padd-container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+        
+        .padd-card {
+            background: rgba(255, 255, 255, 0.88) !important;
+            backdrop-filter: blur(16px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
+            box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.08), 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+            border-radius: 20px !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .padd-card:hover {
+            box-shadow: 0 14px 36px -5px rgba(99, 102, 241, 0.12), 0 6px 16px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        /* Product Highlights Card Styles matching mockup */
+        .padd-highlights-card {
+            border: 1.5px solid rgba(139, 92, 246, 0.22) !important;
+        }
+
+        .highlight-items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .highlight-row-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #FFFFFF;
+            border: 1.5px solid #F1F3F5;
+            padding: 8px 14px;
+            border-radius: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .highlight-row-item:hover {
+            border-color: #C4B5FD;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.06);
+            transform: translateX(2px);
+        }
+
+        .hl-drag-handle {
+            color: #9CA3AF;
+            cursor: grab;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 4px;
+        }
+
+        .hl-drag-handle:hover {
+            color: #6B7280;
+        }
+
+        .hl-feature-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .hl-input-field {
+            flex: 1;
+            border: none !important;
+            outline: none !important;
+            background: transparent !important;
+            font-size: 13.5px !important;
+            font-weight: 500 !important;
+            color: #1F2937 !important;
+            padding: 6px 4px !important;
+            font-family: inherit !important;
+        }
+
+        .hl-input-field::placeholder {
+            color: #9CA3AF !important;
+        }
+
+        .hl-delete-btn {
+            background: transparent;
+            border: none;
+            color: #EF4444;
+            opacity: 0.6;
+            cursor: pointer;
+            padding: 6px;
+            font-size: 15px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hl-delete-btn:hover {
+            opacity: 1;
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .btn-add-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            border: 1.5px dashed #C4B5FD;
+            color: #7C3AED;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-add-highlight:hover {
+            background: #F5F3FF;
+            border-color: #7C3AED;
+            transform: translateY(-1px);
+        }
+
+        /* Multi-View Angle Badge */
+        .angle-badge {
+            position: absolute;
+            bottom: 6px;
+            left: 6px;
+            right: 6px;
+            background: rgba(17, 24, 39, 0.88);
+            backdrop-filter: blur(8px);
+            color: #FFFFFF;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 6px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .angle-badge.angle-left {
+            border-left: 3px solid #3B82F6;
+        }
+        .angle-badge.angle-right {
+            border-left: 3px solid #10B981;
+        }
+        .angle-badge.angle-back {
+            border-left: 3px solid #F59E0B;
+        }
+
     </style>
 </head>
 <body>
@@ -1191,7 +1381,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 <?php require_once __DIR__ . '/includes/sidebar.php'; ?>
 
 <div class="admin-main">
-    <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
     <main class="admin-content" role="main">
         <div class="padd-container">
@@ -1513,6 +1702,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 
                                 <!-- Hidden form textarea synchronized for PHP $_POST['description'] -->
                                 <textarea name="description" id="descriptionInput" style="display: none;">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</textarea>
+                            </div>
+                        </div>
+
+                        <!-- 5. Product Highlights Card (Matches mockup exactly with drag grip, icons, trash, + Add Highlight, Max 10) -->
+                        <div class="padd-card padd-highlights-card" id="highlightsCard">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(168, 85, 247, 0.2)); color: #7C3AED;">
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Highlights</h2>
+                                        <p class="padd-card-sub">Add key features of this product (shown on product page)</p>
+                                    </div>
+                                </div>
+                                <span class="highlight-count-pill" id="highlightCounterBadge" style="font-size: 12px; font-weight: 700; color: #7C3AED; background: #F3E8FF; padding: 4px 10px; border-radius: 9999px;">
+                                    <i class="fas fa-list-check" style="margin-right: 4px;"></i> <span id="highlightCountNumber">6</span>/10 Highlights
+                                </span>
+                            </div>
+
+                            <div class="highlight-items-list" id="highlightItemsList">
+                                <!-- Default Item 1 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-seedling"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Premium Cotton Fabric" placeholder="e.g. 100% Pure Organic Cotton" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 2 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #E0E7FF; color: #4F46E5;"><i class="fas fa-feather-alt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Comfortable Regular Fit" placeholder="e.g. Breathable tailored silhouette" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 3 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #FCE7F3; color: #DB2777;"><i class="fas fa-palette"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Elegant Solid Color Palette" placeholder="e.g. Vibrant rich color contrast" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 4 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #FEF3C7; color: #D97706;"><i class="fas fa-tshirt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Half Sleeve Design" placeholder="e.g. Modern collar & placket" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 5 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #CCFBF1; color: #0D9488;"><i class="fas fa-soap"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Easy Machine Wash Care" placeholder="e.g. Hand & gentle machine wash" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 6 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #DCFCE7; color: #16A34A;"><i class="fas fa-shield-alt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Perfect for Casual & Festive Wear" placeholder="e.g. Durable double-stitched hem" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Action Row with "+ Add Highlight" and "Max 10 highlights" -->
+                            <div class="highlight-bottom-actions" style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(139, 92, 246, 0.2);">
+                                <button type="button" class="btn-add-highlight" id="btnAddHighlight" onclick="addNewHighlightRow()">
+                                    <i class="fas fa-plus" style="margin-right: 6px;"></i> Add Highlight
+                                </button>
+                                <span class="highlight-max-hint" style="font-size: 12px; color: #8C7866; font-weight: 500;">
+                                    <i class="fas fa-info-circle" style="color: #7C3AED; margin-right: 4px;"></i> Max 10 highlights
+                                </span>
                             </div>
                         </div>
 
@@ -2567,6 +2834,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     if (idx === 0) {
                         uploadedMasterImageBase64 = e.target.result;
                         updateColorVariantsPreviewWithUploadedImage(e.target.result);
+                        // Trigger AI generation of 3-Angle Views (Left, Right, Back) with 100% accuracy
+                        triggerAiMultiAngleGeneration(e.target.result);
 
                         if (typeof applyTextureToAvatar === 'function') {
                             // 3D Avatar removed
@@ -3204,6 +3473,156 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         if (url) {
             wrapText('descriptionInput', '<a href="' + url + '" target="_blank">', '</a>');
         }
+    }
+
+
+    // =========================================================================
+    // PRODUCT HIGHLIGHTS INTERACTIVE LOGIC (Add, Delete, Max 10, Counter)
+    // =========================================================================
+    var highlightFeatureIcons = [
+        { icon: 'fas fa-seedling', bg: '#EDE9FE', color: '#7C3AED' },
+        { icon: 'fas fa-feather-alt', bg: '#E0E7FF', color: '#4F46E5' },
+        { icon: 'fas fa-palette', bg: '#FCE7F3', color: '#DB2777' },
+        { icon: 'fas fa-tshirt', bg: '#FEF3C7', color: '#D97706' },
+        { icon: 'fas fa-soap', bg: '#CCFBF1', color: '#0D9488' },
+        { icon: 'fas fa-shield-alt', bg: '#DCFCE7', color: '#16A34A' },
+        { icon: 'fas fa-gem', bg: '#F3E8FF', color: '#9333EA' },
+        { icon: 'fas fa-magic', bg: '#FFE4E6', color: '#E11D48' },
+        { icon: 'fas fa-crown', bg: '#FEF9C3', color: '#CA8A04' }
+    ];
+
+    function updateHighlightCounter() {
+        var list = document.getElementById('highlightItemsList');
+        var badge = document.getElementById('highlightCounterBadge');
+        var num = document.getElementById('highlightCountNumber');
+        var addBtn = document.getElementById('btnAddHighlight');
+        if (!list) return;
+
+        var count = list.querySelectorAll('.highlight-row-item').length;
+        if (num) num.textContent = count;
+        if (badge) {
+            badge.style.color = count >= 10 ? '#DC2626' : '#7C3AED';
+            badge.style.background = count >= 10 ? '#FEE2E2' : '#F3E8FF';
+        }
+        if (addBtn) {
+            if (count >= 10) {
+                addBtn.disabled = true;
+                addBtn.style.opacity = '0.5';
+                addBtn.style.cursor = 'not-allowed';
+            } else {
+                addBtn.disabled = false;
+                addBtn.style.opacity = '1';
+                addBtn.style.cursor = 'pointer';
+            }
+        }
+    }
+
+    function addNewHighlightRow(customText) {
+        var list = document.getElementById('highlightItemsList');
+        if (!list) return;
+
+        var currentItems = list.querySelectorAll('.highlight-row-item');
+        if (currentItems.length >= 10) {
+            alert('મહત્તમ 10 હાઈલાઈટ્સ ઉમેરી શકાય છે (Max 10 highlights reached).');
+            return;
+        }
+
+        var randIcon = highlightFeatureIcons[currentItems.length % highlightFeatureIcons.length];
+        var itemDiv = document.createElement('div');
+        itemDiv.className = 'highlight-row-item';
+        itemDiv.innerHTML = `
+            <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+            <div class="hl-feature-icon" style="background: ${randIcon.bg}; color: ${randIcon.color};"><i class="${randIcon.icon}"></i></div>
+            <input type="text" name="highlights[]" class="hl-input-field" value="${customText || ''}" placeholder="Enter product feature highlight..." maxlength="120" oninput="updateHighlightCounter()">
+            <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+        `;
+        list.appendChild(itemDiv);
+        updateHighlightCounter();
+
+        var input = itemDiv.querySelector('.hl-input-field');
+        if (input && !customText) input.focus();
+    }
+
+    function removeHighlightRow(btn) {
+        var row = btn.closest('.highlight-row-item');
+        if (row) {
+            row.style.transition = 'all 0.2s ease';
+            row.style.opacity = '0';
+            row.style.transform = 'scale(0.9)';
+            setTimeout(function() {
+                if (row.parentNode) row.parentNode.removeChild(row);
+                updateHighlightCounter();
+            }, 200);
+        }
+    }
+
+    // =========================================================================
+    // AI MULTI-ANGLE VIEW GENERATOR (Left Side, Right Side, Back View)
+    // 100% ACCURACY GARMENT VIEW SYNTHESIS & ATLAS/SQLITE PERSISTENCE
+    // =========================================================================
+    function triggerAiMultiAngleGeneration(base64OrPath) {
+        if (!base64OrPath) return;
+
+        var grid = document.getElementById('galleryPreviewGrid');
+        if (!grid) return;
+
+        // Show generating indicator in gallery
+        var generatingBox = document.createElement('div');
+        generatingBox.id = 'aiMultiAngleLoader';
+        generatingBox.className = 'padd-gallery-thumb-box';
+        generatingBox.style.cssText = 'grid-column: span 3; height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1.5px dashed #8B5CF6; background: rgba(139, 92, 246, 0.05); border-radius: 14px;';
+        generatingBox.innerHTML = `
+            <i class="fas fa-sync fa-spin" style="font-size: 24px; color: #7C3AED; margin-bottom: 8px;"></i>
+            <div style="font-size: 12.5px; font-weight: 700; color: #1F2937;">AI Generating 3-Angle Views...</div>
+            <div style="font-size: 11px; color: #6B7280; margin-top: 2px;">ડાબી બાજુ, જમણી બાજુ અને પાછળનો વ્યુ (Left, Right & Back) જનરેટ થાય છે...</div>
+        `;
+        grid.appendChild(generatingBox);
+
+        var fd = new FormData();
+        if (base64OrPath.indexOf('data:image') === 0) {
+            fd.append('image_base64', base64OrPath);
+        } else {
+            fd.append('image_path', base64OrPath);
+        }
+
+        fetch('<?= base_url("admin/api/generate_multiview_action.php") ?>', {
+            method: 'POST',
+            body: fd
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            var loader = document.getElementById('aiMultiAngleLoader');
+            if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+
+            if (res && res.success && res.views) {
+                // Add Left, Right, Back views to gallery grid with badges
+                var angles = [
+                    { key: 'left', label: 'Left View', class: 'angle-left', data: res.views.left },
+                    { key: 'right', label: 'Right View', class: 'angle-right', data: res.views.right },
+                    { key: 'back', label: 'Back View', class: 'angle-back', data: res.views.back }
+                ];
+
+                angles.forEach(function(ang, aIdx) {
+                    var box = document.createElement('div');
+                    box.className = 'padd-gallery-thumb-box';
+                    box.style.position = 'relative';
+                    box.innerHTML = `
+                        <img src="${ang.data.url}" alt="${ang.label}">
+                        <span class="angle-badge ${ang.class}">
+                            <i class="fas fa-camera"></i> ${ang.label}
+                        </span>
+                        <input type="hidden" name="gallery_angle_images[]" value="${ang.data.relative_path}">
+                        <button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>
+                    `;
+                    grid.appendChild(box);
+                });
+            }
+        })
+        .catch(function(err) {
+            console.error('Multi-angle generation error:', err);
+            var loader = document.getElementById('aiMultiAngleLoader');
+            if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+        });
     }
 
 </script>

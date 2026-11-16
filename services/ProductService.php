@@ -255,6 +255,7 @@ class ProductService {
             'sku'                 => $sku,
             'category_id'         => !empty($data['category_id']) ? (int)$data['category_id'] : null,
             'description'         => $data['description'] ?? '',
+            'highlights'          => $data['highlights'] ?? [],
             'short_description'   => $data['short_description'] ?? '',
             'price'               => (float)$data['price'],
             'sale_price'          => !empty($data['sale_price']) ? (float)$data['sale_price'] : null,
