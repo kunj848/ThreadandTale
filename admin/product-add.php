@@ -1947,6 +1947,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         { name: "Royal Purple", hex: "#7C3AED" },
         { name: "Deep Violet", hex: "#5B21B6" },
         { name: "Indigo", hex: "#4338CA" },
+        { name: "Electric Indigo", hex: "#4400FF" },
+        { name: "Cobalt Blue", hex: "#0047AB" },
+        { name: "Royal Blue", hex: "#4169E1" },
         { name: "Royal Navy Blue", hex: "#162D88" },
         { name: "Navy Blue", hex: "#1E3A8A" },
         { name: "Midnight Blue", hex: "#0F172A" },
@@ -2358,8 +2361,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         <div>
                             <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
                             <div style="display:flex; gap:10px; align-items:center;">
-                                <input type="color" id="aiAssistantColorHex" value="#DC2626" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" onchange="document.getElementById('aiAssistantHexText').value = this.value.toUpperCase()">
-                                <input type="text" id="aiAssistantHexText" value="#DC2626" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" onchange="document.getElementById('aiAssistantColorHex').value = this.value">
+                                <input type="color" id="aiAssistantColorHex" value="#DC2626" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" oninput="onAiTargetColorInput(this.value)" onchange="onAiTargetColorInput(this.value)">
+                                <input type="text" id="aiAssistantHexText" value="#DC2626" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" oninput="onAiTargetHexTextInput(this.value)" onchange="onAiTargetHexTextInput(this.value)">
                             </div>
                         </div>
                     </div>
@@ -2406,6 +2409,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     function closeAiAssistantModal() {
         var modal = document.getElementById('aiRecolorAssistantModal');
         if (modal) modal.style.display = 'none';
+    }
+
+    function onAiTargetColorInput(hexVal) {
+        var hexInput = document.getElementById('aiAssistantHexText');
+        var nameInput = document.getElementById('aiAssistantColorName');
+        if (hexInput) hexInput.value = hexVal.toUpperCase();
+        if (nameInput) {
+            var autoName = getClosestColorName(hexVal);
+            nameInput.value = autoName;
+        }
+    }
+
+    function onAiTargetHexTextInput(val) {
+        if (!val.startsWith('#')) val = '#' + val;
+        var colorInput = document.getElementById('aiAssistantColorHex');
+        var nameInput = document.getElementById('aiAssistantColorName');
+        if (/^#[0-9A-F]{6}$/i.test(val)) {
+            if (colorInput) colorInput.value = val;
+            if (nameInput) {
+                var autoName = getClosestColorName(val);
+                nameInput.value = autoName;
+            }
+        }
     }
 
     function selectAiColorSuggestion(name, hex) {
