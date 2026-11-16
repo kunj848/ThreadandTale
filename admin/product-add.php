@@ -316,10 +316,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         /* 2-Column Main Layout Grid strictly matching mockup 2 */
         .padd-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+            grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
             gap: 20px;
             align-items: start;
             width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .padd-col-left, .padd-col-right {
             display: flex;
@@ -528,15 +530,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+            gap: 12px;
             background: #FFFFFF;
-            padding: 14px 22px;
-            border-radius: 24px;
+            padding: 12px 16px;
+            border-radius: 20px;
             border: 1px solid #F0EEF8;
             box-shadow: 0 10px 30px rgba(124, 58, 237, 0.05), 0 1px 3px rgba(0,0,0,0.02);
             position: relative;
             transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
             flex-wrap: nowrap;
+            width: 100%;
+            box-sizing: border-box;
+            min-width: 0;
+            overflow: visible;
         }
         .color-variant-row:hover {
             border-color: #DDD6FE;
@@ -546,8 +552,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .color-row-left {
             display: flex;
             align-items: center;
-            gap: 14px;
-            min-width: 250px;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
         }
         .color-row-checkbox {
             width: 18px;
@@ -558,9 +565,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             accent-color: #7C3AED;
         }
         .color-avatar-img-wrap {
-            width: 76px;
-            height: 76px;
-            border-radius: 16px;
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
             overflow: hidden;
             background: #F3F4F6;
             border: 1px solid #EDE9FE;
@@ -604,14 +611,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transform: scale(1.15);
         }
         .color-name-text {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 800;
             color: #1F2937;
             border: none;
             outline: none;
             background: transparent;
             font-family: inherit;
-            width: 130px;
+            width: 105px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .color-status-dropdown-pill {
             display: inline-flex;
@@ -724,10 +734,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             background: #FAF7FD;
             border: 1.5px solid #EDE9FE;
             border-radius: 14px;
-            padding: 6px 14px;
+            padding: 5px 10px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
             box-shadow: 0 2px 6px rgba(124, 58, 237, 0.04);
             flex-shrink: 0;
         }
