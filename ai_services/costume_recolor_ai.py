@@ -194,6 +194,7 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     bgr = raw_img[:, :, :3]
     h_img, w_img = bgr.shape[:2]
 
+    is_studio, studio_type = is_studio_isolated_image(raw_img)
     feathered_mask, alpha_channel, bg_color = segment_garment_ai(raw_img)
     alpha_weight = (feathered_mask.astype(np.float32) / 255.0)[:, :, None]
 
@@ -210,24 +211,32 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
 
     # Contrast elements detection:
     # 1. Dark cuffs, collar bands, stripes, and deep contrast trims (preserved in original dark/contrast state)
-    is_dark_accent = (feathered_mask > 20) & (hsv[:,:,2] < 60) & (bgr[:,:,0] < 65) & (bgr[:,:,1] < 65) & (bgr[:,:,2] < 65)
+    is_dark_accent = (feathered_mask > 20) & (hsv[:,:,2] < 55) & (bgr[:,:,0] < 60) & (bgr[:,:,1] < 60) & (bgr[:,:,2] < 60)
 
-    # 2. White inner placket, collar band lining, and inner contrast accents
-    neck_zone = np.zeros((h_img, w_img), dtype=bool)
-    neck_zone[int(h_img*0.03):int(h_img*0.38), int(w_img*0.35):int(w_img*0.65)] = True
-    is_white_placket = neck_zone & (feathered_mask > 20) & (bgr[:,:,0] > 115) & (bgr[:,:,1] > 105) & (bgr[:,:,2] > 135)
-    placket_u8 = cv2.morphologyEx(is_white_placket.astype(np.uint8)*255, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
-    is_white_placket = placket_u8 > 0
+    # 2. White inner placket / collar band lining:
+    # IMPORTANT: Only detect white placket when the garment body itself is strongly colored/saturated (e.g. red polo with white inner collar).
+    # On white or patterned shirts, or real model scenes where skin/chest is exposed, do NOT clip the collar/chest!
+    mean_garment_sat = float(np.mean(orig_s[feathered_mask > 20])) if np.sum(feathered_mask > 20) > 0 else 0.0
+    is_white_placket = np.zeros((h_img, w_img), dtype=bool)
 
-    # In studio apparel, protect white inner neck trims/labels and dark contrast cuffs
+    if is_studio and mean_garment_sat > 45.0:
+        neck_zone = np.zeros((h_img, w_img), dtype=bool)
+        neck_zone[int(h_img*0.03):int(h_img*0.40), int(w_img*0.35):int(w_img*0.65)] = True
+        raw_white_zone = neck_zone & (feathered_mask > 20) & (orig_s < 45) & (orig_v > 175) & (bgr[:,:,0] > 115) & (bgr[:,:,1] > 105) & (bgr[:,:,2] > 135)
+        if np.sum(raw_white_zone) > 0:
+            placket_u8 = cv2.morphologyEx(raw_white_zone.astype(np.uint8)*255, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+            is_white_placket = placket_u8 > 0
+
+    # Recolor area excludes dark contrast accents and isolated white plackets
     is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket)
 
     # Clean crisp white placket: neutralize any dye tint so it remains pure clean white contrast
     crisp_white = bgr.copy().astype(np.float32)
-    placket_v = np.maximum.reduce([bgr[:,:,0], bgr[:,:,1], bgr[:,:,2]])
-    placket_clean_v = np.clip(placket_v.astype(np.float32) * 1.15 + 15.0, 180.0, 252.0)
-    for c in range(3):
-        crisp_white[:,:,c] = np.where(is_white_placket, placket_clean_v, crisp_white[:,:,c])
+    if np.any(is_white_placket):
+        placket_v = np.maximum.reduce([bgr[:,:,0], bgr[:,:,1], bgr[:,:,2]])
+        placket_clean_v = np.clip(placket_v.astype(np.float32) * 1.15 + 15.0, 180.0, 252.0)
+        for c in range(3):
+            crisp_white[:,:,c] = np.where(is_white_placket, placket_clean_v, crisp_white[:,:,c])
 
     if t_s < 25:
         # Grayscale / White / Black (#000000 / #111827 / #FFFFFF)
@@ -240,16 +249,23 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
             # White / Off-White
             new_v = np.where(is_recolor_area, np.clip(orig_v * 1.8 + 45.0, 115.0, 252.0), orig_v)
     else:
-        # Chromatic colors (Red, Green, Blue, Rust Copper, Lavender, etc.)
-        new_h = np.where(is_recolor_area, t_h, orig_h)
-        # Realistic Saturation curve: preserve natural fabric highlights & shading
-        mean_body_s = np.mean(orig_s[is_recolor_area]) if np.sum(is_recolor_area) > 0 else 100.0
-        s_ratio = min(1.35, t_s / max(mean_body_s, 1.0))
-        new_s = np.where(is_recolor_area, np.clip(orig_s * s_ratio, 50.0, min(240.0, t_s)), orig_s)
-        # Natural Luminance curve: preserve realistic fold shadows and specular depth
-        mean_body_v = np.mean(orig_v[is_recolor_area]) if np.sum(is_recolor_area) > 0 else 150.0
-        v_ratio = t_v / max(mean_body_v, 1.0)
-        new_v = np.where(is_recolor_area, np.clip(orig_v * v_ratio, 20.0, 245.0), orig_v)
+        # Chromatic colors (Red, Yellow, Blue, Cyan Teal, Emerald Green, Lavender, etc.)
+        # Photorealistic Fabric Dye Engine with 100% Hue & Saturation and Pattern Contrast:
+        body_v_base = float(np.percentile(orig_v[is_recolor_area], 80)) if np.sum(is_recolor_area) > 0 else 200.0
+        v_norm = np.clip(orig_v / max(body_v_base, 1.0), 0.05, 1.3)
+
+        # 1. Target Hue applied across dyed garment
+        new_h = np.full_like(orig_h, t_h)
+
+        # 2. Print Pattern Contrast Weight:
+        # For dark printed motifs, checks, dots, flowers (orig_v < 130), preserve deep contrast & prevent blown-out saturation
+        print_weight = np.clip((orig_v - 65.0) / 85.0, 0.0, 1.0)
+        new_s = np.where(is_recolor_area, t_s * print_weight, orig_s)
+
+        # 3. Photorealistic Lighting & Shading:
+        # Gamma-corrected luminance transfer prevents flat plastic look and preserves wrinkles, depth, shadows & highlights
+        target_lum = t_v * (v_norm ** 0.85)
+        new_v = np.where(is_recolor_area, np.where(orig_v < 130, orig_v * 0.78, np.clip(target_lum, 15.0, 255.0)), orig_v)
 
     recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
     recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)

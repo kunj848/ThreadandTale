@@ -182,50 +182,106 @@ $dbProducts = $featuredData['products'] ?? [];
             </div>
         </div>
 
-        <!-- Horizontal Swiper Product Track -->
-        <div id="repertoireSwiperTrack" class="couture-swiper-track" style="display: flex; gap: 1.5rem; overflow-x: auto; scroll-behavior: smooth; padding-bottom: 1.5rem; scrollbar-width: none; -ms-overflow-style: none; cursor: grab;">
-            <?php 
-            $catalogDisplay = !empty($dbProducts) ? array_slice($dbProducts, 0, 16) : [
-                ['name' => 'Imperial Velvet Cape', 'price' => 12500, 'sale_price' => 16500, 'image_url' => 'assets/images/kurti.jpg', 'slug' => 'imperial-velvet-cape'],
-                ['name' => 'Obsidian Silk Sherwani', 'price' => 18900, 'sale_price' => 24000, 'image_url' => 'assets/images/men_col.jpg', 'slug' => 'obsidian-silk-sherwani'],
-                ['name' => 'Sapphire Zari Kurta', 'price' => 8500, 'sale_price' => 11000, 'image_url' => 'assets/images/shirt.jpg', 'slug' => 'sapphire-zari-kurta'],
-                ['name' => 'Gilded Brocade Clutch', 'price' => 4200, 'sale_price' => 6000, 'image_url' => 'assets/images/accessories_col.jpg', 'slug' => 'gilded-brocade-clutch']
-            ];
-            foreach ($catalogDisplay as $p): 
-                $price = (float)($p['price'] ?? 0);
-                $mrp = (float)($p['sale_price'] ?? ($price * 1.35));
-                if ($mrp <= $price) $mrp = $price * 1.35;
-                $img = !empty($p['image_url']) ? asset($p['image_url']) : asset('assets/images/logo.jpg');
-                $slug = $p['slug'] ?? '';
-                $name = $p['name'] ?? 'Couture Masterpiece';
-            ?>
-                <div class="tt-prod-card" style="background: #140E0A; border-color: rgba(212,175,55,0.25); min-width: 280px; max-width: 300px; flex-shrink: 0;">
-                    <div class="tt-prod-media">
-                        <span class="tt-prod-badge" style="background: #E5B869; color: #120A05;">Atelier</span>
-                        <button type="button" class="tt-prod-wishlist-btn" onclick="this.classList.toggle('active')" aria-label="Add to Wishlist">
-                            <i class="far fa-heart"></i>
-                        </button>
-                        <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
-                            <img src="<?= $img ?>" alt="<?= e($name) ?>" class="tt-prod-img" loading="lazy">
-                        </a>
-                    </div>
-                    <div class="tt-prod-body">
-                        <div>
-                            <h3 class="tt-prod-title">
-                                <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>"><?= e($name) ?></a>
-                            </h3>
-                            <div class="tt-prod-price-row">
-                                <span class="tt-prod-price" style="color: #ECC880;">&#8377;<?= number_format($price > 0 ? $price : 8500) ?></span>
-                                <span class="tt-prod-mrp">&#8377;<?= number_format($mrp) ?></span>
-                            </div>
+        <!-- Dynamic Product Track or Animated Maintenance Mode -->
+        <?php if (!empty($dbProducts)): ?>
+            <!-- Horizontal Swiper Product Track (100% Dynamic Database Products) -->
+            <div id="repertoireSwiperTrack" class="couture-swiper-track" style="display: flex; gap: 1.5rem; overflow-x: auto; scroll-behavior: smooth; padding-bottom: 1.5rem; scrollbar-width: none; -ms-overflow-style: none; cursor: grab;">
+                <?php foreach (array_slice($dbProducts, 0, 16) as $p): 
+                    $price = (float)($p['price'] ?? 0);
+                    $mrp = (float)($p['sale_price'] ?? ($price * 1.35));
+                    if ($mrp <= $price) $mrp = $price * 1.35;
+                    $img = !empty($p['image_url']) ? asset($p['image_url']) : asset('assets/images/logo.jpg');
+                    $slug = $p['slug'] ?? '';
+                    $name = $p['name'] ?? 'Couture Masterpiece';
+                ?>
+                    <div class="tt-prod-card" style="background: #140E0A; border-color: rgba(212,175,55,0.25); min-width: 280px; max-width: 300px; flex-shrink: 0;">
+                        <div class="tt-prod-media">
+                            <span class="tt-prod-badge" style="background: #E5B869; color: #120A05;">Atelier</span>
+                            <button type="button" class="tt-prod-wishlist-btn" onclick="this.classList.toggle('active')" aria-label="Add to Wishlist">
+                                <i class="far fa-heart"></i>
+                            </button>
+                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
+                                <img src="<?= $img ?>" alt="<?= e($name) ?>" class="tt-prod-img" loading="lazy" onerror="this.src='<?= asset('assets/images/logo.jpg') ?>'">
+                            </a>
                         </div>
-                        <button type="button" class="tt-prod-add-btn" style="background: rgba(212,175,55,0.15); border-color: #ECC880; color: #ECC880;" onclick="window.TT_CART ? window.TT_CART.addItem({id:'<?= $p['id'] ?? '' ?>', name:'<?= addslashes($name) ?>', price:<?= $price ?>, image:'<?= $img ?>'}) : alert('✨ Added to Bag: <?= addslashes($name) ?>')">
-                            <i class="fas fa-shopping-bag"></i> Acquire Creation
+                        <div class="tt-prod-body">
+                            <div>
+                                <h3 class="tt-prod-title">
+                                    <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>"><?= e($name) ?></a>
+                                </h3>
+                                <div class="tt-prod-price-row">
+                                    <span class="tt-prod-price" style="color: #ECC880;">&#8377;<?= number_format($price > 0 ? $price : 0) ?></span>
+                                    <?php if ($mrp > $price): ?>
+                                        <span class="tt-prod-mrp">&#8377;<?= number_format($mrp) ?></span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <button type="button" class="tt-prod-add-btn" style="background: rgba(212,175,55,0.15); border-color: #ECC880; color: #ECC880;" onclick="window.TT_CART ? window.TT_CART.addItem({id:'<?= $p['id'] ?? '' ?>', name:'<?= addslashes($name) ?>', price:<?= $price ?>, image:'<?= $img ?>'}) : alert('✨ Added to Bag: <?= addslashes($name) ?>')">
+                                <i class="fas fa-shopping-bag"></i> Acquire Creation
+                            </button>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php else: ?>
+            <!-- Luxury Animated Maintenance Mode Card (Displayed When No Dynamic Products in DB) -->
+            <div class="couture-maintenance-banner" style="position: relative; overflow: hidden; background: linear-gradient(135deg, rgba(26, 17, 12, 0.95) 0%, rgba(14, 10, 8, 0.98) 100%); border: 1.5px solid rgba(229, 184, 105, 0.45); border-radius: 26px; padding: 4rem 2rem; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(212, 175, 55, 0.15);">
+                <!-- Animated Pulsing Halo Background -->
+                <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 320px; height: 320px; background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 70%); border-radius: 50%; filter: blur(35px); pointer-events: none; animation: ttPulseGlow 3s ease-in-out infinite alternate;"></div>
+
+                <div style="position: relative; z-index: 2; max-width: 640px; margin: 0 auto;">
+                    <!-- Animated Spinning Golden Gear & Alert Icon -->
+                    <div style="margin-bottom: 1.5rem; display: inline-flex; position: relative;">
+                        <div style="width: 82px; height: 82px; border-radius: 50%; background: radial-gradient(circle, #2D1E12 0%, #150E09 100%); border: 2px solid #E5B869; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 30px rgba(229, 184, 105, 0.4); animation: ttIconBounce 2.5s ease-in-out infinite alternate;">
+                            <i class="fas fa-tools" style="font-size: 2rem; color: #FDE68A; animation: ttWrenchRotate 4s linear infinite;"></i>
+                        </div>
+                        <span style="position: absolute; bottom: 0; right: 0; width: 26px; height: 26px; border-radius: 50%; background: #EF4444; border: 2px solid #140E0A; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: #FFF; animation: pulse 1.5s infinite;">
+                            <i class="fas fa-exclamation"></i>
+                        </span>
+                    </div>
+
+                    <div style="display: inline-block; padding: 5px 18px; border-radius: 50px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #FCA5A5; font-size: 0.8rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem;">
+                        <i class="fas fa-hard-hat" style="margin-right: 6px;"></i> Atelier Notice
+                    </div>
+
+                    <h3 style="font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.8rem, 3.5vw, 2.5rem); color: #FFFDF9; margin-bottom: 0.8rem; font-weight: 700; letter-spacing: 0.5px;">
+                        website under maintainences mode Sorry!!!!!
+                    </h3>
+
+                    <p style="color: #D6C7B2; font-size: 1.05rem; line-height: 1.7; margin-bottom: 1.8rem; font-weight: 400;">
+                        Our digital haute couture atelier is currently in maintenance mode with zero active catalog items published. As soon as products are added to the database via Admin Portal, creations will instantly appear here automatically!
+                    </p>
+
+                    <div style="display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;">
+                        <a href="<?= base_url('admin/login.php') ?>" style="display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #FDE68A 0%, #E5B869 55%, #C59A45 100%); color: #120A05; padding: 12px 28px; border-radius: 50px; font-weight: 800; font-size: 0.92rem; text-decoration: none; box-shadow: 0 8px 25px rgba(229, 184, 105, 0.4); transition: transform 0.2s ease;">
+                            <i class="fas fa-plus-circle"></i> Add Products in Admin Portal
+                        </a>
+                        <button type="button" onclick="location.reload()" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(229, 184, 105, 0.35); color: #FDE68A; padding: 12px 24px; border-radius: 50px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: background 0.2s ease;">
+                            <i class="fas fa-sync-alt"></i> Refresh Catalog
                         </button>
                     </div>
                 </div>
-            <?php endforeach; ?>
-        </div>
+            </div>
+
+            <style>
+            @keyframes ttPulseGlow {
+                0% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.4; }
+                100% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.85; }
+            }
+            @keyframes ttIconBounce {
+                0% { transform: translateY(0); }
+                100% { transform: translateY(-6px); }
+            }
+            @keyframes ttWrenchRotate {
+                0% { transform: rotate(0deg); }
+                25% { transform: rotate(15deg); }
+                50% { transform: rotate(0deg); }
+                75% { transform: rotate(-15deg); }
+                100% { transform: rotate(0deg); }
+            }
+            </style>
+        <?php endif; ?>
+
 
         <script>
         function slideRepertoire(direction) {

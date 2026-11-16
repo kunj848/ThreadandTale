@@ -189,8 +189,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="<?= asset('assets/css/admin.css') ?>">
-    <!-- Preload Three.js for Real-Time 3D Avatar Rendering -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <style>
         .padd-container {
@@ -622,58 +620,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
 
         /* Center Section: Size & Stock Card */
+        /* Compact Size & Stock Dropdown Pill Card */
         .color-size-stock-card {
             display: flex;
-            flex-direction: column;
-            gap: 6px;
-            align-items: flex-start;
-        }
-        .color-size-stock-title {
-            font-size: 12px;
-            font-weight: 800;
-            color: #7C3AED;
-            display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 10px;
         }
-        .color-size-stock-boxes-row {
+        .color-size-dropdown-wrap {
             display: flex;
             align-items: center;
             gap: 8px;
-        }
-        .color-size-box-item {
-            width: 48px;
-            height: 52px;
-            background: #FFFFFF;
-            border: 1.5px solid #F0EEF8;
-            border-radius: 12px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
+            background: #FAF9FD;
+            border: 1.5px solid #EDE9FE;
+            border-radius: 14px;
+            padding: 6px 14px;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.04);
             transition: all 0.2s;
         }
-        .color-size-box-item:hover, .color-size-box-item:focus-within {
+        .color-size-dropdown-wrap:hover, .color-size-dropdown-wrap:focus-within {
             border-color: #C4B5FD;
-            box-shadow: 0 4px 12px rgba(139,92,246,0.12);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.12);
         }
-        .color-size-box-label {
+        .color-size-select {
+            height: 32px;
+            border: 1.5px solid #DDD6FE;
+            border-radius: 8px;
+            background: #FFFFFF;
+            padding: 0 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #5B21B6;
+            outline: none;
+            cursor: pointer;
+        }
+        .color-size-stock-input-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            border: 1.5px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 0 8px;
+            height: 32px;
+        }
+        .color-size-stock-input-box:focus-within {
+            border-color: #8B5CF6;
+        }
+        .color-size-stock-input-box span {
             font-size: 11px;
-            font-weight: 800;
+            font-weight: 700;
             color: #6B7280;
             text-transform: uppercase;
         }
-        .color-size-box-input {
-            width: 36px;
-            height: 22px;
+        .color-size-stock-input-box input {
+            width: 48px;
             border: none;
             outline: none;
-            text-align: center;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 800;
             color: #111827;
+            text-align: center;
             background: transparent;
         }
 
@@ -681,26 +687,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .color-total-stock-pill {
             background: #FAF7FD;
             border: 1.5px solid #EDE9FE;
-            border-radius: 16px;
-            padding: 8px 16px;
+            border-radius: 14px;
+            padding: 6px 14px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            box-shadow: 0 2px 8px rgba(124, 58, 237, 0.04);
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.04);
             flex-shrink: 0;
         }
         .color-total-stock-icon {
-            font-size: 18px;
+            font-size: 16px;
             color: #8B5CF6;
         }
         .color-total-stock-label {
-            font-size: 10.5px;
+            font-size: 10px;
             font-weight: 700;
             color: #6B7280;
             line-height: 1.1;
         }
         .color-total-stock-val {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: 900;
             color: #111827;
             line-height: 1.1;
@@ -1406,7 +1412,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                         <!-- 3b. Color Variants Card matching Mockup -->
                         <div class="padd-card">
-                            <div class="padd-card-header" style="align-items: center;">
+                            <div class="padd-card-header" style="align-items: center; margin-bottom: 16px;">
                                 <div class="padd-card-title-left">
                                     <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-palette"></i></div>
                                     <div>
@@ -1417,25 +1423,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <button type="button" class="btn-padd-save" onclick="handleUserAddColorVariantClick()" style="padding: 9px 20px; font-size: 13.5px; border-radius: 12px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);">
                                     <i class="fas fa-plus"></i> Add Color Variant
                                 </button>
-                            </div>
-
-                            <!-- Filter & Search row matching mockup -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; flex-wrap: wrap;">
-                                <div style="flex: 1; min-width: 200px; position: relative;">
-                                    <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9CA3AF; font-size: 13px;"></i>
-                                    <input type="text" id="colorSearchInput" oninput="filterColorVariants(this.value)" placeholder="Search color variants..." style="width: 100%; height: 38px; border-radius: 10px; border: 1.5px solid #E5E7EB; background: #FAF9FD; padding: 0 14px 0 36px; font-size: 13px; color: #374151; outline: none; transition: all 0.2s;">
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <div style="display: flex; align-items: center; gap: 8px; background: #FAF9FD; border: 1.5px solid #E5E7EB; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 12.5px; font-weight: 600; color: #4B5563;">
-                                        <i class="fas fa-filter" style="font-size: 11px; color: #6B7280;"></i>
-                                        <span>All Status</span>
-                                        <i class="fas fa-chevron-down" style="font-size: 10px; color: #9CA3AF;"></i>
-                                    </div>
-                                    <div style="display: flex; align-items: center; background: #F3EDFF; border-radius: 10px; padding: 2px;">
-                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: #FFFFFF; color: #7C3AED; box-shadow: 0 2px 4px rgba(0,0,0,0.06); cursor: pointer;"><i class="fas fa-th-large" style="font-size: 12px;"></i></button>
-                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: #9CA3AF; cursor: pointer;"><i class="fas fa-list" style="font-size: 12px;"></i></button>
-                                    </div>
-                                </div>
                             </div>
 
                             <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
@@ -1995,6 +1982,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             cb.parentElement.classList.toggle('active', checked);
         }
         recalcTotalVariantStock();
+        // Dynamically update Color Variants dropdown sizes
+        syncColorVariantsWithSelectedSizes();
     }
 
     function recalcTotalVariantStock() {
@@ -2159,43 +2148,70 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             });
         }
         if (sizes.length === 0) {
-            sizes = ['S', 'M', 'L', 'XL', 'XXL'];
+            sizes = ['M'];
         }
         return sizes;
     }
 
     function buildSizeStockHtml(idx) {
         var sizes = getSelectedSizesList();
+        var activeSize = sizes[0] || 'M';
         var totalStock = 0;
-        var html = `<div class="color-size-stock-card">`;
-        html += `
-            <div class="color-size-stock-title">
-                <i class="fas fa-layer-group"></i> Size &amp; Stock
-            </div>
-            <div class="color-size-stock-boxes-row">
-        `;
-        sizes.forEach(function(sz) {
+
+        // Dropdown options for selected sizes:
+        var optionsHtml = '';
+        var hiddenInputsHtml = '';
+        sizes.forEach(function(sz, sIdx) {
             var defaultVal = 10;
             totalStock += defaultVal;
-            html += `
-                <div class="color-size-box-item">
-                    <span class="color-size-box-label">${sz}</span>
-                    <input type="number" min="0" name="colors[${idx}][sizes][${sz}]" value="${defaultVal}" class="color-size-box-input" oninput="updateRowTotalStock('${idx}')">
-                </div>
-            `;
+            optionsHtml += `<option value="${sz}" ${sz === activeSize ? 'selected' : ''}>Size ${sz}</option>`;
+            hiddenInputsHtml += `<input type="hidden" id="sizeStock_${idx}_${sz}" name="colors[${idx}][sizes][${sz}]" value="${defaultVal}">`;
         });
-        html += `
+
+        var html = `
+            <div class="color-size-stock-card">
+                <div class="color-size-dropdown-wrap">
+                    <select class="color-size-select" id="sizeSelect_${idx}" onchange="handleVariantSizeChange('${idx}', this.value)" title="Select active size">
+                        ${optionsHtml}
+                    </select>
+                    <div class="color-size-stock-input-box">
+                        <span>Stock:</span>
+                        <input type="number" min="0" id="sizeStockInput_${idx}" value="10" oninput="handleVariantSizeStockInput('${idx}')">
+                    </div>
+                    <div id="hiddenSizeInputs_${idx}">
+                        ${hiddenInputsHtml}
+                    </div>
+                </div>
             </div>
-        </div>
-        <div class="color-total-stock-pill" id="totalStockPill_${idx}">
-            <i class="fas fa-box-open color-total-stock-icon"></i>
-            <div>
-                <div class="color-total-stock-label">Total Stock</div>
-                <div class="color-total-stock-val" id="totalStockVal_${idx}">${totalStock}</div>
+            <div class="color-total-stock-pill" id="totalStockPill_${idx}">
+                <i class="fas fa-box-open color-total-stock-icon"></i>
+                <div>
+                    <div class="color-total-stock-label">Total Stock</div>
+                    <div class="color-total-stock-val" id="totalStockVal_${idx}">${totalStock}</div>
+                </div>
             </div>
-        </div>
         `;
         return html;
+    }
+
+    function handleVariantSizeChange(idx, size) {
+        var hiddenInput = document.getElementById(`sizeStock_${idx}_${size}`);
+        var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        if (hiddenInput && stockDisplayInput) {
+            stockDisplayInput.value = hiddenInput.value || 0;
+        }
+    }
+
+    function handleVariantSizeStockInput(idx) {
+        var select = document.getElementById(`sizeSelect_${idx}`);
+        var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        if (!select || !stockDisplayInput) return;
+        var activeSize = select.value;
+        var hiddenInput = document.getElementById(`sizeStock_${idx}_${activeSize}`);
+        if (hiddenInput) {
+            hiddenInput.value = parseInt(stockDisplayInput.value, 10) || 0;
+        }
+        updateRowTotalStock(idx);
     }
 
     function updateRowTotalStock(idx) {
@@ -2207,6 +2223,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         });
         var valElem = document.getElementById('totalStockVal_' + idx);
         if (valElem) valElem.textContent = sum;
+    }
+
+    function syncColorVariantsWithSelectedSizes() {
+        var currentSizes = getSelectedSizesList();
+        var allRows = document.querySelectorAll('#colorsContainer .color-variant-row');
+        allRows.forEach(function(row) {
+            var rId = row.id.replace('colorRow_', '');
+            var select = document.getElementById(`sizeSelect_${rId}`);
+            var hiddenContainer = document.getElementById(`hiddenSizeInputs_${rId}`);
+            if (!select || !hiddenContainer) return;
+
+            var prevSelectedSize = select.value;
+            // Preserve existing stock values
+            var existingStock = {};
+            currentSizes.forEach(function(sz) {
+                var inp = document.getElementById(`sizeStock_${rId}_${sz}`);
+                existingStock[sz] = inp ? inp.value : 10;
+            });
+
+            // Rebuild options
+            var optionsHtml = '';
+            var hiddenHtml = '';
+            currentSizes.forEach(function(sz) {
+                var val = existingStock[sz] || 10;
+                optionsHtml += `<option value="${sz}">${sz}</option>`;
+                hiddenHtml += `<input type="hidden" id="sizeStock_${rId}_${sz}" name="colors[${rId}][sizes][${sz}]" value="${val}">`;
+            });
+
+            select.innerHTML = optionsHtml;
+            hiddenContainer.innerHTML = hiddenHtml;
+
+            // Restore selection or pick first
+            if (currentSizes.includes(prevSelectedSize)) {
+                select.value = prevSelectedSize;
+            } else if (currentSizes.length > 0) {
+                select.value = currentSizes[0];
+            }
+            handleVariantSizeChange(rId, select.value);
+            updateRowTotalStock(rId);
+        });
     }
 
     function addColorRow() {
@@ -2247,7 +2303,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             <div class="color-action-pill-group">
                 <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
                 <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
-                <button type="button" class="color-action-icon-btn copy-btn" onclick="duplicateColorRow('${idx}')" title="Duplicate Variant"><i class="fas fa-copy"></i></button>
                 <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
             </div>
         `;
@@ -2452,7 +2507,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         updateColorVariantsPreviewWithUploadedImage(e.target.result);
 
                         if (typeof applyTextureToAvatar === 'function') {
-                            applyTextureToAvatar(e.target.result);
+                            // 3D Avatar removed
                         }
                     }
                 };
@@ -2964,7 +3019,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             <div class="color-action-pill-group">
                 <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
                 <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
-                <button type="button" class="color-action-icon-btn copy-btn" onclick="duplicateColorRow('${idx}')" title="Duplicate Variant"><i class="fas fa-copy"></i></button>
                 <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
             </div>
         `;
@@ -3090,321 +3144,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
-    // ==============================================================================
-    // REALISTIC 3D HUMAN FITTING AVATAR ENGINE (Three.js WebGL)
-    // Renders Anatomical Male & Female Mannequin with Fabric Texture Mapping
-    // ==============================================================================
-    var avatarScene, avatarCamera, avatarRenderer, avatarGroup;
-    var avatarGarmentMesh, avatarMaterial;
-    var isDraggingAvatar = false;
-    var previousMousePosition = { x: 0, y: 0 };
-    var currentAvatarGender = 'male';
-
-    function init3DHumanAvatar() {
-        var canvas = document.getElementById('human3DCanvas');
-        var container = document.getElementById('human3DCanvasContainer');
-        if (!canvas || !container) return;
-
-        // Load Three.js dynamically if not present
-        if (typeof THREE === 'undefined') {
-            var script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-            script.onload = function() { setupAvatarScene(canvas, container); };
-            document.head.appendChild(script);
-        } else {
-            setupAvatarScene(canvas, container);
-        }
-    }
-
-    function setupAvatarScene(canvas, container) {
-        var width = container.clientWidth || 320;
-        var height = container.clientHeight || 320;
-
-        avatarScene = new THREE.Scene();
-
-        avatarCamera = new THREE.PerspectiveCamera(40, width / height, 0.1, 1000);
-        avatarCamera.position.set(0, 0.3, 3.8);
-
-        avatarRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-        avatarRenderer.setSize(width, height);
-        avatarRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        avatarRenderer.shadowMap.enabled = true;
-
-        // Luxury Lighting
-        var ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.7);
-        avatarScene.add(ambientLight);
-
-        var keyLight = new THREE.DirectionalLight(0xFCE7C8, 1.2);
-        keyLight.position.set(2, 4, 3);
-        avatarScene.add(keyLight);
-
-        var fillLight = new THREE.DirectionalLight(0x93C5FD, 0.5);
-        fillLight.position.set(-3, 1, 2);
-        avatarScene.add(fillLight);
-
-        var backLight = new THREE.DirectionalLight(0xD4AF37, 0.8);
-        backLight.position.set(0, 2, -3);
-        avatarScene.add(backLight);
-
-        // Build Human Avatar Model
-        buildHumanMesh(currentAvatarGender);
-
-        // Mouse Drag Interaction for 360 Rotation
-        container.addEventListener('mousedown', function(e) {
-            isDraggingAvatar = true;
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        });
-
-        window.addEventListener('mouseup', function() {
-            isDraggingAvatar = false;
-        });
-
-        container.addEventListener('mousemove', function(e) {
-            if (!isDraggingAvatar || !avatarGroup) return;
-            var deltaX = e.clientX - previousMousePosition.x;
-            var deltaY = e.clientY - previousMousePosition.y;
-
-            avatarGroup.rotation.y += deltaX * 0.015;
-            avatarGroup.rotation.x = Math.max(-0.35, Math.min(0.35, avatarGroup.rotation.x + deltaY * 0.008));
-
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        });
-
-        // Touch Interaction for Mobile & Tablets
-        container.addEventListener('touchstart', function(e) {
-            if (e.touches.length === 1) {
-                isDraggingAvatar = true;
-                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            }
-        });
-
-        container.addEventListener('touchmove', function(e) {
-            if (!isDraggingAvatar || !avatarGroup || e.touches.length !== 1) return;
-            var deltaX = e.touches[0].clientX - previousMousePosition.x;
-            var deltaY = e.touches[0].clientY - previousMousePosition.y;
-
-            avatarGroup.rotation.y += deltaX * 0.015;
-            previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        });
-
-        container.addEventListener('touchend', function() { isDraggingAvatar = false; });
-
-        // Mouse Wheel Zoom
-        container.addEventListener('wheel', function(e) {
-            e.preventDefault();
-            avatarCamera.position.z = Math.max(2.2, Math.min(5.5, avatarCamera.position.z + e.deltaY * 0.003));
-        }, { passive: false });
-
-        animateAvatar();
-    }
-
-    function buildHumanMesh(gender) {
-        if (avatarGroup) {
-            avatarScene.remove(avatarGroup);
-        }
-        avatarGroup = new THREE.Group();
-
-        var isFemale = (gender === 'female');
-        var shoulderWidth = isFemale ? 0.52 : 0.65;
-        var waistWidth = isFemale ? 0.30 : 0.38;
-
-        // Texture loader for high-fidelity realistic human textures
-        var texLoader = new THREE.TextureLoader();
-        var faceTex = texLoader.load('<?= asset('assets/images/real_human_face.png') ?>');
-        faceTex.wrapS = THREE.ClampToEdgeWrapping;
-        faceTex.wrapT = THREE.ClampToEdgeWrapping;
-
-        var fullHumanTex = texLoader.load('<?= asset('assets/images/realistic_human_mannequin.png') ?>');
-
-        // Photorealistic anatomical skin tone with subsurface scattering emulation
-        var skinMat = new THREE.MeshStandardMaterial({
-            color: isFemale ? 0xE8BA9F : 0xD5A88B,
-            roughness: 0.38,
-            metalness: 0.04,
-            map: faceTex
-        });
-
-        // 1. Photorealistic Sculpted Head & Facial Contours
-        var headGeo = new THREE.SphereGeometry(0.24, 64, 64);
-        headGeo.scale(0.85, 1.22, 1.05);
-        var headMesh = new THREE.Mesh(headGeo, skinMat);
-        headMesh.position.set(0, 1.05, 0);
-        avatarGroup.add(headMesh);
-
-        // 2. Realistic Hair Mesh
-        var hairMat = new THREE.MeshStandardMaterial({ color: 0x1E140F, roughness: 0.85 });
-        var hairGeo = new THREE.SphereGeometry(0.255, 32, 32);
-        hairGeo.scale(0.88, isFemale ? 1.45 : 1.15, 1.08);
-        var hairMesh = new THREE.Mesh(hairGeo, hairMat);
-        hairMesh.position.set(0, isFemale ? 1.08 : 1.14, -0.04);
-        avatarGroup.add(hairMesh);
-
-        // 3. Natural Anatomical Neck
-        var neckGeo = new THREE.CylinderGeometry(0.10, 0.13, 0.26, 32);
-        var neckMesh = new THREE.Mesh(neckGeo, new THREE.MeshStandardMaterial({ color: isFemale ? 0xE8BA9F : 0xD5A88B, roughness: 0.4 }));
-        neckMesh.position.set(0, 0.76, 0.01);
-        avatarGroup.add(neckMesh);
-
-        // 4. Photorealistic Garment Mesh (Tailored Fit matching Reference Model)
-        avatarMaterial = new THREE.MeshStandardMaterial({
-            color: 0x22262B,
-            roughness: 0.55,
-            metalness: 0.12
-        });
-
-        // Contoured Torso Garment with natural collar & drape
-        var torsoGeo = new THREE.CylinderGeometry(shoulderWidth * 0.72, waistWidth * 1.1, 1.08, 48);
-        avatarGarmentMesh = new THREE.Mesh(torsoGeo, avatarMaterial);
-        avatarGarmentMesh.position.set(0, 0.12, 0);
-        avatarGarmentMesh.castShadow = true;
-        avatarGroup.add(avatarGarmentMesh);
-
-        // Natural Collar V-Shape
-        var collarGeo = new THREE.ConeGeometry(0.22, 0.28, 4);
-        var collarMesh = new THREE.Mesh(collarGeo, avatarMaterial);
-        collarMesh.rotation.x = Math.PI;
-        collarMesh.position.set(0, 0.58, 0.12);
-        avatarGroup.add(collarMesh);
-
-        // 5. Natural Articulated Arms and Sleeves
-        [-1, 1].forEach(function(side) {
-            // Sleeve
-            var sleeveGeo = new THREE.CylinderGeometry(0.12, 0.095, 0.82, 32);
-            var sleeve = new THREE.Mesh(sleeveGeo, avatarMaterial);
-            sleeve.position.set(side * (shoulderWidth * 0.58 + 0.06), 0.20, 0);
-            sleeve.rotation.z = side * -0.18;
-            avatarGroup.add(sleeve);
-
-            // Natural Forearm & Hands
-            var forearmGeo = new THREE.CylinderGeometry(0.08, 0.065, 0.62, 32);
-            var forearmMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0xE8BA9F : 0xD5A88B, roughness: 0.42 });
-            var forearm = new THREE.Mesh(forearmGeo, forearmMat);
-            forearm.position.set(side * (shoulderWidth * 0.65 + 0.10), -0.46, 0.03);
-            forearm.rotation.z = side * -0.08;
-            avatarGroup.add(forearm);
-        });
-
-        // 6. Tailored Trousers / Lower Garment
-        var trouserMat = new THREE.MeshStandardMaterial({ color: 0x3A3F47, roughness: 0.75 });
-        var legGeo = new THREE.CylinderGeometry(waistWidth * 1.05, 0.32, 1.25, 48);
-        var legs = new THREE.Mesh(legGeo, trouserMat);
-        legs.position.set(0, -0.96, 0);
-        avatarGroup.add(legs);
-
-        // 7. High-End Studio Stand Base
-        var standGeo = new THREE.CylinderGeometry(0.72, 0.76, 0.06, 48);
-        var standMat = new THREE.MeshStandardMaterial({ color: 0x1B1612, metalness: 0.7, roughness: 0.25 });
-        var stand = new THREE.Mesh(standGeo, standMat);
-        stand.position.set(0, -1.62, 0);
-        avatarGroup.add(stand);
-
-        avatarGroup.position.set(0, 0.12, 0);
-        avatarScene.add(avatarGroup);
-    }
-
-    function animateAvatar() {
-        requestAnimationFrame(animateAvatar);
-        if (!isDraggingAvatar && avatarGroup) {
-            avatarGroup.rotation.y += 0.005; // Gentle elegant auto-turntable
-        }
-        if (avatarRenderer && avatarScene && avatarCamera) {
-            avatarRenderer.render(avatarScene, avatarCamera);
-        }
-    }
-
-    function set3DAvatarGender(gender) {
-        currentAvatarGender = gender;
-        var btnM = document.getElementById('btnAvatarMale');
-        var btnF = document.getElementById('btnAvatarFemale');
-        if (btnM && btnF) {
-            if (gender === 'male') {
-                btnM.style.background = 'rgba(212,175,55,0.2)';
-                btnM.style.borderColor = '#D4AF37';
-                btnM.style.color = '#F5E8C9';
-                btnF.style.background = 'transparent';
-                btnF.style.borderColor = 'rgba(212,175,55,0.3)';
-                btnF.style.color = '#C5A059';
-            } else {
-                btnF.style.background = 'rgba(212,175,55,0.2)';
-                btnF.style.borderColor = '#D4AF37';
-                btnF.style.color = '#F5E8C9';
-                btnM.style.background = 'transparent';
-                btnM.style.borderColor = 'rgba(212,175,55,0.3)';
-                btnM.style.color = '#C5A059';
-            }
-        }
-        buildHumanMesh(gender);
-    }
-
-    function reset3DAvatarView() {
-        if (avatarGroup) {
-            avatarGroup.rotation.set(0, 0, 0);
-        }
-        if (avatarCamera) {
-            avatarCamera.position.set(0, 0.3, 3.8);
-        }
-    }
-
-    // Apply Uploaded Image Texture directly onto 3D Human Avatar
-    function applyTextureToAvatar(imageUrl) {
-        if (!imageUrl) return;
-
-        var img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = function() {
-            var canvasTexture = new THREE.CanvasTexture(img);
-            canvasTexture.wrapS = THREE.ClampToEdgeWrapping;
-            canvasTexture.wrapT = THREE.ClampToEdgeWrapping;
-            canvasTexture.center.set(0.5, 0.5);
-            canvasTexture.repeat.set(1.0, 1.0);
-            canvasTexture.needsUpdate = true;
-
-            if (avatarMaterial) {
-                avatarMaterial.map = canvasTexture;
-                avatarMaterial.color.setHex(0xFFFFFF); // Show real fabric image color
-                avatarMaterial.roughness = 0.5;
-                avatarMaterial.needsUpdate = true;
-            }
-
-            // Also map texture to torso and arms directly
-            if (avatarGroup) {
-                avatarGroup.traverse(function(child) {
-                    if (child.isMesh && child.material === avatarMaterial) {
-                        child.material.map = canvasTexture;
-                        child.material.color.setHex(0xFFFFFF);
-                        child.material.needsUpdate = true;
-                    }
-                });
-            }
-
-            var badge = document.getElementById('textureMapBadge');
-            if (badge) {
-                badge.style.display = 'inline-flex';
-                badge.innerHTML = '<i class="fas fa-check-circle"></i> Fabric Live Mapped';
-                setTimeout(function() { badge.style.display = 'none'; }, 4500);
-            }
-        };
-        img.src = imageUrl;
-    }
-
-    // Hook into file selection to texture map the avatar in real-time
-    var originalHandleMultiSelect = window.handleMultiImageSelect;
-    window.handleMultiImageSelect = function(input) {
-        if (typeof originalHandleMultiSelect === 'function') {
-            originalHandleMultiSelect(input);
-        }
-        if (input && input.files && input.files[0]) {
-            var reader = new FileReader();
-            reader.onload = function(e) {
-                applyTextureToAvatar(e.target.result);
-            };
-            reader.readAsDataURL(input.files[0]);
-        }
-    };
-
-    document.addEventListener('DOMContentLoaded', function() {
-        setTimeout(init3DHumanAvatar, 500);
-    });
 </script>
 
 </body>

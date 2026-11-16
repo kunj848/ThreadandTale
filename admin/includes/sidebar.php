@@ -122,6 +122,23 @@ try {
             <span>Settings</span>
         </a>
     </nav>
+
+    <!-- Bottom User Profile Card matching Mockup -->
+    <div style="margin-top: auto; padding: 1rem; border-top: 1px solid rgba(229, 184, 105, 0.2);">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.85rem; border-radius: 14px; background: rgba(229, 184, 105, 0.08); border: 1px solid rgba(229, 184, 105, 0.25);">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 38px; height: 38px; border-radius: 50%; overflow: hidden; border: 1.5px solid #E5B869; flex-shrink: 0;">
+                    <img src="<?= asset('assets/images/stuti_avatar.jpg') ?>" alt="MS. STUTI PATHAK" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='<?= asset('assets/images/logo.jpg') ?>'">
+                </div>
+                <div style="line-height: 1.2;">
+                    <div style="font-weight: 700; font-size: 0.84rem; color: var(--text-main);">MS. STUTI PATHAK</div>
+                    <div style="font-size: 0.7rem; color: #8C7A6B;">Administrator</div>
+                </div>
+            </div>
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 8px #10B981;" title="Online"></span>
+        </div>
+    </div>
+
 </aside>
 
 <!-- Global Admin Mobile Drawer Sidebar Controller -->
