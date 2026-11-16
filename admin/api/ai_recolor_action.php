@@ -73,6 +73,68 @@ if ($action === 'approve') {
     exit;
 }
 
+if ($action === 'batch_preview') {
+    // Generate multiple color variants at once from one master image
+    $variantsJson = $_POST['variants'] ?? '[]';
+    $variants = is_array($variantsJson) ? $variantsJson : json_decode($variantsJson, true);
+    if (!is_array($variants) || empty($variants)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Valid variants array is required.']);
+        exit;
+    }
+
+    $inputImage = trim($_POST['input_image'] ?? '');
+    $imageBase64 = trim($_POST['image_base64'] ?? '');
+    if (!empty($imageBase64)) {
+        if (preg_match('/^data:image\/(\w+);base64,/', $imageBase64, $type)) {
+            $data = substr($imageBase64, strpos($imageBase64, ',') + 1);
+            $data = base64_decode($data);
+            $tmpName = 'temp_recolor_in_' . time() . '_' . rand(1000, 9999) . '.' . strtolower($type[1]);
+            $tmpRelPath = "assets/uploads/products/{$tmpName}";
+            $tmpAbsPath = dirname(dirname(__DIR__)) . '/' . $tmpRelPath;
+            file_put_contents($tmpAbsPath, $data);
+            $inputImage = $tmpRelPath;
+        }
+    }
+
+    if (empty($inputImage)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Input image is required.']);
+        exit;
+    }
+
+    $results = [];
+    foreach ($variants as $v) {
+        $vHex = trim($v['hex'] ?? '');
+        $vName = trim($v['name'] ?? '');
+        if (!empty($vHex)) {
+            $res = \Services\RecolorService::generateRecolorPreview($inputImage, $vHex, $vName);
+            if (!empty($res['success'])) {
+                // Auto approve to save directly into permanent product variant assets
+                $approved = \Services\RecolorService::approveRecolor($res['preview_url'], $vHex, $vName);
+                if (!empty($approved['success'])) {
+                    $results[] = [
+                        'color_name' => $approved['color_name'],
+                        'hex' => $approved['hex'],
+                        'image_url' => $approved['image_url'],
+                        'preview_url' => $res['preview_url']
+                    ];
+                } else {
+                    $results[] = [
+                        'color_name' => $vName,
+                        'hex' => $vHex,
+                        'image_url' => $res['preview_url'],
+                        'preview_url' => $res['preview_url']
+                    ];
+                }
+            }
+        }
+    }
+
+    echo json_encode(['success' => true, 'variants' => $results]);
+    exit;
+}
+
 http_response_code(400);
 echo json_encode(['success' => false, 'message' => "Unknown action: {$action}"]);
 exit;

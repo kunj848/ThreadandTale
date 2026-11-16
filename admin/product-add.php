@@ -2327,29 +2327,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         </div>
                     </div>
 
-                    <!-- Color Suggestions matching prompt -->
-                    <div style="margin-bottom:16px;">
-                        <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:8px;">Color Suggestions (કલર પસંદ કરો):</label>
-                        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="aiColorSuggestionsPills">
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Crimson Red', '#DC2626')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#DC2626;"></span> Crimson Red
-                            </button>
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Rust Copper', '#BD520A')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #FED7AA; background:#FFF7ED; color:#C2410C; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#BD520A;"></span> Rust Copper
-                            </button>
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Emerald Green', '#10B981')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #A7F3D0; background:#ECFDF5; color:#047857; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span> Emerald Green
-                            </button>
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Royal Navy Blue', '#1D4ED8')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #BFDBFE; background:#EFF6FF; color:#1D4ED8; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#1D4ED8;"></span> Royal Navy
-                            </button>
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Lavender Violet', '#8B5CF6')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #DDD6FE; background:#F5F3FF; color:#6D28D9; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#8B5CF6;"></span> Lavender
-                            </button>
-                            <button type="button" class="ai-col-chip" onclick="selectAiColorSuggestion('Midnight Black', '#1E1E1E')" style="padding:6px 14px; border-radius:20px; border:1.5px solid #D1D5DB; background:#F9FAFB; color:#111827; font-weight:700; font-size:12px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-                                <span style="width:10px; height:10px; border-radius:50%; background:#1E1E1E;"></span> Midnight Black
-                            </button>
+                    <!-- Multi-Color Batch Selection Bar -->
+                    <div style="background:#FDFBFF; border:1.5px solid #DDD6FE; border-radius:14px; padding:14px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <label style="font-size:12.5px; font-weight:800; color:#4C1D95; display:flex; align-items:center; gap:6px;">
+                                <i class="fas fa-layer-group"></i> Multiple Color Variants (એકસાથે ઘણા કલર્સ પસંદ કરો):
+                            </label>
+                            <span id="batchCountBadge" style="background:#8B5CF6; color:#FFF; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px;">0 Selected</span>
                         </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="aiMultiColorPills">
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #FCA5A5; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#DC2626" data-name="Crimson Red" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#DC2626;"></span> Crimson Red
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #FED7AA; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#CB9F01" data-name="Mustard Yellow" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#CB9F01;"></span> Mustard Yellow
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #A7F3D0; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#10B981" data-name="Emerald Green" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span> Emerald Green
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #BFDBFE; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#4400FF" data-name="Electric Indigo" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#4400FF;"></span> Electric Indigo
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #93C5FD; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#1D4ED8" data-name="Royal Navy Blue" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#1D4ED8;"></span> Royal Navy
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #DDD6FE; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#8B5CF6" data-name="Lavender Violet" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#8B5CF6;"></span> Lavender
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #D1D5DB; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#000000" data-name="Jet Black" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#000000;"></span> Jet Black
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #E5E7EB; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#FFFFFF" data-name="Pure White" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#FFFFFF; border:1px solid #CCC;"></span> Pure White
+                            </label>
+                        </div>
+                        <button type="button" id="btnRunBatchAi" onclick="generateAndSaveBatchAiVariants()" style="display:none; margin-top:12px; width:100%; height:40px; background:linear-gradient(135deg, #059669 0%, #047857 100%); color:#FFF; font-weight:800; font-size:13.5px; border:none; border-radius:10px; cursor:pointer; align-items:center; justify-content:center; gap:8px;">
+                            <i class="fas fa-magic"></i> Generate &amp; Store All Selected Variants at Once
+                        </button>
+                    </div>
+
+                    <!-- Single Custom Color Picker -->
+                    <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                        <span style="font-size:12px; font-weight:700; color:#6B7280;">અથવા કસ્ટમ કલર બનાવો (Single Custom Color):</span>
                     </div>
 
                     <!-- Target Color input -->
@@ -2438,6 +2465,83 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         document.getElementById('aiAssistantColorName').value = name;
         document.getElementById('aiAssistantColorHex').value = hex;
         document.getElementById('aiAssistantHexText').value = hex.toUpperCase();
+    }
+
+    function updateBatchSelection() {
+        var checked = document.querySelectorAll('#aiMultiColorPills input[type="checkbox"]:checked');
+        var countBadge = document.getElementById('batchCountBadge');
+        var runBtn = document.getElementById('btnRunBatchAi');
+        if (countBadge) {
+            countBadge.textContent = checked.length + ' Selected';
+        }
+        if (runBtn) {
+            if (checked.length > 0) {
+                runBtn.style.display = 'flex';
+                runBtn.innerHTML = `<i class="fas fa-magic"></i> Generate & Store ${checked.length} Variants at Once`;
+            } else {
+                runBtn.style.display = 'none';
+            }
+        }
+    }
+
+    function generateAndSaveBatchAiVariants() {
+        var checked = document.querySelectorAll('#aiMultiColorPills input[type="checkbox"]:checked');
+        if (checked.length === 0) {
+            alert('Please select at least one color variant.');
+            return;
+        }
+
+        if (!uploadedMasterImageBase64) {
+            alert('Please upload a clothing product image first.');
+            return;
+        }
+
+        var variants = [];
+        checked.forEach(function(cb) {
+            variants.push({
+                hex: cb.value,
+                name: cb.getAttribute('data-name') || getClosestColorName(cb.value)
+            });
+        });
+
+        var btn = document.getElementById('btnRunBatchAi');
+        var loader = document.getElementById('aiAssistantLoader');
+        if (btn) btn.style.display = 'none';
+        if (loader) {
+            loader.style.display = 'block';
+            loader.innerHTML = `
+                <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
+                <div style="margin-top:8px; font-size:13px; font-weight:700; color:#4B5563;">
+                    Generating ${variants.length} AI color variants and storing them into Color Variants table...
+                </div>
+            `;
+        }
+
+        var fd = new FormData();
+        fd.append('action', 'batch_preview');
+        fd.append('image_base64', uploadedMasterImageBase64);
+        fd.append('variants', JSON.stringify(variants));
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (loader) loader.style.display = 'none';
+                if (btn) btn.style.display = 'flex';
+                if (data.success && data.variants && data.variants.length > 0) {
+                    data.variants.forEach(function(v) {
+                        addColorRowWithImage(v.color_name, v.hex, v.image_url);
+                    });
+                    closeAiAssistantModal();
+                    alert(`🎉 Success! ${data.variants.length} AI Color Variants have been generated and stored into Color Variants!`);
+                } else {
+                    alert('Error generating batch variants: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                if (loader) loader.style.display = 'none';
+                if (btn) btn.style.display = 'flex';
+                alert('Server error processing batch recolor: ' + err.message);
+            });
     }
 
     var currentAiGeneratedData = null;
