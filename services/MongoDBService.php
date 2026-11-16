@@ -35,23 +35,29 @@ class MongoDBService {
             return;
         }
 
-        try {
-            // Initialize MongoDB Driver Manager with resilient cloud timeouts
-            $this->manager = new MongoDB\Driver\Manager($uri, [
-                'serverSelectionTimeoutMS' => 5000,
-                'connectTimeoutMS' => 5000,
-            ]);
+        // Direct Shard Replica Set Fallback for reliable Windows/Cloud DNS resolution
+        $shardUri = "mongodb://admin:ThreadTale%402026@ac-lpeejib-shard-00-00.j3zoqcj.mongodb.net:27017,ac-lpeejib-shard-00-01.j3zoqcj.mongodb.net:27017,ac-lpeejib-shard-00-02.j3zoqcj.mongodb.net:27017/{$this->databaseName}?ssl=true&replicaSet=atlas-2i3iyn-shard-0&authSource=admin&retryWrites=true&w=majority";
 
-            // Test connection using ping command
-            $cmd = new MongoDB\Driver\Command(['ping' => 1]);
-            $this->manager->executeCommand($this->databaseName, $cmd);
-            $this->isConnected = true;
-            $this->lastError = null;
-        } catch (\Throwable $e) {
-            $this->isConnected = false;
-            $this->lastError = $e->getMessage();
-            error_log("MongoDB Atlas Connection Failed: " . $e->getMessage());
+        $urisToTry = [$uri, $shardUri];
+        foreach ($urisToTry as $u) {
+            try {
+                $this->manager = new MongoDB\Driver\Manager($u, [
+                    'serverSelectionTimeoutMS' => 4000,
+                    'connectTimeoutMS' => 4000,
+                ]);
+
+                $cmd = new MongoDB\Driver\Command(['ping' => 1]);
+                $this->manager->executeCommand($this->databaseName, $cmd);
+                $this->isConnected = true;
+                $this->lastError = null;
+                $this->connectionUri = $u;
+                return;
+            } catch (\Throwable $e) {
+                $this->isConnected = false;
+                $this->lastError = $e->getMessage();
+            }
         }
+        error_log("MongoDB Atlas Connection Failed: " . $this->lastError);
     }
 
     public function isConnected(): bool {

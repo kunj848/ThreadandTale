@@ -1249,6 +1249,23 @@ body {
                     </div>
                 </div>
 
+                <!-- Interactive Luxury Quantity Selector -->
+                <div class="atelier-qty-section" style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; background: var(--detail-card-inner); padding: 12px 18px; border-radius: 14px; border: 1px solid var(--detail-border-subtle);">
+                    <div>
+                        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--detail-text-gold);">Quantity &bull; જથ્થો</div>
+                        <div style="font-size: 0.75rem; color: var(--detail-text-muted); margin-top: 2px;">Select number of bespoke pieces</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="qty-stepper-btn" onclick="updateAtelierQuantity(-1)" title="Decrease Quantity" style="width: 36px; height: 36px; border-radius: 10px; background: var(--detail-btn-pill-bg); border: 1px solid var(--detail-border); color: var(--detail-text-main); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <span id="displayQuantityVal" style="font-size: 1.15rem; font-weight: 900; color: var(--detail-text-gold); min-width: 28px; text-align: center; font-family: monospace;">1</span>
+                        <button type="button" class="qty-stepper-btn" onclick="updateAtelierQuantity(1)" title="Increase Quantity" style="width: 36px; height: 36px; border-radius: 10px; background: var(--detail-btn-pill-bg); border: 1px solid var(--detail-border); color: var(--detail-text-main); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- CTAs -->
                 <div class="cta-buttons-block">
                     <button type="button" class="btn-gold-couture" id="addToBagBtn" onclick="addToLuxuryBag()">
@@ -1500,7 +1517,45 @@ function fallbackCssRecolor(main, colorHex) {
     main.style.opacity = '1';
 }
 
-// Select Size with Instant Dynamic Price Update
+
+    var currentAtelierQuantity = 1;
+
+    function updateAtelierQuantity(delta) {
+        var newQty = currentAtelierQuantity + delta;
+        if (newQty < 1) newQty = 1;
+        if (newQty > 20) newQty = 20;
+        currentAtelierQuantity = newQty;
+        var qtyDisplay = document.getElementById('displayQuantityVal');
+        if (qtyDisplay) qtyDisplay.innerText = currentAtelierQuantity;
+        recalcActiveTotalPrice();
+    }
+
+    function recalcActiveTotalPrice() {
+        var price = currentSelectedPrice || <?= (float)$basePrice ?>;
+        var total = price * currentAtelierQuantity;
+
+        const priceDisplay = document.getElementById('displayActivePrice');
+        const mrpDisplay = document.getElementById('displayActiveMrp');
+        const installmentDisplay = document.getElementById('displayInstallmentVal');
+        const btnPriceDisplay = document.getElementById('btnPriceLabel');
+
+        const formattedPrice = '₹' + total.toLocaleString('en-IN');
+        const formattedMrp = '₹' + Math.round(total * 1.35).toLocaleString('en-IN');
+        const formattedInstallment = '₹' + Math.round(total / 3).toLocaleString('en-IN');
+
+        if (priceDisplay) {
+            priceDisplay.style.transform = 'scale(1.08)';
+            priceDisplay.innerText = formattedPrice;
+            setTimeout(() => { priceDisplay.style.transform = 'scale(1)'; }, 150);
+        }
+        if (mrpDisplay) mrpDisplay.innerText = formattedMrp;
+        if (installmentDisplay) installmentDisplay.innerText = formattedInstallment;
+        if (btnPriceDisplay) {
+            btnPriceDisplay.innerText = formattedPrice + (currentAtelierQuantity > 1 ? ' (' + currentAtelierQuantity + ' Qty)' : '');
+        }
+    }
+
+    // Select Size with Instant Dynamic Price Update
 function selectAtelierSize(btn) {
     document.querySelectorAll('.atelier-size-pill').forEach(function(b) { b.classList.remove('active'); });
     btn.classList.add('active');
@@ -1512,23 +1567,7 @@ function selectAtelierSize(btn) {
     currentSelectedPrice = price;
 
     // Update Price Header & Mrp
-    const priceDisplay = document.getElementById('displayActivePrice');
-    const mrpDisplay = document.getElementById('displayActiveMrp');
-    const installmentDisplay = document.getElementById('displayInstallmentVal');
-    const btnPriceDisplay = document.getElementById('btnPriceLabel');
-
-    const formattedPrice = '₹' + price.toLocaleString('en-IN');
-    const formattedMrp = '₹' + Math.round(price * 1.35).toLocaleString('en-IN');
-    const formattedInstallment = '₹' + Math.round(price / 3).toLocaleString('en-IN');
-
-    if (priceDisplay) {
-        priceDisplay.style.transform = 'scale(1.1)';
-        priceDisplay.innerText = formattedPrice;
-        setTimeout(() => { priceDisplay.style.transform = 'scale(1)'; }, 200);
-    }
-    if (mrpDisplay) mrpDisplay.innerText = formattedMrp;
-    if (installmentDisplay) installmentDisplay.innerText = formattedInstallment;
-    if (btnPriceDisplay) btnPriceDisplay.innerText = formattedPrice;
+    recalcActiveTotalPrice();
 }
 
 // Accordion Collapsible
@@ -1551,6 +1590,7 @@ function addToLuxuryBag() {
         id: '<?= e($product['id'] ?? '') ?>',
         name: '<?= addslashes($pName) ?> (' + currentSelectedSize + ', ' + currentSelectedColor + ')',
         price: currentSelectedPrice,
+        quantity: currentAtelierQuantity,
         size: currentSelectedSize,
         color: currentSelectedColor,
         image: currentMainImgUrl
