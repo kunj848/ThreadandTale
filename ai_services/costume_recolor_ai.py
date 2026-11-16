@@ -208,16 +208,26 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     orig_s = hsv[:, :, 1]
     orig_v = hsv[:, :, 2]
 
-    # In studio apparel, protect white inner neck trims/labels from being turned black
-    if bg_color is not None:
-        # Detect white inner collar trims (low saturation < 35, high brightness > 165, not background)
-        is_bg_dist = np.linalg.norm(bgr.astype(np.float32) - bg_color.astype(np.float32), axis=2) <= 30
-        is_white_trim = (~is_bg_dist) & (orig_s < 35) & (orig_v > 165)
-        trim_u8 = is_white_trim.astype(np.uint8) * 255
-        trim_u8 = cv2.morphologyEx(trim_u8, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
-        is_recolor_area = (feathered_mask > 20) & (trim_u8 == 0)
-    else:
-        is_recolor_area = feathered_mask > 20
+    # Contrast elements detection:
+    # 1. Dark cuffs, collar bands, stripes, and deep contrast trims (preserved in original dark/contrast state)
+    is_dark_accent = (feathered_mask > 20) & (hsv[:,:,2] < 60) & (bgr[:,:,0] < 65) & (bgr[:,:,1] < 65) & (bgr[:,:,2] < 65)
+
+    # 2. White inner placket, collar band lining, and inner contrast accents
+    neck_zone = np.zeros((h_img, w_img), dtype=bool)
+    neck_zone[int(h_img*0.03):int(h_img*0.38), int(w_img*0.35):int(w_img*0.65)] = True
+    is_white_placket = neck_zone & (feathered_mask > 20) & (bgr[:,:,0] > 115) & (bgr[:,:,1] > 105) & (bgr[:,:,2] > 135)
+    placket_u8 = cv2.morphologyEx(is_white_placket.astype(np.uint8)*255, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    is_white_placket = placket_u8 > 0
+
+    # In studio apparel, protect white inner neck trims/labels and dark contrast cuffs
+    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket)
+
+    # Clean crisp white placket: neutralize any dye tint so it remains pure clean white contrast
+    crisp_white = bgr.copy().astype(np.float32)
+    placket_v = np.maximum.reduce([bgr[:,:,0], bgr[:,:,1], bgr[:,:,2]])
+    placket_clean_v = np.clip(placket_v.astype(np.float32) * 1.15 + 15.0, 180.0, 252.0)
+    for c in range(3):
+        crisp_white[:,:,c] = np.where(is_white_placket, placket_clean_v, crisp_white[:,:,c])
 
     if t_s < 25:
         # Grayscale / White / Black (#000000 / #111827 / #FFFFFF)
@@ -232,21 +242,32 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     else:
         # Chromatic colors (Red, Green, Blue, Rust Copper, Lavender, etc.)
         new_h = np.where(is_recolor_area, t_h, orig_h)
-        new_s = np.where(is_recolor_area, np.clip(orig_s * 1.4, max(80.0, t_s * 0.65), min(255.0, t_s * 1.3)), orig_s)
-        new_v = np.where(is_recolor_area, np.clip(orig_v * 1.05, 20.0, 245.0), orig_v)
+        # Realistic Saturation curve: preserve natural fabric highlights & shading
+        mean_body_s = np.mean(orig_s[is_recolor_area]) if np.sum(is_recolor_area) > 0 else 100.0
+        s_ratio = min(1.35, t_s / max(mean_body_s, 1.0))
+        new_s = np.where(is_recolor_area, np.clip(orig_s * s_ratio, 50.0, min(240.0, t_s)), orig_s)
+        # Natural Luminance curve: preserve realistic fold shadows and specular depth
+        mean_body_v = np.mean(orig_v[is_recolor_area]) if np.sum(is_recolor_area) > 0 else 150.0
+        v_ratio = t_v / max(mean_body_v, 1.0)
+        new_v = np.where(is_recolor_area, np.clip(orig_v * v_ratio, 20.0, 245.0), orig_v)
 
     recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
     recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)
+
+    # Base image with contrast elements preserved:
+    base_img = np.where(is_white_placket[:,:,None], crisp_white, bgr.astype(np.float32))
+    base_img = np.where(is_dark_accent[:,:,None], bgr.astype(np.float32), base_img)
+    final_garment_bgr = np.where(is_recolor_area[:,:,None], recolored_bgr, base_img)
 
     # Anti-Halo edge blending:
     # If image has a solid studio background (e.g. white), blend anti-aliased garment edges
     # with the clean background color rather than the original garment color, eliminating color fringes completely.
     if bg_color is not None:
         blend_bg_f = bg_color.astype(np.float32)[None, None, :]
-        blended = recolored_bgr * alpha_weight + blend_bg_f * (1.0 - alpha_weight)
+        blended = final_garment_bgr * alpha_weight + blend_bg_f * (1.0 - alpha_weight)
     else:
         orig_bgr_f = bgr.astype(np.float32)
-        blended = recolored_bgr * alpha_weight + orig_bgr_f * (1.0 - alpha_weight)
+        blended = final_garment_bgr * alpha_weight + orig_bgr_f * (1.0 - alpha_weight)
     blended_u8 = np.clip(blended, 0, 255).astype(np.uint8)
 
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
