@@ -510,154 +510,237 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             color: #5B21B6;
         }
 
-        /* Color Variant Row Styling matching mockup */
+        /* Neumorphic Modern Color Variant Row matching reference UI */
         .color-variant-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 16px;
             background: #FFFFFF;
-            padding: 12px 18px;
-            border-radius: 16px;
-            border: 1.5px solid #F3EDFF;
-            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.04);
+            padding: 14px 22px;
+            border-radius: 24px;
+            border: 1px solid #F0EEF8;
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.05), 0 1px 3px rgba(0,0,0,0.02);
             position: relative;
-            transition: all 0.25s ease;
-            flex-wrap: wrap;
-        }
-        .color-variant-row::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 12px;
-            bottom: 12px;
-            width: 4px;
-            border-radius: 0 4px 4px 0;
-            background: #7C3AED;
-            opacity: 0.8;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            flex-wrap: nowrap;
         }
         .color-variant-row:hover {
             border-color: #DDD6FE;
-            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.08);
-            transform: translateY(-1px);
+            box-shadow: 0 14px 38px rgba(124, 58, 237, 0.09);
+            transform: translateY(-2px);
         }
-        .color-size-stock-bar {
+        .color-row-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 250px;
+        }
+        .color-row-checkbox {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            border: 1.5px solid #D1D5DB;
+            cursor: pointer;
+            accent-color: #7C3AED;
+        }
+        .color-avatar-img-wrap {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #F3F4F6;
+            border: 1px solid #EDE9FE;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .color-avatar-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .color-avatar-img-wrap svg {
+            width: 38px;
+            height: 38px;
+        }
+        .color-circle-and-name {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .color-circle-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .color-circle-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+        .color-circle-dot:hover {
+            transform: scale(1.15);
+        }
+        .color-name-text {
+            font-size: 15px;
+            font-weight: 800;
+            color: #1F2937;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: inherit;
+            width: 130px;
+        }
+        .color-status-dropdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #EDFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            width: fit-content;
+            cursor: pointer;
+        }
+        .color-status-dropdown-pill .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+        }
+
+        /* Center Section: Size & Stock Card */
+        .color-size-stock-card {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            align-items: flex-start;
+        }
+        .color-size-stock-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: #7C3AED;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .color-size-stock-boxes-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .color-size-box-item {
+            width: 48px;
+            height: 52px;
+            background: #FFFFFF;
+            border: 1.5px solid #F0EEF8;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: all 0.2s;
+        }
+        .color-size-box-item:hover, .color-size-box-item:focus-within {
+            border-color: #C4B5FD;
+            box-shadow: 0 4px 12px rgba(139,92,246,0.12);
+        }
+        .color-size-box-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #6B7280;
+            text-transform: uppercase;
+        }
+        .color-size-box-input {
+            width: 36px;
+            height: 22px;
+            border: none;
+            outline: none;
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #111827;
+            background: transparent;
+        }
+
+        /* Total Stock Pill */
+        .color-total-stock-pill {
+            background: #FAF7FD;
+            border: 1.5px solid #EDE9FE;
+            border-radius: 16px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 8px rgba(124, 58, 237, 0.04);
+            flex-shrink: 0;
+        }
+        .color-total-stock-icon {
+            font-size: 18px;
+            color: #8B5CF6;
+        }
+        .color-total-stock-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #6B7280;
+            line-height: 1.1;
+        }
+        .color-total-stock-val {
+            font-size: 18px;
+            font-weight: 900;
+            color: #111827;
+            line-height: 1.1;
+        }
+
+        /* Actions Pill Group */
+        .color-action-pill-group {
             display: flex;
             align-items: center;
             gap: 8px;
             background: #FAF9FD;
-            padding: 6px 12px;
-            border-radius: 12px;
-            border: 1px solid #EDE9FE;
-            flex-wrap: wrap;
-        }
-        .color-size-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            background: #FFFFFF;
-            border: 1px solid #DDD6FE;
-            border-radius: 8px;
-            padding: 2px 6px;
-            font-size: 11px;
-            font-weight: 700;
-            color: #4C1D95;
-        }
-        .color-size-input {
-            width: 44px;
-            height: 24px;
-            border: 1px solid #D1D5DB;
-            border-radius: 6px;
-            text-align: center;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #111827;
-            outline: none;
-            background: #FFF;
-        }
-        .color-size-input:focus {
-            border-color: #8B5CF6;
-            box-shadow: 0 0 0 2px rgba(139,92,246,0.2);
-        }
-        .color-swatch-box {
-            width: 52px;
-            height: 48px;
-            border-radius: 12px;
-            border: 2px solid rgba(255, 255, 255, 0.9);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+            border: 1.5px solid #F0EEF8;
+            padding: 4px 6px;
+            border-radius: 14px;
             flex-shrink: 0;
-            cursor: pointer;
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s;
         }
-        .color-swatch-box:hover {
-            transform: scale(1.08);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-        }
-        .color-info-col {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            flex: 1;
-            min-width: 0;
-        }
-        .color-name-input {
-            width: 100%;
+        .color-action-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
             background: transparent;
             border: none;
-            outline: none;
-            font-size: 15px;
-            font-weight: 700;
-            color: #111827;
-            padding: 0;
-            font-family: inherit;
-        }
-        .color-name-input::placeholder {
-            color: #9CA3AF;
-            font-weight: 500;
-        }
-        .color-hex-tag-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            width: fit-content;
-            background: #F8F7FD;
-            padding: 3px 10px;
-            border-radius: 8px;
-            border: 1px solid #EDE9FE;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .color-hex-tag-wrap:hover {
-            background: #EDE9FE;
-            border-color: #DDD6FE;
-        }
-        .color-hex-text {
-            font-family: 'JetBrains Mono', monospace, monospace;
-            font-size: 12px;
-            font-weight: 700;
             color: #6B7280;
-            letter-spacing: 0.5px;
-        }
-        .color-hex-copy-icon {
-            font-size: 11px;
-            color: #8B5CF6;
+            font-size: 13px;
             cursor: pointer;
-            transition: transform 0.15s;
-        }
-        .color-hex-copy-icon:hover {
-            transform: scale(1.2);
-        }
-        .color-preview-tshirt-wrap {
-            width: 58px;
-            height: 52px;
-            border-radius: 12px;
-            background: #F3F4F6;
-            border: 1px solid #E5E7EB;
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
-            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .color-action-icon-btn:hover {
+            background: #FFFFFF;
+            color: #7C3AED;
+            box-shadow: 0 2px 8px rgba(124, 58, 237, 0.12);
+        }
+        .color-action-icon-btn.trash-btn:hover {
+            background: #FEF2F2;
+            color: #EF4444;
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+        }
             position: relative;
         }
         .color-preview-tshirt-svg {
@@ -2017,18 +2100,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
     function buildSizeStockHtml(idx) {
         var sizes = getSelectedSizesList();
-        var html = `<div class="color-size-stock-bar" title="Size Stock allocation for this color variant">`;
-        html += `<span style="font-size:11px; font-weight:800; color:#7C3AED; display:flex; align-items:center; gap:4px;"><i class="fas fa-boxes"></i> Sizes:</span>`;
+        var totalStock = 0;
+        var html = `<div class="color-size-stock-card">`;
+        html += `
+            <div class="color-size-stock-title">
+                <i class="fas fa-layer-group"></i> Size &amp; Stock
+            </div>
+            <div class="color-size-stock-boxes-row">
+        `;
         sizes.forEach(function(sz) {
+            var defaultVal = 10;
+            totalStock += defaultVal;
             html += `
-                <div class="color-size-chip">
-                    <span>${sz}</span>
-                    <input type="number" min="0" name="colors[${idx}][sizes][${sz}]" value="10" class="color-size-input" title="Stock for size ${sz}">
+                <div class="color-size-box-item">
+                    <span class="color-size-box-label">${sz}</span>
+                    <input type="number" min="0" name="colors[${idx}][sizes][${sz}]" value="${defaultVal}" class="color-size-box-input" oninput="updateRowTotalStock('${idx}')">
                 </div>
             `;
         });
-        html += `</div>`;
+        html += `
+            </div>
+        </div>
+        <div class="color-total-stock-pill" id="totalStockPill_${idx}">
+            <i class="fas fa-box-open color-total-stock-icon"></i>
+            <div>
+                <div class="color-total-stock-label">Total Stock</div>
+                <div class="color-total-stock-val" id="totalStockVal_${idx}">${totalStock}</div>
+            </div>
+        </div>
+        `;
         return html;
+    }
+
+    function updateRowTotalStock(idx) {
+        var inputs = document.querySelectorAll(`input[name^="colors[${idx}][sizes]"]`);
+        var sum = 0;
+        inputs.forEach(function(inp) {
+            var v = parseInt(inp.value, 10);
+            if (!isNaN(v) && v > 0) sum += v;
+        });
+        var valElem = document.getElementById('totalStockVal_' + idx);
+        if (valElem) valElem.textContent = sum;
     }
 
     function addColorRow() {
@@ -2042,38 +2154,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
         div.innerHTML = `
-            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${defaultHex}; position: relative;" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
-                <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow('${idx}', this.value)">
-            </div>
-            
-            <div class="color-info-col">
-                <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${autoName}" placeholder="Color Name" class="color-name-input" required>
-                <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to change color">
-                    <span class="color-hex-text" id="colorHexText_${idx}">${defaultHex.toUpperCase()}</span>
-                    <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('${defaultHex}')" title="Copy HEX"></i>
+            <div class="color-row-left">
+                <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
+                <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
+                    <svg viewBox="0 0 100 100" fill="${defaultHex}">
+                        <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
+                    </svg>
                 </div>
-            </div>
-
-            <div class="color-preview-tshirt-wrap" id="tshirtWrap_${idx}">
-                <svg class="color-preview-tshirt-svg" viewBox="0 0 100 100" fill="${defaultHex}">
-                    <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
-                </svg>
+                <div class="color-circle-and-name">
+                    <div class="color-circle-title-row">
+                        <div class="color-circle-dot" id="colorSwatch_${idx}" style="background-color: ${defaultHex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" onchange="updateColorRow('${idx}', this.value)">
+                        </div>
+                        <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${autoName}" placeholder="Color Name" class="color-name-text" required>
+                    </div>
+                    <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
+                        <span class="dot"></span>
+                        <span id="colorStatusText_${idx}">Active</span>
+                        <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                    </div>
+                </div>
             </div>
 
             ${sizeStockHtml}
 
-            <div class="color-status-pill">
-                <span class="color-status-dot"></span>
-                <span>Active</span>
-            </div>
-
-            <div class="color-action-btn-group">
-                <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
-                <button type="button" class="color-act-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
-                <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            <div class="color-action-pill-group">
+                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-action-icon-btn copy-btn" onclick="duplicateColorRow('${idx}')" title="Duplicate Variant"><i class="fas fa-copy"></i></button>
+                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
             </div>
         `;
         container.appendChild(div);
+    }
+
+    function toggleColorVariantStatus(idx) {
+        var textElem = document.getElementById('colorStatusText_' + idx);
+        var pill = textElem ? textElem.closest('.color-status-dropdown-pill') : null;
+        if (!textElem || !pill) return;
+        var dot = pill.querySelector('.dot');
+        if (textElem.textContent.trim() === 'Active') {
+            textElem.textContent = 'Inactive';
+            pill.style.background = '#FEF2F2';
+            pill.style.borderColor = '#FCA5A5';
+            pill.style.color = '#DC2626';
+            if (dot) dot.style.background = '#EF4444';
+        } else {
+            textElem.textContent = 'Active';
+            pill.style.background = '#EDFDF5';
+            pill.style.borderColor = '#A7F3D0';
+            pill.style.color = '#059669';
+            if (dot) dot.style.background = '#10B981';
+        }
+    }
+
+    function duplicateColorRow(idx) {
+        var nameElem = document.getElementById('colorName_' + idx);
+        var hexElem = document.getElementById('colorInput_' + idx);
+        var imgElem = document.querySelector(`input[name="colors[${idx}][image]"]`);
+        var name = (nameElem ? nameElem.value : 'Variant') + ' Copy';
+        var hex = hexElem ? hexElem.value : '#8B5CF6';
+        var img = imgElem ? imgElem.value : '';
+
+        if (img) {
+            addColorRowWithImage(name, hex, img);
+        } else {
+            addColorRow();
+        }
     }
 
     function copyColorHex(hex) {
@@ -2725,34 +2872,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
         div.innerHTML = `
-            <div class="color-swatch-box" id="colorSwatch_${idx}" style="background-color: ${hex}; position: relative;" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
-                <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${hex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; bottom: 0; left: 0;" onchange="updateColorRow('${idx}', this.value)">
-            </div>
-            
-            <div class="color-info-col">
-                <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${name}" placeholder="Color Name" class="color-name-input" required>
-                <div class="color-hex-tag-wrap" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to change color">
-                    <span class="color-hex-text" id="colorHexText_${idx}">${hex.toUpperCase()}</span>
-                    <i class="fas fa-copy color-hex-copy-icon" onclick="event.stopPropagation(); copyColorHex('${hex}')" title="Copy HEX"></i>
+            <div class="color-row-left">
+                <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
+                <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
+                    <img src="../${imgUrl}" alt="${name}">
+                </div>
+                <div class="color-circle-and-name">
+                    <div class="color-circle-title-row">
+                        <div class="color-circle-dot" id="colorSwatch_${idx}" style="background-color: ${hex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${hex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" onchange="updateColorRow('${idx}', this.value)">
+                        </div>
+                        <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${name}" placeholder="Color Name" class="color-name-text" required>
+                    </div>
+                    <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
+                        <span class="dot"></span>
+                        <span id="colorStatusText_${idx}">Active</span>
+                        <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                    </div>
                 </div>
                 <input type="hidden" name="colors[${idx}][image]" value="${imgUrl}">
             </div>
 
-            <div class="color-preview-tshirt-wrap" id="tshirtWrap_${idx}">
-                <img src="../${imgUrl}" alt="${name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
-            </div>
-
             ${sizeStockHtml}
 
-            <div class="color-status-pill">
-                <span class="color-status-dot"></span>
-                <span>Active</span>
-            </div>
-
-            <div class="color-action-btn-group">
-                <button type="button" class="color-act-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
-                <button type="button" class="color-act-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
-                <button type="button" class="color-act-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            <div class="color-action-pill-group">
+                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-action-icon-btn copy-btn" onclick="duplicateColorRow('${idx}')" title="Duplicate Variant"><i class="fas fa-copy"></i></button>
+                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
             </div>
         `;
         container.appendChild(div);
