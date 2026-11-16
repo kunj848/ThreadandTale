@@ -76,11 +76,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 }
             }
 
+            $cSizes = !empty($c['sizes']) && is_array($c['sizes']) ? $c['sizes'] : [];
+
             if ($cName !== '') {
                 $colors[] = [
                     'name' => $cName,
                     'hex' => $cHex,
                     'image' => $cImage,
+                    'sizes' => $cSizes,
                     'gallery' => array_values(array_unique(array_filter($cGallery)))
                 ];
             }
@@ -520,6 +523,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             box-shadow: 0 4px 15px rgba(124, 58, 237, 0.04);
             position: relative;
             transition: all 0.25s ease;
+            flex-wrap: wrap;
         }
         .color-variant-row::before {
             content: '';
@@ -536,6 +540,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             border-color: #DDD6FE;
             box-shadow: 0 8px 24px rgba(124, 58, 237, 0.08);
             transform: translateY(-1px);
+        }
+        .color-size-stock-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #FAF9FD;
+            padding: 6px 12px;
+            border-radius: 12px;
+            border: 1px solid #EDE9FE;
+            flex-wrap: wrap;
+        }
+        .color-size-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #FFFFFF;
+            border: 1px solid #DDD6FE;
+            border-radius: 8px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #4C1D95;
+        }
+        .color-size-input {
+            width: 44px;
+            height: 24px;
+            border: 1px solid #D1D5DB;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #111827;
+            outline: none;
+            background: #FFF;
+        }
+        .color-size-input:focus {
+            border-color: #8B5CF6;
+            box-shadow: 0 0 0 2px rgba(139,92,246,0.2);
         }
         .color-swatch-box {
             width: 52px;
@@ -2058,11 +2100,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    function getSelectedSizesList() {
+        var sizes = [];
+        var checkedBoxes = document.querySelectorAll('input[name="sizes[]"]:checked');
+        if (checkedBoxes.length > 0) {
+            checkedBoxes.forEach(function(cb) {
+                if (cb.value) sizes.push(cb.value);
+            });
+        }
+        if (sizes.length === 0) {
+            sizes = ['S', 'M', 'L', 'XL', 'XXL'];
+        }
+        return sizes;
+    }
+
+    function buildSizeStockHtml(idx) {
+        var sizes = getSelectedSizesList();
+        var html = `<div class="color-size-stock-bar" title="Size Stock allocation for this color variant">`;
+        html += `<span style="font-size:11px; font-weight:800; color:#7C3AED; display:flex; align-items:center; gap:4px;"><i class="fas fa-boxes"></i> Sizes:</span>`;
+        sizes.forEach(function(sz) {
+            html += `
+                <div class="color-size-chip">
+                    <span>${sz}</span>
+                    <input type="number" min="0" name="colors[${idx}][sizes][${sz}]" value="10" class="color-size-input" title="Stock for size ${sz}">
+                </div>
+            `;
+        });
+        html += `</div>`;
+        return html;
+    }
+
     function addColorRow() {
         var container = document.getElementById('colorsContainer');
         var idx = new Date().getTime(); // unique index
         var defaultHex = '#8B5CF6';
         var autoName = getClosestColorName(defaultHex);
+        var sizeStockHtml = buildSizeStockHtml(idx);
 
         var div = document.createElement('div');
         div.className = 'color-variant-row';
@@ -2085,6 +2158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
                 </svg>
             </div>
+
+            ${sizeStockHtml}
 
             <div class="color-status-pill">
                 <span class="color-status-dot"></span>
@@ -2705,7 +2780,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     // Function to add a color row with an actual image preview and hidden input
     function addColorRowWithImage(name, hex, imgUrl) {
         var container = document.getElementById('colorsContainer');
-        var idx = new Date().getTime();
+        var idx = new Date().getTime() + Math.floor(Math.random() * 1000);
+        var sizeStockHtml = buildSizeStockHtml(idx);
         var div = document.createElement('div');
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
@@ -2726,6 +2802,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             <div class="color-preview-tshirt-wrap" id="tshirtWrap_${idx}">
                 <img src="../${imgUrl}" alt="${name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
             </div>
+
+            ${sizeStockHtml}
 
             <div class="color-status-pill">
                 <span class="color-status-dot"></span>
