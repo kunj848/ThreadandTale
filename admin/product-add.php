@@ -1330,107 +1330,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                         <h2 class="padd-card-title" style="font-size: 19px; font-weight: 800;">Color Variants</h2>
                                         <p class="padd-card-sub" style="font-size: 12.5px;">Add and manage product color options with live preview</p>
                                     </div>
-                                </div>
-                                <button type="button" class="btn-padd-save" onclick="handleUserAddColorVariantClick()" style="padding: 9px 20px; font-size: 13.5px; border-radius: 12px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);">
-                                    <i class="fas fa-plus"></i> Add Color Variant
-                                </button>
-                            </div>
 
-                            <!-- Filter & Search row matching mockup -->
-                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; flex-wrap: wrap;">
-                                <div style="flex: 1; min-width: 200px; position: relative;">
-                                    <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9CA3AF; font-size: 13px;"></i>
-                                    <input type="text" id="colorSearchInput" oninput="filterColorVariants(this.value)" placeholder="Search color variants..." style="width: 100%; height: 38px; border-radius: 10px; border: 1.5px solid #E5E7EB; background: #FAF9FD; padding: 0 14px 0 36px; font-size: 13px; color: #374151; outline: none; transition: all 0.2s;">
-                                </div>
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <div style="display: flex; align-items: center; gap: 8px; background: #FAF9FD; border: 1.5px solid #E5E7EB; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 12.5px; font-weight: 600; color: #4B5563;">
-                                        <i class="fas fa-filter" style="font-size: 11px; color: #6B7280;"></i>
-                                        <span>All Status</span>
-                                        <i class="fas fa-chevron-down" style="font-size: 10px; color: #9CA3AF;"></i>
-                                    </div>
-                                    <div style="display: flex; align-items: center; background: #F3EDFF; border-radius: 10px; padding: 2px;">
-                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: #FFFFFF; color: #7C3AED; box-shadow: 0 2px 4px rgba(0,0,0,0.06); cursor: pointer;"><i class="fas fa-th-large" style="font-size: 12px;"></i></button>
-                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: #9CA3AF; cursor: pointer;"><i class="fas fa-list" style="font-size: 12px;"></i></button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
-                                <!-- Dynamic Color Variant rows will appear here when added by admin or AI -->
-                            </div>
-                        </div>
-
-                        <!-- 4. Product Description Card with Interactive WYSIWYG Editor -->
-                        <div class="padd-card">
-                            <div class="padd-card-header" style="margin-bottom: 14px;">
-                                <div class="padd-card-title-left">
-                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-file-invoice"></i></div>
-                                    <div>
-                                        <h2 class="padd-card-title">Product Description</h2>
-                                        <p class="padd-card-sub">Write detailed information about your product</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Interactive Formatting Toolbar matching mockup -->
-                            <div class="desc-editor-container">
-                                <div class="desc-toolbar">
-                                    <select class="desc-paragraph-select" onchange="formatDoc('formatBlock', this.value); this.selectedIndex=0;" title="Text Format">
-                                        <option value="p">Paragraph</option>
-                                        <option value="h1">Heading 1</option>
-                                        <option value="h2">Heading 2</option>
-                                        <option value="h3">Heading 3</option>
-                                        <option value="blockquote">Quote Block</option>
-                                    </select>
                                     
-                                    <span class="desc-toolbar-divider"></span>
-                                    
-                                    <button type="button" class="desc-tool-btn" id="btnBold" title="Bold (Ctrl+B)" onclick="formatDoc('bold')">
-                                        <i class="fas fa-bold"></i>
-                                    </button>
-                                    <button type="button" class="desc-tool-btn" id="btnItalic" title="Italic (Ctrl+I)" onclick="formatDoc('italic')">
-                                        <i class="fas fa-italic"></i>
-                                    </button>
-                                    <button type="button" class="desc-tool-btn" id="btnUnderline" title="Underline (Ctrl+U)" onclick="formatDoc('underline')">
-                                        <i class="fas fa-underline"></i>
-                                    </button>
-                                    
-                                    <span class="desc-toolbar-divider"></span>
-                                    
-                                    <button type="button" class="desc-tool-btn" title="Bullet List" onclick="formatDoc('insertUnorderedList')">
-                                        <i class="fas fa-list-ul"></i>
-                                    </button>
-                                    <button type="button" class="desc-tool-btn" title="Numbered List" onclick="formatDoc('insertOrderedList')">
-                                        <i class="fas fa-list-ol"></i>
-                                    </button>
-                                    
-                                    <span class="desc-toolbar-divider"></span>
-                                    
-                                    <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkInDoc()">
-                                        <i class="fas fa-link"></i>
-                                    </button>
-                                    <button type="button" class="desc-tool-btn" title="Insert Image" onclick="insertImageInDoc()">
-                                        <i class="fas fa-image"></i>
-                                    </button>
-                                    <button type="button" class="desc-tool-btn" title="Code Format" onclick="formatCodeBlock()">
-                                        <i class="fas fa-code"></i>
-                                    </button>
-                                </div>
-
-                                <!-- Live Rich Editable Content Area -->
-                                <div class="desc-wysiwyg-content" id="wysiwygEditor" contenteditable="true" placeholder="Write detailed product description..." oninput="syncEditorToTextarea()">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</div>
-                                
-                                <!-- Hidden form textarea synchronized for PHP $_POST['description'] -->
-                                <textarea name="description" id="descriptionInput" style="display: none;">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</textarea>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <!-- Right Column (1fr) -->
-                    <div class="padd-col-right">
-                        
-                        <!-- 1. Product Images Card -->
                         <div class="padd-card">
                             <div class="padd-card-header" style="margin-bottom: 14px;">
                                 <div class="padd-card-title-left">
@@ -2449,29 +2350,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         </button>
                     </div>
 
-                    <!-- Single Custom Color Picker -->
-                    <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
-                        <span style="font-size:12px; font-weight:700; color:#6B7280;">અથવા કસ્ટમ કલર બનાવો (Single Custom Color):</span>
-                    </div>
-
-                    <!-- Target Color input -->
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px;">
-                        <div>
-                            <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target Color Name:</label>
-                            <input type="text" id="aiAssistantColorName" class="padd-input" style="width:100%; height:40px; font-weight:600;" value="Crimson Red">
+                    <!-- Single / Custom Color Input with Add to Multiple Selection -->
+                    <div style="background:#F9FAFB; border:1.5px dashed #C4B5FD; border-radius:14px; padding:14px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <span style="font-size:12.5px; font-weight:800; color:#4C1D95; display:flex; align-items:center; gap:6px;">
+                                <i class="fas fa-palette"></i> કસ્ટમ કલર બનાવો (Custom Color Picker):
+                            </span>
+                            <button type="button" onclick="addCustomColorToBatchList()" style="background:#EDE9FE; border:1.5px solid #8B5CF6; color:#6D28D9; font-size:11.5px; font-weight:800; border-radius:8px; padding:4px 10px; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                <i class="fas fa-plus-circle"></i> Add to Multiple List
+                            </button>
                         </div>
-                        <div>
-                            <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
-                            <div style="display:flex; gap:10px; align-items:center;">
-                                <input type="color" id="aiAssistantColorHex" value="#DC2626" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" oninput="onAiTargetColorInput(this.value)" onchange="onAiTargetColorInput(this.value)">
-                                <input type="text" id="aiAssistantHexText" value="#DC2626" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" oninput="onAiTargetHexTextInput(this.value)" onchange="onAiTargetHexTextInput(this.value)">
+
+                        <!-- Target Color input -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:12px;">
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target Color Name:</label>
+                                <input type="text" id="aiAssistantColorName" class="padd-input" style="width:100%; height:40px; font-weight:600;" value="Cyan Teal">
+                            </div>
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
+                                <div style="display:flex; gap:10px; align-items:center;">
+                                    <input type="color" id="aiAssistantColorHex" value="#2FA8C6" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" oninput="onAiTargetColorInput(this.value)" onchange="onAiTargetColorInput(this.value)">
+                                    <input type="text" id="aiAssistantHexText" value="#2FA8C6" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" oninput="onAiTargetHexTextInput(this.value)" onchange="onAiTargetHexTextInput(this.value)">
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <button type="button" id="btnRunAiAssistant" onclick="generateAiVariantFromUploadedImage()" style="width:100%; height:44px; background:linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color:#FFF; font-weight:700; font-size:14px; border:none; border-radius:12px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
-                        <i class="fas fa-sparkles"></i> Generate AI Color Variant Image
-                    </button>
+                        <button type="button" id="btnRunAiAssistant" onclick="generateAiVariantFromUploadedImage()" style="width:100%; height:42px; background:linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color:#FFF; font-weight:700; font-size:13.5px; border:none; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                            <i class="fas fa-sparkles"></i> Generate AI Preview for This Custom Color
+                        </button>
+                    </div>
 
                     <div id="aiAssistantLoader" style="display:none; text-align:center; padding:18px;">
                         <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
@@ -2506,6 +2414,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         `;
         document.body.appendChild(modal);
         modal.style.display = 'flex';
+    }
+
+    function addCustomColorToBatchList() {
+        var nameInput = document.getElementById('aiAssistantColorName');
+        var hexInput = document.getElementById('aiAssistantHexText');
+        var name = (nameInput ? nameInput.value.trim() : '') || 'Custom Color';
+        var hex = (hexInput ? hexInput.value.trim() : '') || '#2FA8C6';
+        if (!hex.startsWith('#')) hex = '#' + hex;
+
+        var container = document.getElementById('aiMultiColorPills');
+        if (!container) return;
+
+        // Check if already in list
+        var existing = container.querySelector(`input[value="${hex}"]`);
+        if (existing) {
+            existing.checked = true;
+            updateBatchSelection();
+            alert('Custom Color "' + name + '" is already in the list and has been selected!');
+            return;
+        }
+
+        var label = document.createElement('label');
+        label.className = 'ai-batch-chip';
+        label.style.cssText = 'padding:6px 12px; border-radius:20px; border:2px solid #8B5CF6; background:#F5F3FF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;';
+        label.innerHTML = `
+            <input type="checkbox" value="${hex}" data-name="${name}" checked onchange="updateBatchSelection()" style="cursor:pointer;">
+            <span style="width:10px; height:10px; border-radius:50%; background:${hex}; border:1px solid #CCC;"></span> ${name}
+        `;
+        container.appendChild(label);
+        updateBatchSelection();
+        alert('✨ Added "' + name + ' (' + hex + ')" to Multiple Color Variants list!');
     }
 
     function closeAiAssistantModal() {
