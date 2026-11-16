@@ -53,3 +53,4 @@ echo json_encode([
     'image' => $productImageUrl
 ]);
 exit;
+

@@ -252,14 +252,7 @@ $dbProducts = $featuredData['products'] ?? [];
                         Our digital haute couture atelier is currently in maintenance mode with zero active catalog items published. As soon as products are added to the database via Admin Portal, creations will instantly appear here automatically!
                     </p>
 
-                    <div style="display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap;">
-                        <a href="<?= base_url('admin/login.php') ?>" style="display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #FDE68A 0%, #E5B869 55%, #C59A45 100%); color: #120A05; padding: 12px 28px; border-radius: 50px; font-weight: 800; font-size: 0.92rem; text-decoration: none; box-shadow: 0 8px 25px rgba(229, 184, 105, 0.4); transition: transform 0.2s ease;">
-                            <i class="fas fa-plus-circle"></i> Add Products in Admin Portal
-                        </a>
-                        <button type="button" onclick="location.reload()" style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(229, 184, 105, 0.35); color: #FDE68A; padding: 12px 24px; border-radius: 50px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: background 0.2s ease;">
-                            <i class="fas fa-sync-alt"></i> Refresh Catalog
-                        </button>
-                    </div>
+
                 </div>
             </div>
 
