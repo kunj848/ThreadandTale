@@ -249,23 +249,57 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
             # White / Off-White
             new_v = np.where(is_recolor_area, np.clip(orig_v * 1.8 + 45.0, 115.0, 252.0), orig_v)
     else:
-        # Chromatic colors (Red, Yellow, Blue, Cyan Teal, Emerald Green, Lavender, etc.)
-        # Photorealistic Fabric Dye Engine with 100% Hue & Saturation and Pattern Contrast:
-        body_v_base = float(np.percentile(orig_v[is_recolor_area], 80)) if np.sum(is_recolor_area) > 0 else 200.0
-        v_norm = np.clip(orig_v / max(body_v_base, 1.0), 0.05, 1.3)
+        # Chromatic colors (Hot Pink, Royal Purple, Cyan Teal, Crimson Red, Mustard, etc.)
+        # INTELLIGENT FABRIC DYE & PATTERN EMBROIDERY CONTRAST ENGINE:
+        # Distinguishes base garment fabric from high-contrast embroidery / zari / print motifs
+        
+        # 1. Detect Dominant Base Fabric Hue & Saturation
+        colored_recolor_pts = is_recolor_area & (orig_s > 30)
+        dom_fabric_hue = None
+        if np.sum(colored_recolor_pts) > 60:
+            hist, edges = np.histogram(orig_h[colored_recolor_pts], bins=36, range=(0, 180))
+            dom_bin = np.argmax(hist)
+            dom_fabric_hue = (edges[dom_bin] + edges[dom_bin + 1]) / 2.0
 
-        # 1. Target Hue applied across dyed garment
-        new_h = np.full_like(orig_h, t_h)
+        # 2. Identify Patterns, Gold Embroidery, Zari Work & Dark Printed Motifs
+        is_pattern_motif = np.zeros((h_img, w_img), dtype=bool)
+        if dom_fabric_hue is not None:
+            # Garment has a colored base fabric (e.g. Teal Green Kurti, Navy Dress, Red Saree)
+            hue_diff = np.abs(orig_h - dom_fabric_hue)
+            hue_diff = np.minimum(hue_diff, 180.0 - hue_diff)
+            # Gold embroidery / contrasting zari / floral print has distinct hue difference
+            is_pattern_motif = is_recolor_area & (orig_s > 25) & (hue_diff > 25)
+        else:
+            # White / light shirt with dark printed motifs (checks, geometric dots, black flowers)
+            is_pattern_motif = is_recolor_area & (orig_v < 105)
 
-        # 2. Print Pattern Contrast Weight:
-        # For dark printed motifs, checks, dots, flowers (orig_v < 130), preserve deep contrast & prevent blown-out saturation
-        print_weight = np.clip((orig_v - 65.0) / 85.0, 0.0, 1.0)
-        new_s = np.where(is_recolor_area, t_s * print_weight, orig_s)
+        # The base fabric body to be dyed:
+        is_dyed_fabric = is_recolor_area & (~is_pattern_motif)
 
-        # 3. Photorealistic Lighting & Shading:
-        # Gamma-corrected luminance transfer prevents flat plastic look and preserves wrinkles, depth, shadows & highlights
-        target_lum = t_v * (v_norm ** 0.85)
-        new_v = np.where(is_recolor_area, np.where(orig_v < 130, orig_v * 0.78, np.clip(target_lum, 15.0, 255.0)), orig_v)
+        # 3. Photorealistic Fabric Dye with Gamma-Corrected Lighting
+        fabric_v_pts = orig_v[is_dyed_fabric]
+        body_v_base = float(np.percentile(fabric_v_pts, 65)) if len(fabric_v_pts) > 0 else 140.0
+        v_norm = np.clip(orig_v / max(body_v_base, 1.0), 0.1, 1.6)
+        target_lum = t_v * (v_norm ** 0.82)
+
+        new_h = orig_h.copy()
+        new_s = orig_s.copy()
+        new_v = orig_v.copy()
+
+        # Dye the fabric body with 100% Target Color (e.g. Vibrant Hot Pink #B8197E):
+        new_h[is_dyed_fabric] = t_h
+        # Preserve natural fabric saturation & drape texture
+        new_s[is_dyed_fabric] = np.clip(t_s * (np.maximum(orig_s[is_dyed_fabric], 60.0) / 160.0), 100.0, 255.0)
+        new_v[is_dyed_fabric] = np.clip(target_lum[is_dyed_fabric], 25.0, 255.0)
+
+        # 4. Pattern & Gold Embroidery Contrast Preservation:
+        # Contrasting embroidery (e.g. Gold zari flowers) retains its original rich hue & saturation,
+        # standing out with 100% clarity and sharpness against the new dyed dress!
+        if np.any(is_pattern_motif):
+            # Maintain original hue & saturation for gold/colored embroidery, enhance contrast
+            new_h[is_pattern_motif] = orig_h[is_pattern_motif]
+            new_s[is_pattern_motif] = np.clip(orig_s[is_pattern_motif] * 1.15, 20.0, 255.0)
+            new_v[is_pattern_motif] = np.clip(orig_v[is_pattern_motif] * 1.05, 15.0, 255.0)
 
     recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
     recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)
