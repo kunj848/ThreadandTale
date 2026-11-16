@@ -1439,11 +1439,11 @@ function selectAtelierColor(dot) {
     const main = document.getElementById('mainStageImg');
     if (!main) return;
 
-    main.style.transition = 'opacity 0.25s ease, filter 0.25s ease';
-    main.style.opacity = '0.4';
+    main.style.transition = 'opacity 0.2s ease, filter 0.25s ease';
+    main.style.opacity = '0.5';
 
     if (colorImg && colorImg !== '') {
-        // High priority: Verified uploaded color variant image
+        // High priority: Test if the color image loads properly before swapping
         var testImg = new Image();
         testImg.onload = function() {
             main.style.filter = 'none';
@@ -1452,7 +1452,9 @@ function selectAtelierColor(dot) {
             currentMainImgUrl = colorImg;
         };
         testImg.onerror = function() {
-            // If image path fails on remote, fallback instantly to vivid CSS dye
+            // Remote image not accessible (e.g. 404/403 or deployment in-progress):
+            // Fallback immediately to high-fidelity instant CSS dye on the existing base image
+            main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
             fallbackCssRecolor(main, colorHex);
         };
         testImg.src = colorImg;
@@ -1483,31 +1485,34 @@ function selectAtelierColor(dot) {
                     currentMainImgUrl = recoloredUrl;
                 };
                 tImg.onerror = function() {
+                    main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
                     fallbackCssRecolor(main, colorHex);
                 };
                 tImg.src = recoloredUrl;
             } else {
+                main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
                 fallbackCssRecolor(main, colorHex);
             }
         })
         .catch(function(err) {
+            main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
             fallbackCssRecolor(main, colorHex);
         });
     }
 }
 
 function fallbackCssRecolor(main, colorHex) {
-    const hex = colorHex.toLowerCase().trim();
+    if (!main) return;
+    const hex = (colorHex || '').toLowerCase().trim();
     if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb') || hex.includes('#8b5cf6')) {
         main.style.filter = 'hue-rotate(270deg) saturate(1.4)';
     } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981') || hex.includes('#059669')) {
-        // Emerald Green Hue Shift from Red (around 120-135 degrees)
         main.style.filter = 'hue-rotate(130deg) saturate(1.35) contrast(1.05)';
     } else if (hex.includes('#df1f11') || hex.includes('#ef4444') || hex.includes('red')) {
         main.style.filter = 'none';
-    } else if (hex.includes('#000000') || hex.includes('black')) {
-        main.style.filter = 'grayscale(100%) brightness(0.65) contrast(1.25)';
-    } else if (hex.includes('#3b82f6') || hex.includes('blue')) {
+    } else if (hex.includes('#000000') || hex.includes('black') || hex.includes('#111111') || hex.includes('#1f1914')) {
+        main.style.filter = 'grayscale(100%) brightness(0.4) contrast(1.35)';
+    } else if (hex.includes('#3b82f6') || hex.includes('blue') || hex.includes('#1d4ed8')) {
         main.style.filter = 'hue-rotate(215deg) saturate(1.4)';
     } else if (hex.includes('#ffffff') || hex.includes('white')) {
         main.style.filter = 'brightness(1.5) grayscale(80%)';
