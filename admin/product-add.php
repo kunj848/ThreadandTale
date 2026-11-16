@@ -149,19 +149,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
 
         try {
-            // Process extra multi-view angle images passed from hidden inputs
-            if (!empty($_POST['gallery_angle_images']) && is_array($_POST['gallery_angle_images'])) {
-                foreach ($_POST['gallery_angle_images'] as $angPath) {
-                    $angPathClean = trim(strip_tags($angPath));
-                    if (!empty($angPathClean)) {
-                        $galleryImages[] = [
-                            'secure_url' => asset($angPathClean),
-                            'public_id' => null,
-                            'is_primary' => false
-                        ];
-                    }
-                }
-            }
+
 
             // Extract Product Highlights array
             $cleanHighlights = [];
@@ -1342,37 +1330,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transform: translateY(-1px);
         }
 
-        /* Multi-View Angle Badge */
-        .angle-badge {
-            position: absolute;
-            bottom: 6px;
-            left: 6px;
-            right: 6px;
-            background: rgba(17, 24, 39, 0.88);
-            backdrop-filter: blur(8px);
-            color: #FFFFFF;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 3px 6px;
-            border-radius: 6px;
-            text-align: center;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-        }
 
-        .angle-badge.angle-left {
-            border-left: 3px solid #3B82F6;
-        }
-        .angle-badge.angle-right {
-            border-left: 3px solid #10B981;
-        }
-        .angle-badge.angle-back {
-            border-left: 3px solid #F59E0B;
-        }
 
     </style>
 </head>
@@ -2834,8 +2792,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     if (idx === 0) {
                         uploadedMasterImageBase64 = e.target.result;
                         updateColorVariantsPreviewWithUploadedImage(e.target.result);
-                        // Trigger AI generation of 3-Angle Views (Left, Right, Back) with 100% accuracy
-                        triggerAiMultiAngleGeneration(e.target.result);
+
 
                         if (typeof applyTextureToAvatar === 'function') {
                             // 3D Avatar removed
@@ -3554,75 +3511,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 updateHighlightCounter();
             }, 200);
         }
-    }
-
-    // =========================================================================
-    // AI MULTI-ANGLE VIEW GENERATOR (Left Side, Right Side, Back View)
-    // 100% ACCURACY GARMENT VIEW SYNTHESIS & ATLAS/SQLITE PERSISTENCE
-    // =========================================================================
-    function triggerAiMultiAngleGeneration(base64OrPath) {
-        if (!base64OrPath) return;
-
-        var grid = document.getElementById('galleryPreviewGrid');
-        if (!grid) return;
-
-        // Show generating indicator in gallery
-        var generatingBox = document.createElement('div');
-        generatingBox.id = 'aiMultiAngleLoader';
-        generatingBox.className = 'padd-gallery-thumb-box';
-        generatingBox.style.cssText = 'grid-column: span 3; height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1.5px dashed #8B5CF6; background: rgba(139, 92, 246, 0.05); border-radius: 14px;';
-        generatingBox.innerHTML = `
-            <i class="fas fa-sync fa-spin" style="font-size: 24px; color: #7C3AED; margin-bottom: 8px;"></i>
-            <div style="font-size: 12.5px; font-weight: 700; color: #1F2937;">AI Generating 3-Angle Views...</div>
-            <div style="font-size: 11px; color: #6B7280; margin-top: 2px;">ડાબી બાજુ, જમણી બાજુ અને પાછળનો વ્યુ (Left, Right & Back) જનરેટ થાય છે...</div>
-        `;
-        grid.appendChild(generatingBox);
-
-        var fd = new FormData();
-        if (base64OrPath.indexOf('data:image') === 0) {
-            fd.append('image_base64', base64OrPath);
-        } else {
-            fd.append('image_path', base64OrPath);
-        }
-
-        fetch('<?= base_url("admin/api/generate_multiview_action.php") ?>', {
-            method: 'POST',
-            body: fd
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(res) {
-            var loader = document.getElementById('aiMultiAngleLoader');
-            if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-
-            if (res && res.success && res.views) {
-                // Add Left, Right, Back views to gallery grid with badges
-                var angles = [
-                    { key: 'left', label: 'Left View', class: 'angle-left', data: res.views.left },
-                    { key: 'right', label: 'Right View', class: 'angle-right', data: res.views.right },
-                    { key: 'back', label: 'Back View', class: 'angle-back', data: res.views.back }
-                ];
-
-                angles.forEach(function(ang, aIdx) {
-                    var box = document.createElement('div');
-                    box.className = 'padd-gallery-thumb-box';
-                    box.style.position = 'relative';
-                    box.innerHTML = `
-                        <img src="${ang.data.url}" alt="${ang.label}">
-                        <span class="angle-badge ${ang.class}">
-                            <i class="fas fa-camera"></i> ${ang.label}
-                        </span>
-                        <input type="hidden" name="gallery_angle_images[]" value="${ang.data.relative_path}">
-                        <button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>
-                    `;
-                    grid.appendChild(box);
-                });
-            }
-        })
-        .catch(function(err) {
-            console.error('Multi-angle generation error:', err);
-            var loader = document.getElementById('aiMultiAngleLoader');
-            if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-        });
     }
 
 </script>
