@@ -90,6 +90,25 @@ if (empty($colors)) {
     ];
 }
 
+// Parse Product Highlights from database ($product['highlights'])
+$highlights = [];
+if (!empty($product['highlights'])) {
+    $parsedHighlights = is_string($product['highlights']) ? json_decode($product['highlights'], true) : $product['highlights'];
+    if (is_array($parsedHighlights)) {
+        $highlights = array_filter(array_map('trim', $parsedHighlights));
+    }
+}
+if (empty($highlights)) {
+    // Elegant luxury default highlights if not yet populated
+    $highlights = [
+        '100% Premium Pure Cotton & Breathable Weave',
+        'Tailored Regular Fit with Reinforced Seams',
+        'Vibrant Royal Contrast Shade & Fade-Resistant Dyes',
+        'Smart Ribbed Collar & Placket Finish',
+        'Easy Machine & Gentle Hand Wash Care'
+    ];
+}
+
 // Parse Dynamic Sizes and Size-specific pricing
 $sizes = [];
 if (!empty($product['sizes'])) {
@@ -183,23 +202,48 @@ if (window.history && window.history.replaceState) {
 :root {
     --detail-bg: #0A0705;
     --detail-card-bg: #140E0A;
+    --detail-card-inner: #1C140E;
     --detail-gold: #C5A059;
     --detail-gold-light: #E4C885;
     --detail-border: rgba(197, 160, 89, 0.22);
+    --detail-border-subtle: rgba(197, 160, 89, 0.12);
+    --detail-text-main: #FAF5EE;
     --detail-text-gold: #ECC880;
     --detail-text-muted: #8C7B6A;
+    --detail-stage-bg: #140E0A;
+    --detail-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    --detail-btn-pill-bg: #0E0906;
+}
+
+/* FULL LIGHT MODE OVERRIDES */
+[data-theme="light"] {
+    --detail-bg: #F8F5EF;
+    --detail-card-bg: #FFFFFF;
+    --detail-card-inner: #FBF8F3;
+    --detail-gold: #B68620;
+    --detail-gold-light: #D4AF60;
+    --detail-border: rgba(182, 134, 32, 0.25);
+    --detail-border-subtle: rgba(182, 134, 32, 0.15);
+    --detail-text-main: #1F1914;
+    --detail-text-gold: #966C15;
+    --detail-text-muted: #6B5D52;
+    --detail-stage-bg: #F3EFE8;
+    --detail-shadow: 0 16px 40px rgba(74, 59, 44, 0.08);
+    --detail-btn-pill-bg: #F5EFE6;
 }
 
 body {
     background-color: var(--detail-bg) !important;
-    color: #FAF5EE;
+    color: var(--detail-text-main) !important;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .product-detail-shell {
-    background: #0A0705;
+    background: var(--detail-bg) !important;
     min-height: 100vh;
     padding: 1.5rem 0 5rem;
+    transition: background 0.3s ease;
 }
 
 /* Breadcrumb Bar */
@@ -356,11 +400,12 @@ body {
 
 /* Right: Luxury Atelier Dossier */
 .atelier-dossier-card {
-    background: var(--detail-card-bg);
-    border: 1px solid var(--detail-border);
+    background: var(--detail-card-bg) !important;
+    border: 1.5px solid var(--detail-border) !important;
     border-radius: 24px;
     padding: 2.25rem;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--detail-shadow) !important;
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 .atelier-badge-row {
     display: flex;
@@ -396,7 +441,7 @@ body {
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 2.35rem;
     line-height: 1.2;
-    color: #FAF5EE;
+    color: var(--detail-text-main) !important;
     margin: 0 0 0.85rem;
     font-weight: 600;
 }
@@ -441,7 +486,7 @@ body {
     margin-top: 4px;
 }
 .atelier-klarna-sub strong {
-    color: #FAF5EE;
+    color: var(--detail-text-main) !important;
 }
 
 /* Department Silhouette Tabs */
@@ -517,17 +562,17 @@ body {
 .atelier-size-pill {
     min-width: 68px;
     height: 42px;
-    border-radius: 10px;
-    background: #0E0906;
+    border-radius: 12px;
+    background: var(--detail-btn-pill-bg) !important;
     border: 1px solid var(--detail-border);
-    color: #FAF5EE;
+    color: var(--detail-text-main) !important;
     font-size: 0.82rem;
     font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.25s ease;
     padding: 0 12px;
 }
 
@@ -977,6 +1022,82 @@ body {
         flex-direction: column;
     }
 }
+
+/* Product Highlights Clean Grid */
+.product-highlights-chips-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+}
+.highlight-chip-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--detail-card-inner);
+    border: 1px solid var(--detail-border-subtle);
+    padding: 9px 14px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--detail-text-main);
+    transition: all 0.2s ease;
+}
+.highlight-chip-pill:hover {
+    border-color: var(--detail-gold);
+    transform: translateX(3px);
+}
+.highlight-chip-pill .hl-icon {
+    color: var(--detail-text-gold);
+    font-size: 13px;
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+/* Light Theme overrides for trust pillars and testimonial cards */
+[data-theme="light"] .trust-pillar-item {
+    background: #FAF7F2 !important;
+    border-color: rgba(182, 134, 32, 0.2) !important;
+}
+[data-theme="light"] .trust-pillar-item .pillar-title {
+    color: #1F1914 !important;
+}
+[data-theme="light"] .trust-pillar-item .pillar-sub {
+    color: #6B5D52 !important;
+}
+[data-theme="light"] .testimonial-card {
+    background: #FFFFFF !important;
+    border-color: rgba(182, 134, 32, 0.2) !important;
+    box-shadow: 0 10px 30px rgba(74, 59, 44, 0.06) !important;
+}
+[data-theme="light"] .test-quote {
+    color: #1F1914 !important;
+}
+[data-theme="light"] .test-body {
+    color: #55483D !important;
+}
+[data-theme="light"] .test-author-name {
+    color: #1F1914 !important;
+}
+[data-theme="light"] .look-card {
+    background: #FFFFFF !important;
+    border-color: rgba(182, 134, 32, 0.2) !important;
+    box-shadow: 0 8px 24px rgba(74, 59, 44, 0.05) !important;
+}
+[data-theme="light"] .look-card-title {
+    color: #1F1914 !important;
+}
+[data-theme="light"] .stage-action-btn {
+    background: rgba(255, 255, 255, 0.9) !important;
+    color: #1F1914 !important;
+    border-color: rgba(182, 134, 32, 0.3) !important;
+}
+[data-theme="light"] .thumb-btn {
+    background: #FFFFFF !important;
+    border-color: rgba(182, 134, 32, 0.2) !important;
+}
+
 </style>
 
 <div class="product-detail-shell">
@@ -1012,8 +1133,8 @@ body {
                 </div>
 
                 <div class="main-stage-container">
-                    <span class="stage-floating-badge">The Sovereign Masterpiece</span>
-                    <img src="<?= e($imgMain) ?>" id="mainStageImg" class="main-stage-img" alt="<?= e($pName) ?>">
+                    <!-- Floating badge removed for cleaner UI -->
+                    <img src="<?= e($imgMain) ?>" id="mainStageImg" class="main-stage-img" alt="<?= e($pName) ?>" onerror="if(this.src!=='<?= asset('assets/images/kurti.jpg') ?>'){this.src='<?= asset('assets/images/kurti.jpg') ?>';}">
                     
                     <div class="stage-floating-actions">
                         <button type="button" class="stage-action-btn" onclick="toggleZoom()" title="Inspect Fabric Weave">
@@ -1058,16 +1179,22 @@ body {
                     </div>
                 </div>
 
-                <!-- Silhouette Department -->
-                <div class="atelier-tabs-section">
+                <!-- Product Highlights Section (Replacing Silhouette Department / Handcrafted Heritage) -->
+                <div class="atelier-highlights-section" style="margin-bottom: 1.75rem;">
                     <div class="section-mini-heading">
-                        <span>Silhouette Department</span>
-                        <span style="color: var(--detail-text-gold);">Handcrafted Heritage</span>
+                        <span>Product Highlights &amp; Key Features</span>
+                        <span style="color: var(--detail-text-gold);"><i class="fas fa-certificate"></i> Verified Quality</span>
                     </div>
-                    <div class="silhouette-pills-wrap">
-                        <button type="button" class="sil-pill-btn active">Haute Couture</button>
-                        <button type="button" class="sil-pill-btn">Bespoke Fit</button>
-                        <button type="button" class="sil-pill-btn">Royal Weave</button>
+                    <div class="product-highlights-chips-grid">
+                        <?php foreach ($highlights as $hlIdx => $hlText): 
+                            $hlIcons = ['fas fa-shield-halved', 'fas fa-feather-pointed', 'fas fa-gem', 'fas fa-tshirt', 'fas fa-soap', 'fas fa-seedling'];
+                            $hlIcon = $hlIcons[$hlIdx % count($hlIcons)];
+                        ?>
+                            <div class="highlight-chip-pill">
+                                <i class="<?= $hlIcon ?> hl-icon"></i>
+                                <span><?= e($hlText) ?></span>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
@@ -1285,8 +1412,8 @@ function selectAtelierColor(dot) {
     dot.classList.add('active');
 
     const colorName = dot.getAttribute('data-color-name') || 'Imperial Finish';
-    const colorImg = dot.getAttribute('data-color-img') || '';
-    const colorHex = dot.getAttribute('data-color-hex') || '';
+    const colorImg = (dot.getAttribute('data-color-img') || '').trim();
+    const colorHex = (dot.getAttribute('data-color-hex') || '').trim();
 
     currentSelectedColor = colorName;
     const label = document.getElementById('selectedColorLabel');
@@ -1295,22 +1422,29 @@ function selectAtelierColor(dot) {
     const main = document.getElementById('mainStageImg');
     if (!main) return;
 
-    if (colorImg && colorImg.trim() !== '') {
+    main.style.transition = 'opacity 0.25s ease, filter 0.25s ease';
+    main.style.opacity = '0.4';
+
+    if (colorImg && colorImg !== '') {
         // High priority: Verified uploaded color variant image
-        main.style.filter = 'none';
-        main.style.opacity = '0.4';
-        setTimeout(function() {
+        var testImg = new Image();
+        testImg.onload = function() {
+            main.style.filter = 'none';
             main.src = colorImg;
             main.style.opacity = '1';
-        }, 120);
-        currentMainImgUrl = colorImg;
+            currentMainImgUrl = colorImg;
+        };
+        testImg.onerror = function() {
+            // If image path fails on remote, fallback instantly to vivid CSS dye
+            fallbackCssRecolor(main, colorHex);
+        };
+        testImg.src = colorImg;
     } else if (colorHex) {
-        // Secondary priority: AI Garment Recoloring via Computer Vision Engine
-        main.style.opacity = '0.5';
+        // Secondary priority: Dynamic AI Recoloring
         const pSlug = '<?= e($slug ?? '') ?>';
         const pId = '<?= e($product['id'] ?? '') ?>';
         
-        fetch('../api/products/recolor.php', {
+        fetch('<?= base_url("api/products/recolor.php") ?>', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({
@@ -1320,20 +1454,26 @@ function selectAtelierColor(dot) {
                 color_name: colorName
             })
         })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success && data.image_url) {
-                const recoloredUrl = '../' + data.image_url;
-                main.style.filter = 'none';
-                main.src = recoloredUrl;
-                main.style.opacity = '1';
-                currentMainImgUrl = recoloredUrl;
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.success && data.image_url) {
+                const recoloredUrl = '<?= base_url() ?>/' + data.image_url.replace(/^\.\.\//, '').replace(/^\//, '');
+                var tImg = new Image();
+                tImg.onload = function() {
+                    main.style.filter = 'none';
+                    main.src = recoloredUrl;
+                    main.style.opacity = '1';
+                    currentMainImgUrl = recoloredUrl;
+                };
+                tImg.onerror = function() {
+                    fallbackCssRecolor(main, colorHex);
+                };
+                tImg.src = recoloredUrl;
             } else {
-                // Graceful fallback: CSS Hue Shifting if AI engine is temporarily unreachable
                 fallbackCssRecolor(main, colorHex);
             }
         })
-        .catch(err => {
+        .catch(function(err) {
             fallbackCssRecolor(main, colorHex);
         });
     }
@@ -1341,18 +1481,21 @@ function selectAtelierColor(dot) {
 
 function fallbackCssRecolor(main, colorHex) {
     const hex = colorHex.toLowerCase().trim();
-    if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb')) {
-        main.style.filter = 'hue-rotate(270deg) saturate(1.25)';
-    } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981')) {
-        main.style.filter = 'hue-rotate(110deg) saturate(1.2)';
+    if (hex.includes('#b626c9') || hex.includes('purple') || hex.includes('#cf00eb') || hex.includes('#8b5cf6')) {
+        main.style.filter = 'hue-rotate(270deg) saturate(1.4)';
+    } else if (hex.includes('#1bda64') || hex.includes('green') || hex.includes('#10b981') || hex.includes('#059669')) {
+        // Emerald Green Hue Shift from Red (around 120-135 degrees)
+        main.style.filter = 'hue-rotate(130deg) saturate(1.35) contrast(1.05)';
     } else if (hex.includes('#df1f11') || hex.includes('#ef4444') || hex.includes('red')) {
-        main.style.filter = 'hue-rotate(0deg) saturate(1)';
+        main.style.filter = 'none';
     } else if (hex.includes('#000000') || hex.includes('black')) {
-        main.style.filter = 'grayscale(100%) contrast(1.15)';
+        main.style.filter = 'grayscale(100%) brightness(0.65) contrast(1.25)';
     } else if (hex.includes('#3b82f6') || hex.includes('blue')) {
-        main.style.filter = 'hue-rotate(210deg) saturate(1.2)';
+        main.style.filter = 'hue-rotate(215deg) saturate(1.4)';
+    } else if (hex.includes('#ffffff') || hex.includes('white')) {
+        main.style.filter = 'brightness(1.5) grayscale(80%)';
     } else {
-        main.style.filter = 'sepia(30%) saturate(1.1)';
+        main.style.filter = 'sepia(40%) saturate(1.2)';
     }
     main.style.opacity = '1';
 }
