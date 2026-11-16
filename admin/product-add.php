@@ -316,9 +316,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         /* 2-Column Main Layout Grid strictly matching mockup 2 */
         .padd-grid {
             display: grid;
-            grid-template-columns: 1.55fr 1.45fr;
-            gap: 24px;
+            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+            gap: 20px;
             align-items: start;
+            width: 100%;
         }
         .padd-col-left, .padd-col-right {
             display: flex;
@@ -1213,9 +1214,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     
         /* === ULTRA-PREMIUM GLASSMORPHIC ADMIN THEME & HIGHLIGHTS STYLING === */
+        .admin-content {
+            padding: 1.25rem 1.5rem 2rem !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+        }
+
         .padd-container {
-            max-width: 1440px;
+            width: 100%;
+            max-width: 100% !important;
             margin: 0 auto;
+            box-sizing: border-box;
         }
         
         .padd-card {
@@ -1223,8 +1232,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             backdrop-filter: blur(16px) saturate(180%) !important;
             -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
             border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
-            box-shadow: 0 10px 30px -5px rgba(99, 102, 241, 0.08), 0 4px 12px rgba(0, 0, 0, 0.03) !important;
-            border-radius: 20px !important;
+            box-shadow: 0 8px 24px -4px rgba(99, 102, 241, 0.06), 0 2px 8px rgba(0, 0, 0, 0.02) !important;
+            border-radius: 18px !important;
+            padding: 18px 22px !important;
+            box-sizing: border-box !important;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
