@@ -219,23 +219,8 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     placket_u8 = cv2.morphologyEx(is_white_placket.astype(np.uint8)*255, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     is_white_placket = placket_u8 > 0
 
-    # 3. Micro-Pattern / Polka Dots / Embroidery Accents inside placket or collar
-    # When garment has contrasting dots/patterns, harmonize them automatically to the target color's complementary contrast hue!
-    pattern_accent = neck_zone & (feathered_mask > 20) & (hsv[:,:,1] > 55) & (hsv[:,:,2] > 60) & (~is_white_placket) & (~is_dark_accent)
-
-    # In studio apparel, protect white inner neck trims/labels, pattern accents, and dark contrast cuffs
-    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket) & (~pattern_accent)
-
-    # Harmonized contrast hue for pattern/polka dots (complementary or harmonic contrast):
-    contrast_h = (t_h + 90.0) % 180.0
-    pattern_bgr = bgr.copy().astype(np.float32)
-    if np.sum(pattern_accent) > 0:
-        pat_hsv = hsv.copy()
-        pat_hsv[pattern_accent, 0] = contrast_h
-        pat_hsv[pattern_accent, 1] = np.clip(orig_s[pattern_accent] * 1.1, 120.0, 245.0)
-        pat_hsv[pattern_accent, 2] = np.clip(orig_v[pattern_accent] * 1.05, 100.0, 240.0)
-        pat_bgr_converted = cv2.cvtColor(pat_hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
-        pattern_bgr = np.where(pattern_accent[:,:,None], pat_bgr_converted, pattern_bgr)
+    # In studio apparel, protect white inner neck trims/labels and dark contrast cuffs
+    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket)
 
     # Clean crisp white placket: neutralize any dye tint so it remains pure clean white contrast
     crisp_white = bgr.copy().astype(np.float32)
@@ -269,10 +254,9 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
     recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)
 
-    # Base image with contrast elements and pattern contrast harmonized:
+    # Base image with contrast elements preserved:
     base_img = np.where(is_white_placket[:,:,None], crisp_white, bgr.astype(np.float32))
     base_img = np.where(is_dark_accent[:,:,None], bgr.astype(np.float32), base_img)
-    base_img = np.where(pattern_accent[:,:,None], pattern_bgr, base_img)
     final_garment_bgr = np.where(is_recolor_area[:,:,None], recolored_bgr, base_img)
 
     # Anti-Halo edge blending:
