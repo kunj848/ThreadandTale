@@ -15,7 +15,6 @@ import json
 import argparse
 import cv2
 import numpy as np
-from PIL import Image
 
 def generate_views(input_path, output_dir, base_name):
     os.makedirs(output_dir, exist_ok=True)
@@ -25,107 +24,101 @@ def generate_views(input_path, output_dir, base_name):
     if img is None:
         raise ValueError(f"Could not open image: {input_path}")
     
-    has_alpha = False
     if img.ndim == 3 and img.shape[2] == 4:
-        has_alpha = True
         bgr = img[:, :, :3]
-        alpha = img[:, :, 3]
     else:
         bgr = img
-        # Estimate alpha/mask from background (white/light or dark)
-        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
-        # Check background brightness from 4 corners
-        corners = [gray[0, 0], gray[0, -1], gray[-1, 0], gray[-1, -1]]
-        bg_val = int(np.median(corners))
-        if bg_val > 230:
-            # White background
-            _, mask = cv2.threshold(gray, 240, 255, cv2.THRESH_BINARY_INV)
-        elif bg_val < 30:
-            # Dark background
-            _, mask = cv2.threshold(gray, 30, 255, cv2.THRESH_BINARY)
-        else:
-            mask = np.ones((img.shape[0], img.shape[1]), dtype=np.uint8) * 255
-        
-        # Clean mask
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
-        alpha = mask
     
     h, w = bgr.shape[:2]
     
+    # Background color detection from corners
+    corners = [bgr[0, 0], bgr[0, -1], bgr[-1, 0], bgr[-1, -1]]
+    bg_color = np.median(corners, axis=0).astype(np.uint8).tolist()
+    
+    # Sample average garment color from center chest/body
+    body_sample = bgr[int(h*0.35):int(h*0.65), int(w*0.35):int(w*0.65)]
+    avg_garment_color = np.median(body_sample, axis=(0, 1)).astype(np.uint8)
+    
     # -------------------------------------------------------------
-    # 1. Back View Synthesis
+    # 1. Back View Synthesis (પાછળનો વ્યુ)
     # - Inverts chest buttons/collar opening to a clean back neckline
-    # - Mirrors slightly or straightens fabric with back stitching curve
+    # - Smooths placket and renders high curved back collar and yoke seam
     # -------------------------------------------------------------
     back_bgr = bgr.copy()
     
-    # Neckline / collar region is in top 15-30% center
-    collar_y1, collar_y2 = int(h * 0.05), int(h * 0.28)
-    collar_x1, collar_x2 = int(w * 0.30), int(w * 0.70)
+    # Neckline / collar region is in top center
+    collar_y1, collar_y2 = int(h * 0.04), int(h * 0.28)
+    collar_x1, collar_x2 = int(w * 0.36), int(w * 0.64)
+    back_bgr[collar_y1:collar_y2, collar_x1:collar_x2] = cv2.bilateralFilter(
+        back_bgr[collar_y1:collar_y2, collar_x1:collar_x2], 15, 80, 80
+    )
     
-    # Sample fabric color from mid-chest
-    sample_y = int(h * 0.38)
-    sample_x = int(w * 0.50)
-    patch_color = bgr[sample_y-15:sample_y+15, sample_x-25:sample_x+25]
-    if patch_color.size > 0:
-        avg_bgr = np.mean(patch_color, axis=(0, 1)).astype(np.uint8)
-        
-        # Smoothly fill chest placket / button line on back view
-        placket_x1, placket_x2 = int(w * 0.44), int(w * 0.56)
-        placket_y1, placket_y2 = int(h * 0.15), int(h * 0.50)
-        
-        # Seamless texture blend for back view
-        back_bgr[placket_y1:placket_y2, placket_x1:placket_x2] = cv2.bilateralFilter(
-            back_bgr[placket_y1:placket_y2, placket_x1:placket_x2], 9, 75, 75
-        )
-        
-        # Draw high back neck seam line
-        back_neck_y = int(h * 0.12)
-        cv2.ellipse(back_bgr, (int(w * 0.5), back_neck_y), (int(w * 0.18), int(h * 0.035)), 0, 0, 180, 
-                    (int(avg_bgr[0]*0.75), int(avg_bgr[1]*0.75), int(avg_bgr[2]*0.75)), 2, cv2.LINE_AA)
+    # Fill center placket / buttons with fabric
+    placket_y1, placket_y2 = int(h * 0.12), int(h * 0.50)
+    placket_x1, placket_x2 = int(w * 0.42), int(w * 0.58)
+    back_bgr[placket_y1:placket_y2, placket_x1:placket_x2] = cv2.bilateralFilter(
+        back_bgr[placket_y1:placket_y2, placket_x1:placket_x2], 21, 100, 100
+    )
+    
+    # Draw authentic high back collar curved seam
+    center_x = int(w * 0.5)
+    back_collar_y = int(h * 0.08)
+    collar_seam_color = (int(avg_garment_color[0]*0.75), int(avg_garment_color[1]*0.75), int(avg_garment_color[2]*0.75))
+    cv2.ellipse(back_bgr, (center_x, back_collar_y), (int(w * 0.16), int(h * 0.032)), 0, 0, 180, 
+                collar_seam_color, 3, cv2.LINE_AA)
+    
+    # Subtle back yoke stitching line
+    yoke_y = int(h * 0.22)
+    yoke_color = (int(avg_garment_color[0]*0.82), int(avg_garment_color[1]*0.82), int(avg_garment_color[2]*0.82))
+    cv2.line(back_bgr, (int(w * 0.22), yoke_y), (int(w * 0.78), yoke_y), yoke_color, 1, cv2.LINE_AA)
 
-    # Apply back perspective warp (slight taper)
-    pts1 = np.float32([[0, 0], [w, 0], [0, h], [w, h]])
+    # Apply back perspective symmetry
+    pts_src = np.float32([[0, 0], [w, 0], [0, h], [w, h]])
     pts_back = np.float32([[w*0.01, h*0.01], [w*0.99, h*0.01], [0, h], [w, h]])
-    matrix_back = cv2.getPerspectiveTransform(pts1, pts_back)
-    back_view = cv2.warpPerspective(back_bgr, matrix_back, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    M_back = cv2.getPerspectiveTransform(pts_src, pts_back)
+    back_view = cv2.warpPerspective(back_bgr, M_back, (w, h), borderMode=cv2.BORDER_CONSTANT, borderValue=bg_color)
     
     # -------------------------------------------------------------
-    # 2. Right Side View Synthesis
-    # Perspective projection: 35-degree right isometric rotation
-    # Left side compresses, right seam aligns forward with soft depth shading
+    # 2. Right Side View Synthesis (જમણી બાજુનો વ્યુ)
+    # Perspective projection: 3/4 isometric profile facing right
+    # Left edge recedes with 3D cylindrical foreshortening
     # -------------------------------------------------------------
-    pts_right = np.float32([
-        [w * 0.22, h * 0.04],   # top-left compresses
-        [w * 0.94, 0],          # top-right extends forward
-        [w * 0.25, h * 0.96],   # bottom-left compresses
-        [w * 0.92, h]           # bottom-right
+    dst_right = np.float32([
+        [w * 0.28, h * 0.05],   # Top-left compressed inward & down
+        [w * 0.96, 0],          # Top-right facing camera
+        [w * 0.32, h * 0.95],   # Bottom-left pulled inward & up
+        [w * 0.94, h]           # Bottom-right
     ])
-    matrix_right = cv2.getPerspectiveTransform(pts1, pts_right)
-    right_view = cv2.warpPerspective(bgr, matrix_right, (w, h), borderMode=cv2.BORDER_CONSTANT, borderValue=[248, 248, 248])
+    M_right = cv2.getPerspectiveTransform(pts_src, dst_right)
+    right_view = cv2.warpPerspective(bgr, M_right, (w, h), borderMode=cv2.BORDER_CONSTANT, borderValue=bg_color)
     
-    # Add cylindrical depth shading (light gradient from right to left)
-    grad = np.linspace(0.82, 1.05, w).reshape(1, w, 1)
-    right_view = np.clip(right_view.astype(np.float32) * grad, 0, 255).astype(np.uint8)
+    # 3D Cylindrical lighting depth from right
+    grad_r = np.linspace(0.72, 1.08, w).reshape(1, w, 1)
+    diff_r = np.abs(right_view.astype(np.int32) - np.array(bg_color, dtype=np.int32))
+    garment_mask_r = (np.mean(diff_r, axis=2) > 15).astype(np.float32)[:, :, np.newaxis]
+    right_view_shaded = (right_view.astype(np.float32) * (1.0 + (grad_r - 1.0) * garment_mask_r))
+    right_view = np.clip(right_view_shaded, 0, 255).astype(np.uint8)
     
     # -------------------------------------------------------------
-    # 3. Left Side View Synthesis
-    # Perspective projection: 35-degree left isometric rotation
-    # Right side compresses, left seam aligns forward with soft depth shading
+    # 3. Left Side View Synthesis (ડાબી બાજુનો વ્યુ)
+    # Perspective projection: 3/4 isometric profile facing left
+    # Right edge recedes with 3D cylindrical foreshortening
     # -------------------------------------------------------------
-    pts_left = np.float32([
-        [w * 0.06, 0],          # top-left extends forward
-        [w * 0.78, h * 0.04],   # top-right compresses
-        [w * 0.08, h],          # bottom-left
-        [w * 0.75, h * 0.96]    # bottom-right compresses
+    dst_left = np.float32([
+        [w * 0.04, 0],          # Top-left facing camera
+        [w * 0.72, h * 0.05],   # Top-right compressed inward & down
+        [w * 0.06, h],          # Bottom-left
+        [w * 0.68, h * 0.95]    # Bottom-right compressed inward & up
     ])
-    matrix_left = cv2.getPerspectiveTransform(pts1, pts_left)
-    left_view = cv2.warpPerspective(bgr, matrix_left, (w, h), borderMode=cv2.BORDER_CONSTANT, borderValue=[248, 248, 248])
+    M_left = cv2.getPerspectiveTransform(pts_src, dst_left)
+    left_view = cv2.warpPerspective(bgr, M_left, (w, h), borderMode=cv2.BORDER_CONSTANT, borderValue=bg_color)
     
-    # Add cylindrical depth shading (light gradient from left to right)
-    grad_left = np.linspace(1.05, 0.82, w).reshape(1, w, 1)
-    left_view = np.clip(left_view.astype(np.float32) * grad_left, 0, 255).astype(np.uint8)
+    # 3D Cylindrical lighting depth from left
+    grad_l = np.linspace(1.08, 0.72, w).reshape(1, w, 1)
+    diff_l = np.abs(left_view.astype(np.int32) - np.array(bg_color, dtype=np.int32))
+    garment_mask_l = (np.mean(diff_l, axis=2) > 15).astype(np.float32)[:, :, np.newaxis]
+    left_view_shaded = (left_view.astype(np.float32) * (1.0 + (grad_l - 1.0) * garment_mask_l))
+    left_view = np.clip(left_view_shaded, 0, 255).astype(np.uint8)
 
     # Save all 3 views in high-res WebP
     back_filename = f"{base_name}_back.webp"
@@ -159,6 +152,7 @@ if __name__ == '__main__':
     try:
         res = generate_views(args.input, args.outdir, args.basename)
         print("SUCCESS:" + json.dumps(res))
+        sys.exit(0)
     except Exception as e:
-        print("ERROR:" + str(e))
+        print("ERROR:" + str(e), file=sys.stderr)
         sys.exit(1)
