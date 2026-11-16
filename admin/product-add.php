@@ -1551,62 +1551,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             </div>
                         </div>
 
-                        <!-- 2. Product Status Card -->
-                        <div class="padd-card">
-                            <div class="padd-card-header" style="margin-bottom: 14px;">
-                                <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-cog"></i></div>
-                                    <div>
-                                        <h2 class="padd-card-title">Product Status</h2>
-                                        <p class="padd-card-sub">Set product visibility and featured status</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Status Select -->
-                            <div class="padd-field-group">
-                                <label class="padd-label" for="pStatus">Status <span class="req">*</span></label>
-                                <div class="padd-input-wrap">
-                                    <i class="fas fa-circle field-icon" style="color: #16a34a;"></i>
-                                    <select name="status" id="pStatus" required>
-                                        <option value="active" selected>Active</option>
-                                        <option value="draft">Draft</option>
-                                        <option value="archived">Archived</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Featured Product Toggle -->
-                            <div class="padd-setting-row">
-                                <div class="padd-setting-left">
-                                    <i class="fas fa-star" style="color: #c59b27; font-size: 15px;"></i>
-                                    <div>
-                                        <div class="padd-setting-title">Featured Product</div>
-                                        <div class="padd-setting-sub">Show this product in featured section</div>
-                                    </div>
-                                </div>
-                                <label class="switch-toggle">
-                                    <input type="checkbox" name="is_featured" value="1" checked>
-                                    <span class="switch-slider"></span>
-                                </label>
-                            </div>
-
-                            <!-- Allow Reviews Toggle -->
-                            <div class="padd-setting-row">
-                                <div class="padd-setting-left">
-                                    <i class="far fa-comment-dots" style="color: #9d7524; font-size: 15px;"></i>
-                                    <div>
-                                        <div class="padd-setting-title">Allow Reviews</div>
-                                        <div class="padd-setting-sub">Allow customers to review this product</div>
-                                    </div>
-                                </div>
-                                <label class="switch-toggle">
-                                    <input type="checkbox" name="allow_reviews" value="1" checked>
-                                    <span class="switch-slider"></span>
-                                </label>
-                            </div>
-
-                        </div>
+                        <!-- Product Status Default Values (Active, Featured, Reviews) -->
+                        <input type="hidden" name="status" value="active">
+                        <input type="hidden" name="is_featured" value="1">
+                        <input type="hidden" name="allow_reviews" value="1">
 
                         <!-- 3. Additional Settings Card -->
                         <div class="padd-card">
