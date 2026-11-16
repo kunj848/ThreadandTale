@@ -455,16 +455,16 @@ body.dark-theme .pro-card-title {
 /* Floating Glassmorphic Topbar matching mockup */
 .admin-topbar {
     margin: 1.25rem 2rem 0;
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(230, 218, 202, 0.85);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(254, 251, 246, 0.90) 100%);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    border: 1.5px solid rgba(197, 160, 89, 0.40);
     border-radius: 50px;
-    padding: 0.65rem 1.4rem;
+    padding: 0.70rem 1.6rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 8px 32px rgba(45, 30, 18, 0.04);
+    box-shadow: 0 10px 35px rgba(197, 160, 89, 0.12), 0 4px 18px rgba(0, 0, 0, 0.04);
     position: sticky;
     top: 1rem;
     z-index: 90;
@@ -657,17 +657,19 @@ body.dark-theme .pro-card-title {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    background: #FFFFFF;
-    border: 1px solid var(--card-border);
-    padding: 0.35rem 1.1rem 0.35rem 0.45rem;
+    background: linear-gradient(135deg, #FFFDF9 0%, #F9F5EC 100%);
+    border: 1.5px solid rgba(197, 160, 89, 0.45);
+    padding: 0.4rem 1.25rem 0.4rem 0.5rem;
     border-radius: 50px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    box-shadow: 0 3px 12px rgba(197, 160, 89, 0.15);
+    transition: all 0.25s ease;
 }
 
 .admin-profile-pill:hover {
-    border-color: var(--gold);
-    box-shadow: 0 4px 14px rgba(45, 30, 18, 0.08);
+    border-color: #B68620;
+    box-shadow: 0 6px 20px rgba(197, 160, 89, 0.30);
+    transform: translateY(-1px);
 }
 
 .admin-avatar {

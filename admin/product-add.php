@@ -302,7 +302,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         /* 2-Column Main Layout Grid strictly matching mockup 2 */
         .padd-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr;
+            grid-template-columns: 1.55fr 1.45fr;
             gap: 24px;
             align-items: start;
         }
@@ -543,9 +543,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             accent-color: #7C3AED;
         }
         .color-avatar-img-wrap {
-            width: 58px;
-            height: 58px;
-            border-radius: 14px;
+            width: 76px;
+            height: 76px;
+            border-radius: 16px;
             overflow: hidden;
             background: #F3F4F6;
             border: 1px solid #EDE9FE;
@@ -1014,8 +1014,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         /* Gallery Thumbnails Grid matching mockup 2 */
         .padd-gallery-preview-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
             margin-top: 14px;
         }
         .padd-gallery-thumb-box {
@@ -1534,7 +1534,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             </div>
 
                             <!-- Cloud Upload Dropzone -->
-                            <div class="padd-dropzone" onclick="document.getElementById('multiImageInput').click();">
+                            <div class="padd-dropzone" id="imageDropzone" onclick="document.getElementById('multiImageInput').click();">
                                 <div class="padd-dropzone-cloud-icon"><i class="fas fa-cloud-upload-alt"></i></div>
                                 <div class="padd-dropzone-title">Drag & Drop Images Here</div>
                                 <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12.5px;">or <span class="click-browse">click to browse</span></div>
@@ -1703,6 +1703,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     // Product Name Live Spell Checker & AI Summary Handler
     var spellDebounceTimer = null;
     var currentSpellSuggestion = '';
+
+    
+    function promptBulkItems() {
+        var items = prompt('Enter multiple item / variant names separated by commas (e.g. Cotton Shirt, Linen Kurti, Silk Sherwani):');
+        if (items && items.trim()) {
+            var pName = document.getElementById('pName');
+            if (pName) {
+                pName.value = items.trim();
+                handleProductNameInput(pName.value);
+            }
+        }
+    }
 
     function handleProductNameInput(val) {
         clearTimeout(spellDebounceTimer);
@@ -2557,7 +2569,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 var vfd = new FormData();
                 vfd.append('image_base64', base64Data);
 
-                fetch('api/validate_garment.php', { method: 'POST', body: vfd })
+                fetch('<?= base_url('admin/api/validate_garment.php') ?>', { method: 'POST', body: vfd })
                     .then(r => r.json())
                     .then(res => {
                         if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
