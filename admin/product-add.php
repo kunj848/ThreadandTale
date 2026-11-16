@@ -1413,8 +1413,107 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                         <h2 class="padd-card-title" style="font-size: 19px; font-weight: 800;">Color Variants</h2>
                                         <p class="padd-card-sub" style="font-size: 12.5px;">Add and manage product color options with live preview</p>
                                     </div>
+                                </div>
+                                <button type="button" class="btn-padd-save" onclick="handleUserAddColorVariantClick()" style="padding: 9px 20px; font-size: 13.5px; border-radius: 12px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);">
+                                    <i class="fas fa-plus"></i> Add Color Variant
+                                </button>
+                            </div>
 
+                            <!-- Filter & Search row matching mockup -->
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; flex-wrap: wrap;">
+                                <div style="flex: 1; min-width: 200px; position: relative;">
+                                    <i class="fas fa-search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #9CA3AF; font-size: 13px;"></i>
+                                    <input type="text" id="colorSearchInput" oninput="filterColorVariants(this.value)" placeholder="Search color variants..." style="width: 100%; height: 38px; border-radius: 10px; border: 1.5px solid #E5E7EB; background: #FAF9FD; padding: 0 14px 0 36px; font-size: 13px; color: #374151; outline: none; transition: all 0.2s;">
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; background: #FAF9FD; border: 1.5px solid #E5E7EB; border-radius: 10px; padding: 0 12px; height: 38px; font-size: 12.5px; font-weight: 600; color: #4B5563;">
+                                        <i class="fas fa-filter" style="font-size: 11px; color: #6B7280;"></i>
+                                        <span>All Status</span>
+                                        <i class="fas fa-chevron-down" style="font-size: 10px; color: #9CA3AF;"></i>
+                                    </div>
+                                    <div style="display: flex; align-items: center; background: #F3EDFF; border-radius: 10px; padding: 2px;">
+                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: #FFFFFF; color: #7C3AED; box-shadow: 0 2px 4px rgba(0,0,0,0.06); cursor: pointer;"><i class="fas fa-th-large" style="font-size: 12px;"></i></button>
+                                        <button type="button" style="width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: #9CA3AF; cursor: pointer;"><i class="fas fa-list" style="font-size: 12px;"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                                <!-- Dynamic Color Variant rows will appear here when added by admin or AI -->
+                            </div>
+                        </div>
+
+                        <!-- 4. Product Description Card with Interactive WYSIWYG Editor -->
+                        <div class="padd-card">
+                            <div class="padd-card-header" style="margin-bottom: 14px;">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-file-invoice"></i></div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Description</h2>
+                                        <p class="padd-card-sub">Write detailed information about your product</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Interactive Formatting Toolbar matching mockup -->
+                            <div class="desc-editor-container">
+                                <div class="desc-toolbar">
+                                    <select class="desc-paragraph-select" onchange="formatDoc('formatBlock', this.value); this.selectedIndex=0;" title="Text Format">
+                                        <option value="p">Paragraph</option>
+                                        <option value="h1">Heading 1</option>
+                                        <option value="h2">Heading 2</option>
+                                        <option value="h3">Heading 3</option>
+                                        <option value="blockquote">Quote Block</option>
+                                    </select>
                                     
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" id="btnBold" title="Bold (Ctrl+B)" onclick="formatDoc('bold')">
+                                        <i class="fas fa-bold"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnItalic" title="Italic (Ctrl+I)" onclick="formatDoc('italic')">
+                                        <i class="fas fa-italic"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnUnderline" title="Underline (Ctrl+U)" onclick="formatDoc('underline')">
+                                        <i class="fas fa-underline"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Bullet List" onclick="formatDoc('insertUnorderedList')">
+                                        <i class="fas fa-list-ul"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Numbered List" onclick="formatDoc('insertOrderedList')">
+                                        <i class="fas fa-list-ol"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkInDoc()">
+                                        <i class="fas fa-link"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Insert Image" onclick="insertImageInDoc()">
+                                        <i class="fas fa-image"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Code Format" onclick="formatCodeBlock()">
+                                        <i class="fas fa-code"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Live Rich Editable Content Area -->
+                                <div class="desc-wysiwyg-content" id="wysiwygEditor" contenteditable="true" placeholder="Write detailed product description..." oninput="syncEditorToTextarea()">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</div>
+                                
+                                <!-- Hidden form textarea synchronized for PHP $_POST['description'] -->
+                                <textarea name="description" id="descriptionInput" style="display: none;">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</textarea>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column (1fr) -->
+                    <div class="padd-col-right">
+                        
+                        <!-- 1. Product Images Card -->
                         <div class="padd-card">
                             <div class="padd-card-header" style="margin-bottom: 14px;">
                                 <div class="padd-card-title-left">
@@ -1442,39 +1541,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
                                 <!-- Populated dynamically when user uploads or selects images -->
                             </div>
-
-                            <!-- Interactive 3D Real Human Fitting Avatar Preview -->
-                            <div class="human-3d-preview-card" style="margin-top: 18px; background: linear-gradient(145deg, #1A130E 0%, #2A1D15 100%); border-radius: 18px; border: 1.5px solid rgba(212, 175, 55, 0.4); padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); position: relative; overflow: hidden;">
-                                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 10px #10B981;"></span>
-                                        <span style="font-size: 12px; font-weight: 700; color: #F5E8C9; letter-spacing: 0.05em; text-transform: uppercase;">
-                                            <i class="fas fa-male" style="color: #D4AF37; margin-right: 4px;"></i> 3D Human Avatar Live Fit
-                                        </span>
-                                    </div>
-                                    <div style="display: flex; gap: 6px;">
-                                        <button type="button" onclick="set3DAvatarGender('male')" id="btnAvatarMale" style="background: rgba(212,175,55,0.2); border: 1px solid #D4AF37; color: #F5E8C9; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 12px; cursor: pointer;">Male</button>
-                                        <button type="button" onclick="set3DAvatarGender('female')" id="btnAvatarFemale" style="background: transparent; border: 1px solid rgba(212,175,55,0.3); color: #C5A059; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 12px; cursor: pointer;">Female</button>
-                                        <button type="button" onclick="reset3DAvatarView()" style="background: rgba(255,255,255,0.1); border: none; color: #FFF; font-size: 10px; padding: 2px 8px; border-radius: 12px; cursor: pointer;" title="Reset Rotation"><i class="fas fa-redo"></i></button>
-                                    </div>
-                                </div>
-
-                                <!-- 3D Canvas Viewport -->
-                                <div id="human3DCanvasContainer" style="width: 100%; height: 320px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #3D2B1F 0%, #150E0A 100%); position: relative; overflow: hidden; cursor: grab;" onmousedown="this.style.cursor='grabbing'" onmouseup="this.style.cursor='grab'">
-                                    <canvas id="human3DCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
-                                    
-                                    <!-- Orbit & Zoom Instruction Pill -->
-                                    <div style="position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); padding: 3px 12px; border-radius: 20px; font-size: 10.5px; color: #ECC880; pointer-events: none; border: 1px solid rgba(212,175,55,0.25); white-space: nowrap;">
-                                        <i class="fas fa-hand-pointer"></i> Drag to rotate 360° · Scroll to zoom
-                                    </div>
-
-                                    <!-- Texture Mapping Status Badge -->
-                                    <div id="textureMapBadge" style="position: absolute; top: 8px; left: 8px; background: rgba(16, 185, 129, 0.2); border: 1px solid #10B981; color: #34D399; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; display: none;">
-                                        <i class="fas fa-tshirt"></i> Fabric Mapped
-                                    </div>
-                                </div>
-                            </div>
-
                         </div>
 
                         <!-- 2. Product Status Card -->
