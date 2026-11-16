@@ -1034,16 +1034,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .padd-gallery-thumb-box {
             position: relative;
-            aspect-ratio: 3/4;
-            border-radius: 12px;
+            aspect-ratio: 1/1;
+            max-height: 110px;
+            border-radius: 14px;
             overflow: hidden;
-            border: 1px solid #E5E7EB;
+            border: 1.5px solid rgba(139, 92, 246, 0.2);
             background: #F9FAFB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: all 0.2s ease;
+        }
+        .padd-gallery-thumb-box:hover {
+            border-color: #8B5CF6;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.15);
         }
         .padd-gallery-thumb-box img {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
+            background: #F8F9FA;
+            padding: 4px;
         }
         .padd-thumb-main-badge {
             position: absolute;
@@ -2788,10 +2801,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
                     grid.appendChild(box);
 
-                    // If primary image uploaded, store for AI recoloring and update Color Variants preview
+                    // If primary image uploaded, store for AI recoloring, update Color Variants preview,
+                    // and automatically trigger AI Fashion Vision for Description, Summary & Highlights
                     if (idx === 0) {
                         uploadedMasterImageBase64 = e.target.result;
                         updateColorVariantsPreviewWithUploadedImage(e.target.result);
+                        autoGenerateCopyFromImage(file.name, e.target.result);
 
 
                         if (typeof applyTextureToAvatar === 'function') {
@@ -3447,6 +3462,101 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         { icon: 'fas fa-magic', bg: '#FFE4E6', color: '#E11D48' },
         { icon: 'fas fa-crown', bg: '#FEF9C3', color: '#CA8A04' }
     ];
+
+    
+    // =========================================================================
+    // AI FASHION VISION & AUTOMATED DESCRIPTION + HIGHLIGHTS GENERATOR
+    // =========================================================================
+    function autoPopulateHighlightsList(highlightsArray) {
+        var list = document.getElementById('highlightItemsList');
+        if (!list || !Array.isArray(highlightsArray) || highlightsArray.length === 0) return;
+
+        list.innerHTML = '';
+        highlightsArray.slice(0, 10).forEach(function(hlText) {
+            addNewHighlightRow(hlText);
+        });
+        updateHighlightCounter();
+    }
+
+    function autoGenerateCopyFromImage(filename, base64Data) {
+        var nameInput = document.getElementById('pName');
+        var currName = nameInput ? nameInput.value.trim() : '';
+
+        // If product name is empty, auto-detect product title from image
+        var pNameParam = currName;
+        if (!pNameParam && filename) {
+            var clean = filename.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+            pNameParam = clean;
+        }
+
+        var fd = new FormData();
+        fd.append('name', pNameParam);
+        fd.append('filename', filename || '');
+        if (base64Data && base64Data.indexOf('data:image') === 0) {
+            fd.append('image_base64', base64Data);
+        }
+
+        var catSel = document.getElementById('pCategory');
+        if (catSel && catSel.selectedIndex > 0) {
+            fd.append('category', catSel.options[catSel.selectedIndex].text);
+        }
+
+        // Visual pulsing indicator on Description & Highlights
+        var editor = document.getElementById('wysiwygEditor');
+        var hCard = document.getElementById('highlightsCard');
+        if (editor) editor.style.opacity = '0.6';
+        if (hCard) hCard.style.opacity = '0.7';
+
+        fetch('<?= base_url("api/v1/ai/generate_summary.php") ?>', {
+            method: 'POST',
+            body: fd
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res && res.success) {
+                // 1. Auto-fill Product Name if currently empty
+                if (nameInput && (!nameInput.value || nameInput.value.trim() === '')) {
+                    if (res.product_name) {
+                        nameInput.value = res.product_name;
+                        // flash soft gold highlight
+                        nameInput.style.borderColor = '#10B981';
+                        setTimeout(function() { nameInput.style.borderColor = ''; }, 1500);
+                    }
+                }
+
+                // 2. Auto-fill Short Summary
+                var summaryInput = document.getElementById('pSummary');
+                var counter = document.getElementById('summaryCounter');
+                if (summaryInput && res.summary) {
+                    summaryInput.value = res.summary;
+                    if (counter) counter.textContent = res.summary.length + '/150';
+                    summaryInput.style.borderColor = '#10B981';
+                    setTimeout(function() { summaryInput.style.borderColor = ''; }, 1500);
+                }
+
+                // 3. Auto-fill Rich Product Description
+                var descInput = document.getElementById('descriptionInput');
+                if (editor && res.description) {
+                    editor.innerHTML = '<p>' + res.description + '</p>';
+                    if (descInput) descInput.value = editor.innerHTML;
+                    editor.style.borderColor = '#10B981';
+                    setTimeout(function() { editor.style.borderColor = ''; }, 1500);
+                }
+
+                // 4. Auto-fill Product Highlights list
+                if (res.highlights && Array.isArray(res.highlights)) {
+                    autoPopulateHighlightsList(res.highlights);
+                }
+            }
+        })
+        .catch(function(err) {
+            console.error('Auto AI copy generation error:', err);
+        })
+        .finally(function() {
+            if (editor) editor.style.opacity = '1';
+            if (hCard) hCard.style.opacity = '1';
+        });
+    }
 
     function updateHighlightCounter() {
         var list = document.getElementById('highlightItemsList');
