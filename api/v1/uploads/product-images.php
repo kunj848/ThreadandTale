@@ -18,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/services/ImageKitService.php';
 require_once dirname(__DIR__, 3) . '/services/CloudinaryService.php';
 require_once dirname(__DIR__, 3) . '/services/AuthService.php';
 
@@ -79,7 +80,27 @@ try {
         }
 
         $altText = trim($_POST['alt_text'][$idx] ?? $_POST['alt_text'] ?? '');
-        $result  = CloudinaryService::uploadProductImage($file, $altText);
+        
+        // 1. Upload to ImageKit.io REST API (Primary)
+        $ikResult = ImageKitService::uploadProductImage($file);
+        if ($ikResult['success']) {
+            $uploaded[] = [
+                'secure_url' => $ikResult['image_url'],
+                'public_id'  => $ikResult['file_id'] ?? null,
+                'alt_text'   => $altText,
+                'width'      => $ikResult['imagekit']['width'] ?? null,
+                'height'     => $ikResult['imagekit']['height'] ?? null,
+                'format'     => $ikResult['imagekit']['fileType'] ?? 'webp',
+                'bytes'      => $ikResult['imagekit']['size'] ?? null,
+                'is_primary' => (count($uploaded) === 0),
+                'sort_order' => count($uploaded),
+                'provider'   => 'ImageKit.io'
+            ];
+            continue;
+        }
+
+        // 2. Fallback to Cloudinary if ImageKit fails
+        $result = CloudinaryService::uploadProductImage($file, $altText);
 
         if ($result['success']) {
             $uploaded[] = [
@@ -92,11 +113,12 @@ try {
                 'bytes'      => $result['bytes'] ?? null,
                 'is_primary' => (count($uploaded) === 0),
                 'sort_order' => count($uploaded),
+                'provider'   => 'Cloudinary'
             ];
         } else {
             $errors[] = [
                 'file'    => $file['name'] ?? "file_$idx",
-                'message' => $result['message'],
+                'message' => $ikResult['message'] . ' | ' . $result['message'],
             ];
         }
     }

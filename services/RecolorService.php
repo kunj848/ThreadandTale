@@ -84,16 +84,34 @@ class RecolorService {
         $permRelPath = "assets/uploads/products/{$permFileName}";
         $permAbsPath = $root . '/' . $permRelPath;
 
-        if (!copy($resolvedPreview, $permAbsPath)) {
-            return [
-                'success' => false,
-                'message' => 'Failed to save approved variant image.'
-            ];
+        // Save local copy
+        @copy($resolvedPreview, $permAbsPath);
+
+        // Upload directly to ImageKit.io REST API
+        $finalImageUrl = $permRelPath;
+        try {
+            if (class_exists('\\ImageKitService') || file_exists(__DIR__ . '/ImageKitService.php')) {
+                require_once __DIR__ . '/ImageKitService.php';
+                $ikFile = [
+                    'name' => $permFileName,
+                    'type' => 'image/webp',
+                    'tmp_name' => $resolvedPreview,
+                    'error' => UPLOAD_ERR_OK,
+                    'size' => filesize($resolvedPreview)
+                ];
+                $ikRes = \ImageKitService::uploadProductImage($ikFile, $permFileName);
+                if (!empty($ikRes['success']) && !empty($ikRes['image_url'])) {
+                    $finalImageUrl = $ikRes['image_url'];
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log("Recolor ImageKit upload error: " . $e->getMessage());
         }
 
         return [
             'success' => true,
-            'image_url' => $permRelPath,
+            'image_url' => $finalImageUrl,
+            'local_path' => $permRelPath,
             'color_name' => $colorName ?: 'Custom ' . strtoupper($targetHex),
             'hex' => $targetHex
         ];

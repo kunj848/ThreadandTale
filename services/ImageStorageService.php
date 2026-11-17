@@ -5,6 +5,7 @@
 // ==============================================================================
 
 require_once dirname(__DIR__) . '/config/app.php';
+require_once __DIR__ . '/ImageKitService.php';
 require_once __DIR__ . '/CloudinaryService.php';
 
 class ImageStorageService {
@@ -19,10 +20,20 @@ class ImageStorageService {
     private const WEBP_QUALITY = 82;
 
     /**
-     * Upload Category Image (Cloudinary Priority with Local Fallback)
+     * Upload Category Image (ImageKit Priority with Cloudinary / Local Fallback)
      */
     public static function uploadCategoryImage(array $file): array {
-        // 1. Try Cloudinary first
+        // 1. Try ImageKit.io API First (Primary)
+        try {
+            $ikRes = ImageKitService::uploadCategoryImage($file);
+            if (!empty($ikRes['success']) && !empty($ikRes['image_url'])) {
+                return $ikRes;
+            }
+        } catch (\Throwable $e) {
+            error_log("ImageKit category upload attempt error: " . $e->getMessage());
+        }
+
+        // 2. Try Cloudinary fallback
         try {
             $cloudRes = CloudinaryService::uploadCategoryImage($file);
             if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {
@@ -107,7 +118,17 @@ class ImageStorageService {
             return ['success' => false, 'message' => 'File is corrupted or not a valid image.'];
         }
 
-        // Try Cloudinary for product image too
+        // 1. Try ImageKit.io API First (Primary User Requirement)
+        try {
+            $ikRes = ImageKitService::uploadProductImage($file);
+            if (!empty($ikRes['success']) && !empty($ikRes['image_url'])) {
+                return $ikRes;
+            }
+        } catch (\Throwable $e) {
+            error_log("ImageKit upload exception: " . $e->getMessage());
+        }
+
+        // 2. Try Cloudinary fallback
         try {
             $cloudRes = CloudinaryService::uploadProductImage($file);
             if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {

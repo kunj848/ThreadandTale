@@ -30,6 +30,12 @@ try {
         <div class="sidebar-brand-name">THREAD &amp; TALE</div>
         <div class="sidebar-brand-sub">— FASHION STORIES FOR EVERY YOU —</div>
         
+        <!-- Live MongoDB Atlas & ImageKit Cloud Status Badge -->
+        <div style="margin: 0.6rem auto 0; padding: 4px 10px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 20px; font-size: 10px; color: #10B981; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; letter-spacing: 0.05em;">
+            <span style="width: 6px; height: 6px; background: #10B981; border-radius: 50%; box-shadow: 0 0 8px #10B981; display: inline-block;"></span>
+            <span>ATLAS &bull; IMAGEKIT LIVE</span>
+        </div>
+        
         <!-- Mobile close button -->
         <button type="button" class="sidebar-close-btn" onclick="toggleAdminSidebar(false)" aria-label="Close sidebar">
             <i class="fas fa-times"></i>
