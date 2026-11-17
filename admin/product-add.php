@@ -2605,6 +2605,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var autoName = getClosestColorName(defaultHex);
         var sizeStockHtml = buildSizeStockHtml(idx);
 
+        // Check if master image is uploaded so we display it instead of blank SVG
+        var currentImgSrc = uploadedMasterImageBase64;
+        if (!currentImgSrc) {
+            var firstThumb = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box img');
+            if (firstThumb && firstThumb.src) {
+                currentImgSrc = firstThumb.src;
+            }
+        }
+
+        var avatarContent = currentImgSrc 
+            ? `<img src="${currentImgSrc}" alt="${autoName}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`
+            : `<svg viewBox="0 0 100 100" fill="${defaultHex}">
+                    <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
+               </svg>`;
+
         var div = document.createElement('div');
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
@@ -2612,9 +2627,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             <div class="color-row-left">
                 <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
                 <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
-                    <svg viewBox="0 0 100 100" fill="${defaultHex}">
-                        <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
-                    </svg>
+                    ${avatarContent}
                 </div>
                 <div class="color-circle-and-name">
                     <div class="color-circle-title-row">
@@ -2901,9 +2914,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
     // Function to update the small garment preview in Color Variants with uploaded clothes image
     function updateColorVariantsPreviewWithUploadedImage(imgSrc) {
-        var wraps = document.querySelectorAll('.color-preview-tshirt-wrap');
+        if (!imgSrc) return;
+        var wraps = document.querySelectorAll('.color-avatar-img-wrap, .color-preview-tshirt-wrap');
         wraps.forEach(function(wrap) {
-            wrap.innerHTML = '<img src="' + imgSrc + '" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">';
+            // Only update if it currently contains an SVG (i.e. has not yet been given a specific recolor)
+            if (wrap.querySelector('svg')) {
+                wrap.innerHTML = '<img src="' + imgSrc + '" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">';
+            }
         });
     }
 
@@ -3329,7 +3346,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         // Update thumbnail preview
                         var wrap = document.getElementById('tshirtWrap_' + rId);
                         if (wrap) {
-                            wrap.innerHTML = `<img src="../${data.image_url}" alt="${data.color_name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
+                            var imgSrc = (data.image_url.startsWith('http://') || data.image_url.startsWith('https://')) ? data.image_url : ('../' + data.image_url.replace(/^\.\.\//, '').replace(/^\//, ''));
+                            wrap.innerHTML = `<img src="${imgSrc}" alt="${data.color_name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
                         }
 
                         // Update or add hidden image input
@@ -3373,11 +3391,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var div = document.createElement('div');
         div.className = 'color-variant-row';
         div.id = 'colorRow_' + idx;
+        var validImgSrc = (imgUrl && (imgUrl.startsWith('http://') || imgUrl.startsWith('https://'))) 
+            ? imgUrl 
+            : ('../' + (imgUrl || '').replace(/^\.\.\//, '').replace(/^\//, ''));
         div.innerHTML = `
             <div class="color-row-left">
                 <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
                 <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
-                    <img src="../${imgUrl}" alt="${name}">
+                    <img src="${validImgSrc}" alt="${name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
                 </div>
                 <div class="color-circle-and-name">
                     <div class="color-circle-title-row">
