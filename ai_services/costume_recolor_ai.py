@@ -210,12 +210,17 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     orig_v = hsv[:, :, 2]
 
     # Contrast elements detection:
-    # 1. Dark cuffs, collar bands, stripes, and deep contrast trims (preserved in original dark/contrast state)
-    is_dark_accent = (feathered_mask > 20) & (hsv[:,:,2] < 55) & (bgr[:,:,0] < 60) & (bgr[:,:,1] < 60) & (bgr[:,:,2] < 60)
+    # 1. Dark cuffs, collar bands, stripes, and deep contrast trims:
+    # CRITICAL FIX: Only activate dark accent protection for STUDIO isolated product images (mannequins/flat lays).
+    # On real model scenes, deep shadow folds (underarm folds, inner collar drape, creases) have low brightness (V < 55).
+    # Treating them as accents causes ugly uncolored blue/original splotches in armpits and inner collar!
+    if is_studio:
+        is_dark_accent = (feathered_mask > 20) & (orig_v < 48) & (bgr[:,:,0] < 50) & (bgr[:,:,1] < 50) & (bgr[:,:,2] < 50)
+    else:
+        is_dark_accent = np.zeros((h_img, w_img), dtype=bool)
 
     # 2. White inner placket / collar band lining:
-    # IMPORTANT: Only detect white placket when the garment body itself is strongly colored/saturated (e.g. red polo with white inner collar).
-    # On white or patterned shirts, or real model scenes where skin/chest is exposed, do NOT clip the collar/chest!
+    # Only detect white placket when the garment body itself is strongly colored/saturated on studio flat-lays.
     mean_garment_sat = float(np.mean(orig_s[feathered_mask > 20])) if np.sum(feathered_mask > 20) > 0 else 0.0
     is_white_placket = np.zeros((h_img, w_img), dtype=bool)
 
@@ -227,8 +232,18 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
             placket_u8 = cv2.morphologyEx(raw_white_zone.astype(np.uint8)*255, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
             is_white_placket = placket_u8 > 0
 
-    # Recolor area excludes dark contrast accents and isolated white plackets
-    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket)
+    # 3. Model Scene Shoulder / Background Exclusion:
+    # For model shots, SegFormer can slightly spill into the background cushion/wall around the shoulders.
+    # Exclude non-fabric neutral background pixels at the top-left/top-right outer shoulder perimeter.
+    is_bg_shoulder_spill = np.zeros((h_img, w_img), dtype=bool)
+    if not is_studio:
+        shoulder_zone = np.zeros((h_img, w_img), dtype=bool)
+        shoulder_zone[:int(h_img * 0.38), :int(w_img * 0.44)] = True
+        diff_br = np.abs(bgr[:, :, 0].astype(np.int16) - bgr[:, :, 2].astype(np.int16))
+        is_bg_shoulder_spill = shoulder_zone & (feathered_mask > 20) & (orig_s < 55) & (diff_br < 18)
+
+    # Recolor area excludes dark contrast accents, isolated white plackets, and background spills
+    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket) & (~is_bg_shoulder_spill)
 
     # Clean crisp white placket: neutralize any dye tint so it remains pure clean white contrast
     crisp_white = bgr.copy().astype(np.float32)
@@ -238,71 +253,52 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         for c in range(3):
             crisp_white[:,:,c] = np.where(is_white_placket, placket_clean_v, crisp_white[:,:,c])
 
+    # HIGH-FIDELITY PHOTOREALISTIC CIELAB COLOR DYE ENGINE
+    # CIELAB cleanly decouples Perceptual Lightness (L*) from Chrominance (a*, b*),
+    # producing 100% realistic fabric texture, deep shadow folds, natural highlights, and exact color match without cartoonish hue shifts!
+    target_bgr_1px = np.uint8([[[target_b, target_g, target_r]]])
+    target_lab_1px = cv2.cvtColor(target_bgr_1px, cv2.COLOR_BGR2LAB)[0, 0]
+    t_L, t_a, t_b = float(target_lab_1px[0]), float(target_lab_1px[1]), float(target_lab_1px[2])
+
+    lab_orig = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    orig_L = lab_orig[:, :, 0]
+
     if t_s < 25:
         # Grayscale / White / Black (#000000 / #111827 / #FFFFFF)
-        new_h = orig_h.copy()
-        new_s = np.where(is_recolor_area, 0.0, orig_s)
+        new_L = orig_L.copy()
+        new_a = np.full((h_img, w_img), 128.0, dtype=np.float32)
+        new_b = np.full((h_img, w_img), 128.0, dtype=np.float32)
         if t_v < 50:
-            # Midnight Black: Preserves rich realistic fabric wrinkles, shadows, and seams
-            new_v = np.where(is_recolor_area, np.clip(orig_v * 0.22, 10.0, 70.0), orig_v)
+            # Midnight Jet Black: Preserves rich realistic fabric folds and depth
+            l_pts = orig_L[is_recolor_area]
+            median_l = float(np.median(l_pts)) if len(l_pts) > 0 else 100.0
+            scale_l = np.clip(orig_L / max(median_l, 1.0), 0.25, 2.0)
+            new_L = np.where(is_recolor_area, np.clip(28.0 * (scale_l ** 0.85), 8.0, 85.0), orig_L)
         else:
-            # White / Off-White
-            new_v = np.where(is_recolor_area, np.clip(orig_v * 1.8 + 45.0, 115.0, 252.0), orig_v)
+            # Pure / Ivory White
+            l_pts = orig_L[is_recolor_area]
+            median_l = float(np.median(l_pts)) if len(l_pts) > 0 else 100.0
+            scale_l = np.clip(orig_L / max(median_l, 1.0), 0.4, 1.5)
+            new_L = np.where(is_recolor_area, np.clip(220.0 * (scale_l ** 0.6), 130.0, 253.0), orig_L)
+
+        recolored_lab = np.stack([new_L, new_a, new_b], axis=-1).astype(np.uint8)
+        recolored_bgr = cv2.cvtColor(recolored_lab, cv2.COLOR_LAB2BGR).astype(np.float32)
     else:
-        # Chromatic colors (Hot Pink, Royal Purple, Cyan Teal, Crimson Red, Mustard, etc.)
-        # INTELLIGENT FABRIC DYE & PATTERN EMBROIDERY CONTRAST ENGINE:
-        # Distinguishes base garment fabric from high-contrast embroidery / zari / print motifs
-        
-        # 1. Detect Dominant Base Fabric Hue & Saturation
-        colored_recolor_pts = is_recolor_area & (orig_s > 30)
-        dom_fabric_hue = None
-        if np.sum(colored_recolor_pts) > 60:
-            hist, edges = np.histogram(orig_h[colored_recolor_pts], bins=36, range=(0, 180))
-            dom_bin = np.argmax(hist)
-            dom_fabric_hue = (edges[dom_bin] + edges[dom_bin + 1]) / 2.0
+        # Chromatic colors (Crimson Red, Hot Pink, Cyan Teal, Mustard, Royal Blue, Lavender, etc.)
+        # Compute lighting normal based on median fabric luminance in CIELAB
+        l_pts = orig_L[is_recolor_area]
+        median_l = float(np.median(l_pts)) if len(l_pts) > 0 else 100.0
+        scale_l = np.clip(orig_L / max(median_l, 1.0), 0.2, 1.8)
 
-        # 2. Identify Patterns, Gold Embroidery, Zari Work & Dark Printed Motifs
-        is_pattern_motif = np.zeros((h_img, w_img), dtype=bool)
-        if dom_fabric_hue is not None:
-            # Garment has a colored base fabric (e.g. Teal Green Kurti, Navy Dress, Red Saree)
-            hue_diff = np.abs(orig_h - dom_fabric_hue)
-            hue_diff = np.minimum(hue_diff, 180.0 - hue_diff)
-            # Gold embroidery / contrasting zari / floral print has distinct hue difference
-            is_pattern_motif = is_recolor_area & (orig_s > 25) & (hue_diff > 25)
-        else:
-            # White / light shirt with dark printed motifs (checks, geometric dots, black flowers)
-            is_pattern_motif = is_recolor_area & (orig_v < 105)
+        # Photorealistic Lightness Modulation preserving folds, weave, and highlights
+        target_lightness = np.clip(t_L * (scale_l ** 0.85), 10.0, 250.0)
 
-        # The base fabric body to be dyed:
-        is_dyed_fabric = is_recolor_area & (~is_pattern_motif)
+        new_L = np.where(is_recolor_area, target_lightness, orig_L)
+        new_a = np.where(is_recolor_area, t_a, lab_orig[:, :, 1])
+        new_b = np.where(is_recolor_area, t_b, lab_orig[:, :, 2])
 
-        # 3. Photorealistic Fabric Dye with Gamma-Corrected Lighting
-        fabric_v_pts = orig_v[is_dyed_fabric]
-        body_v_base = float(np.percentile(fabric_v_pts, 65)) if len(fabric_v_pts) > 0 else 140.0
-        v_norm = np.clip(orig_v / max(body_v_base, 1.0), 0.1, 1.6)
-        target_lum = t_v * (v_norm ** 0.82)
-
-        new_h = orig_h.copy()
-        new_s = orig_s.copy()
-        new_v = orig_v.copy()
-
-        # Dye the fabric body with 100% Target Color (e.g. Vibrant Hot Pink #B8197E):
-        new_h[is_dyed_fabric] = t_h
-        # Preserve natural fabric saturation & drape texture
-        new_s[is_dyed_fabric] = np.clip(t_s * (np.maximum(orig_s[is_dyed_fabric], 60.0) / 160.0), 100.0, 255.0)
-        new_v[is_dyed_fabric] = np.clip(target_lum[is_dyed_fabric], 25.0, 255.0)
-
-        # 4. Pattern & Gold Embroidery Contrast Preservation:
-        # Contrasting embroidery (e.g. Gold zari flowers) retains its original rich hue & saturation,
-        # standing out with 100% clarity and sharpness against the new dyed dress!
-        if np.any(is_pattern_motif):
-            # Maintain original hue & saturation for gold/colored embroidery, enhance contrast
-            new_h[is_pattern_motif] = orig_h[is_pattern_motif]
-            new_s[is_pattern_motif] = np.clip(orig_s[is_pattern_motif] * 1.15, 20.0, 255.0)
-            new_v[is_pattern_motif] = np.clip(orig_v[is_pattern_motif] * 1.05, 15.0, 255.0)
-
-    recolored_hsv = np.stack([new_h, new_s, new_v], axis=-1).astype(np.uint8)
-    recolored_bgr = cv2.cvtColor(recolored_hsv, cv2.COLOR_HSV2BGR).astype(np.float32)
+        recolored_lab = np.stack([new_L, new_a, new_b], axis=-1).astype(np.uint8)
+        recolored_bgr = cv2.cvtColor(recolored_lab, cv2.COLOR_LAB2BGR).astype(np.float32)
 
     # Base image with contrast elements preserved:
     base_img = np.where(is_white_placket[:,:,None], crisp_white, bgr.astype(np.float32))
