@@ -403,29 +403,40 @@ const pingInterval = setInterval(() => {
 
 wss.on('close', () => clearInterval(pingInterval));
 
-// Start Server and Output Complete Status Report in Terminal
-async function start() {
-    server.listen(PORT, () => {
+// Start Server with Auto-Port Fallback and Status Output
+async function start(portToUse = PORT) {
+    server.removeAllListeners('error');
+    server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE') {
+            console.warn(`\n⚠️ Port ${portToUse} is already occupied. Retrying on next port...`);
+            const nextPort = Number(portToUse) + 1;
+            start(nextPort);
+        } else {
+            console.error('Server error:', err);
+        }
+    });
+
+    server.listen(portToUse, () => {
         console.log('\n======================================================================');
         console.log('✨ THREAD & TALE ATELIER — FULL-STACK HYBRID SERVER ACTIVE');
         console.log('======================================================================');
-        console.log(`📡 Node.js HTTP & Proxy Gateway : http://localhost:${PORT}`);
-        console.log(`⚡ Native Real-Time WebSocket    : ws://localhost:${PORT}/ws`);
+        console.log(`📡 Node.js HTTP & Proxy Gateway : http://localhost:${portToUse}`);
+        console.log(`⚡ Native Real-Time WebSocket    : ws://localhost:${portToUse}/ws`);
         console.log('----------------------------------------------------------------------');
         console.log('🔗 ACTIVE REST APIs RUNNING ON SERVER:');
-        console.log(`   [GET]  http://localhost:${PORT}/api/health`);
-        console.log(`   [GET]  http://localhost:${PORT}/api/settings`);
-        console.log(`   [GET]  http://localhost:${PORT}/api/products`);
-        console.log(`   [GET]  http://localhost:${PORT}/api/categories`);
-        console.log(`   [POST] http://localhost:${PORT}/api/categories/update`);
-        console.log(`   [POST] http://localhost:${PORT}/api/v1/categories/update.php (Proxied)`);
-        console.log(`   [POST] http://localhost:${PORT}/api/v1/ai/detect_product_name.php (Proxied)`);
-        console.log(`   [POST] http://localhost:${PORT}/client/api/auth.php (Proxied)`);
+        console.log(`   [GET]  http://localhost:${portToUse}/api/health`);
+        console.log(`   [GET]  http://localhost:${portToUse}/api/settings`);
+        console.log(`   [GET]  http://localhost:${portToUse}/api/products`);
+        console.log(`   [GET]  http://localhost:${portToUse}/api/categories`);
+        console.log(`   [POST] http://localhost:${portToUse}/api/categories/update`);
+        console.log(`   [POST] http://localhost:${portToUse}/api/v1/categories/update.php (Proxied)`);
+        console.log(`   [POST] http://localhost:${portToUse}/api/v1/ai/detect_product_name.php (Proxied)`);
+        console.log(`   [POST] http://localhost:${portToUse}/client/api/auth.php (Proxied)`);
         console.log('----------------------------------------------------------------------');
         console.log('💎 ADMIN PANEL DASHBOARDS:');
-        console.log(`   👉 Admin Dashboard  : http://localhost:${PORT}/admin/dashboard.php`);
-        console.log(`   👉 Categories Mgmt  : http://localhost:${PORT}/admin/categories.php`);
-        console.log(`   👉 Add Product      : http://localhost:${PORT}/admin/product-add.php`);
+        console.log(`   👉 Admin Dashboard  : http://localhost:${portToUse}/admin/dashboard.php`);
+        console.log(`   👉 Categories Mgmt  : http://localhost:${portToUse}/admin/categories.php`);
+        console.log(`   👉 Add Product      : http://localhost:${portToUse}/admin/product-add.php`);
         console.log('======================================================================\n');
     });
 
