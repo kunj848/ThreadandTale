@@ -780,6 +780,60 @@
     text-align: center;
 }
 
+/* OTP Success Verification Overlay Animation */
+.tt-verified-success-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 10, 6, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 26px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    animation: ttFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ttFadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.tt-success-checkmark-circle {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.35) 100%);
+    border: 2px solid #10B981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 0 35px rgba(16, 185, 129, 0.45);
+    animation: ttPulseSuccess 1.5s infinite alternate;
+}
+
+@keyframes ttPulseSuccess {
+    from { transform: scale(1); box-shadow: 0 0 25px rgba(16, 185, 129, 0.35); }
+    to { transform: scale(1.08); box-shadow: 0 0 45px rgba(16, 185, 129, 0.65); }
+}
+
+.tt-success-checkmark-circle i {
+    font-size: 2.6rem;
+    color: #10B981;
+    animation: ttCheckBounce 0.5s ease-out;
+}
+
+@keyframes ttCheckBounce {
+    0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+    70% { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
 /* Responsive Modal — Mobile & Tablet Perfection */
 @media (max-width: 860px) {
     .atelier-auth-overlay {
@@ -876,6 +930,9 @@ function openAtelierAuthModal(redirectUrl = null) {
     if (lReq) lReq.style.display = 'none';
     const rReq = document.getElementById('regPassRequirements');
     if (rReq) rReq.style.display = 'none';
+
+    const overlay = document.getElementById('modalOtpVerifiedOverlay');
+    if (overlay) overlay.style.display = 'none';
 
     modalPendingRedirectUrl = redirectUrl;
     const modal = document.getElementById('atelierAuthModalOverlay');
@@ -1114,15 +1171,15 @@ async function handleModalRegister(e) {
             switchModalAuthTab('otp');
             document.getElementById('modalOtpTargetEmail').innerText = email;
 
-            let successMsg = `Account created! Passcode dispatched to ${email}.`;
-            if (data.otp_demo) {
-                successMsg += `<div style="margin-top:6px; display:flex; align-items:center; justify-content:center; gap:8px;"><span>Your Code: <strong style="letter-spacing:2px; font-size:1.1rem; color:#F5D77F;">${data.otp_demo}</strong></span> <button type="button" onclick="autoFillDigits('${data.otp_demo}')" style="background:#D4AF37; color:#0E0A06; border:none; padding:3px 10px; border-radius:50px; font-weight:800; cursor:pointer; font-size:0.75rem;">⚡ Auto-Fill</button></div>`;
-            }
+            let successMsg = `Account created! Verification passcode has been sent to your registered email (${email}).`;
             showModalAlert(successMsg, 'success');
             startOtpCountdown(30);
             setTimeout(() => {
                 const otpIn = document.getElementById('modalOtpInput');
-                if (otpIn) otpIn.focus();
+                if (otpIn) {
+                    otpIn.value = '';
+                    otpIn.focus();
+                }
             }, 100);
         } else {
             showModalAlert(data.message || 'Registration failed.');
@@ -1177,8 +1234,12 @@ async function handleModalOtpVerify(e) {
             const isReturning = data.is_existing_user || (data.message && data.message.toLowerCase().includes('welcome back'));
             const successMsg = isReturning 
                 ? (data.message || 'Welcome Back! You have successfully signed in.') 
-                : (data.message || 'Account verified successfully — Welcome to Thread & Tale!');
+                : (data.message || 'OTP Verified! Registration Successful — Welcome to Thread & Tale!');
             showModalAlert(successMsg, 'success');
+
+            // Trigger Luxurious "OTP Verified!" Animated Modal Overlay
+            showOtpVerifiedAnimation(data);
+
             setTimeout(() => {
                 closeAtelierAuthModal();
                 if (modalPendingRedirectUrl) {
@@ -1186,7 +1247,7 @@ async function handleModalOtpVerify(e) {
                 } else {
                     window.location.reload();
                 }
-            }, 1000);
+            }, 1800);
         } else {
             showModalAlert(data.message || 'Invalid or expired OTP code.');
         }
@@ -1198,11 +1259,36 @@ async function handleModalOtpVerify(e) {
     }
 }
 
-function autoFillDigits(code) {
-    const otpIn = document.getElementById('modalOtpInput');
-    if (otpIn) {
-        otpIn.value = code;
+function showOtpVerifiedAnimation(data) {
+    const card = document.querySelector('.atelier-auth-card');
+    if (!card) return;
+
+    let overlay = document.getElementById('modalOtpVerifiedOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'modalOtpVerifiedOverlay';
+        overlay.className = 'tt-verified-success-overlay';
+        card.appendChild(overlay);
     }
+
+    const uid = data.customer_uid ? `<div style="font-size:0.85rem; color:#ECC880; margin-top:8px; font-family:monospace; letter-spacing:1px;">Client ID: <strong>${data.customer_uid}</strong></div>` : '';
+
+    overlay.innerHTML = `
+        <div class="tt-success-checkmark-circle">
+            <i class="fas fa-check"></i>
+        </div>
+        <h3 style="font-family:'Playfair Display',Georgia,serif; font-size:1.6rem; color:#FAF4EB; margin:0 0 6px 0; font-weight:700;">
+            OTP Verified!
+        </h3>
+        <p style="color:#34D399; font-size:0.95rem; font-weight:600; margin:0 0 8px 0;">
+            Registration Successful
+        </p>
+        <p style="color:#C3B49E; font-size:0.82rem; margin:0; max-width:280px; line-height:1.4;">
+            Your credentials have been dispatched to your email address. Loading your bespoke session...
+        </p>
+        ${uid}
+    `;
+    overlay.style.display = 'flex';
 }
 
 function startOtpCountdown(durationSeconds) {
@@ -1372,12 +1458,9 @@ async function processGoogleAccountVerification(email, name) {
             const targetEl = document.getElementById('modalOtpTargetEmail');
             if (targetEl) targetEl.innerText = email;
             
-            let alertHtml = `Google OTP verification code sent to ${email}!`;
-            if (data.otp_demo) {
-                alertHtml += ` (Demo Code: ${data.otp_demo})`;
-                const otpInput = document.getElementById('modalOtpInput');
-                if (otpInput) otpInput.value = data.otp_demo;
-            }
+            let alertHtml = `Google OTP verification code sent to your registered email (${email})!`;
+            const otpInput = document.getElementById('modalOtpInput');
+            if (otpInput) otpInput.value = '';
             showModalAlert(alertHtml, 'success');
             startOtpCountdown(30);
         } else {

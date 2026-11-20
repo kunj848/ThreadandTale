@@ -110,6 +110,18 @@ class UserAuthService {
     }
 
     /**
+     * Generate a globally unique 12-digit numeric customer ID
+     */
+    public static function generate12DigitUniqueId(): string {
+        $db = Database::getInstance();
+        do {
+            $unique12 = (string)random_int(100000000000, 999999999999);
+            $exists = $db->fetchOne("SELECT id FROM users WHERE customer_uid = :uid LIMIT 1", ['uid' => $unique12]);
+        } while ($exists);
+        return $unique12;
+    }
+
+    /**
      * Register a new User with Argon2id Password Hashing and Email OTP
      */
     public static function register(string $username, string $email, string $password, string $phone = ''): array {
@@ -156,8 +168,8 @@ class UserAuthService {
             'threads' => 1
         ]);
 
-        // 6. Generate Unique Customer ID and 6-Digit Email OTP
-        $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+        // 6. Generate Globally Unique 12-Digit Customer ID and 6-Digit Email OTP
+        $uniqueCustId = self::generate12DigitUniqueId();
         $otp = (string)random_int(100000, 999999);
         $otpExpiry = date('Y-m-d H:i:s', time() + 30); // 30 seconds validity per user request
 
@@ -191,17 +203,32 @@ class UserAuthService {
             'updated_at'    => date('Y-m-d H:i:s')
         ]);
 
-        // 7. Send OTP Verification Email
-        $mailSubject = "Thread & Tale — Verify Your Haute Couture Account [Code: {$otp}]";
+        // 7. Send OTP Verification Email (Explicitly sent to registered email address)
+        $mailSubject = "Thread & Tale — Verify Your Haute Couture Account [OTP: {$otp}]";
         $mailBody = "
-            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 30px; border-radius: 12px; color: #1A120B;'>
-                <h2 style='color: #B68620;'>Welcome to Thread & Tale</h2>
-                <p>Hello <strong>" . htmlspecialchars($username) . "</strong>,</p>
-                <p>Thank you for registering. Please enter the verification code below to activate your account:</p>
-                <div style='background: #FFFFFF; border: 2px dashed #B68620; padding: 15px 25px; display: inline-block; font-size: 28px; font-weight: bold; letter-spacing: 5px; color: #1A120B; margin: 20px 0;'>
-                    {$otp}
+            <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                <div style='text-align: center; margin-bottom: 25px;'>
+                    <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                    <p style='color: #7A6958; font-size: 14px; margin-top: 0;'>Fashion Stories For Every You</p>
                 </div>
-                <p style='color: #7A6958; font-size: 13px;'>This verification passcode will expire in 15 minutes. If you did not create this account, please ignore this email.</p>
+                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 12px; padding: 25px;'>
+                    <h3 style='color: #1A120B; font-size: 20px; margin-top: 0;'>Your Email Verification Passcode</h3>
+                    <p>Hello <strong>" . htmlspecialchars($username) . "</strong>,</p>
+                    <p>Thank you for registering at Thread &amp; Tale. Please enter the confidential 6-digit verification code below to verify your email address and activate your bespoke couture account:</p>
+                    
+                    <div style='text-align: center; margin: 25px 0;'>
+                        <div style='background: #FAF8F5; border: 2px dashed #B68620; padding: 16px 30px; display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #1A120B; border-radius: 10px;'>
+                            {$otp}
+                        </div>
+                    </div>
+                    
+                    <p style='color: #C0392B; font-size: 13px; font-weight: bold; text-align: center;'>
+                        ⏱ This verification passcode is valid strictly for 30 seconds.
+                    </p>
+                    <p style='color: #7A6958; font-size: 12px; margin-top: 20px;'>
+                        If you did not initiate this registration, please safely disregard this email.
+                    </p>
+                </div>
             </div>
         ";
 
@@ -210,15 +237,14 @@ class UserAuthService {
             @SmsService::sendOtpSms($phone, $otp);
         }
 
-        self::logSecurity($userId, $email, 'registration', 'success', 'New user registered; OTP dispatched.');
+        self::logSecurity($userId, $email, 'registration', 'success', "New user registered; OTP dispatched to {$email}.");
 
         return [
             'success' => true,
             'user_id' => $userId,
             'email' => $email,
             'customer_uid' => $uniqueCustId,
-            'otp_demo' => $otp, // Delivered to client for seamless instant verification
-            'message' => 'Registration successful! Verification code has been sent to your email.'
+            'message' => "Verification code has been dispatched to {$email}."
         ];
     }
 
@@ -249,8 +275,10 @@ class UserAuthService {
             return ['success' => false, 'message' => 'Verification code has expired. Please request a new one.'];
         }
 
-        // Ensure unique customer ID and password
-        $custId = !empty($user['customer_uid']) ? $user['customer_uid'] : ('TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6)));
+        // Ensure unique 12-digit customer ID and password
+        $custId = (!empty($user['customer_uid']) && preg_match('/^\d{12}$/', $user['customer_uid'])) 
+            ? $user['customer_uid'] 
+            : self::generate12DigitUniqueId();
         $tempPass = !empty($user['raw_temp_pass']) ? $user['raw_temp_pass'] : ('TT@' . random_int(1000, 9999) . '!Atelier');
         $now = date('Y-m-d H:i:s');
 
@@ -273,37 +301,55 @@ class UserAuthService {
         $user['last_login_ip'] = $ip;
         self::syncUserToMongo($user);
 
-        // Send Welcome Email with Customer ID & Password for every registered client
-        $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
+        // Send Welcome & Registration Successful Email with 12-digit Client ID, Username, Email, and Password
+        $welcomeSubject = "Registration Successful — Thread & Tale Haute Couture Welcome";
         $welcomeBody = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
                 <div style='text-align: center; margin-bottom: 25px;'>
                     <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
-                    <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                    <p style='color: #7A6958; font-size: 14px; margin-top: 0;'>Fashion Stories For Every You</p>
                 </div>
-                <h3 style='color: #1A120B; font-size: 20px;'>Account created successfully — Welcome to Thread &amp; Tale!</h3>
-                <p>Hello <strong>" . htmlspecialchars($user['username']) . "</strong>,</p>
-                <p>Your luxury couture client profile is now active. Here are your confidential permanent credentials to sign in anytime:</p>
-                
-                <div style='background: #FFFFFF; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 25px 0;'>
-                    <div style='margin-bottom: 12px;'>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>YOUR UNIQUE CLIENT ID:</span>
-                        <strong style='font-size: 18px; color: #B68620; letter-spacing: 1px;'>{$custId}</strong>
+                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                    <div style='text-align: center; margin-bottom: 20px;'>
+                        <div style='width: 60px; height: 60px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10B981; font-size: 28px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;'>
+                            ✓
+                        </div>
+                        <h3 style='color: #1A120B; font-size: 22px; margin: 0 0 6px;'>Registration Successful!</h3>
+                        <p style='color: #6B5B4E; font-size: 14px; margin: 0;'>
+                            Welcome to Thread &amp; Tale Haute Couture, <strong>" . htmlspecialchars($user['username']) . "</strong>!
+                        </p>
                     </div>
-                    <div style='margin-bottom: 12px;'>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>REGISTERED EMAIL:</span>
-                        <strong style='font-size: 16px; color: #1A120B;'>{$email}</strong>
-                    </div>
-                    <div>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>PASSWORD:</span>
-                        <strong style='font-size: 16px; color: #1A120B;'>{$tempPass}</strong>
-                    </div>
-                </div>
 
-                <p style='color: #7A6958; font-size: 13px;'>Keep your unique ID and password confidential. You may change your password anytime in your atelier settings.</p>
-                
-                <div style='text-align: center; margin-top: 30px;'>
-                    <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Collections</a>
+                    <p style='color: #4A3E35; font-size: 14px; line-height: 1.5;'>
+                        Your royal couture client profile has been verified and activated. Here are your confidential permanent credentials to sign in anytime:
+                    </p>
+                    
+                    <div style='background: #FAF8F5; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 20px 0;'>
+                        <div style='margin-bottom: 14px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>UNIQUE 12-DIGIT CLIENT ID:</span>
+                            <strong style='font-size: 20px; color: #B68620; letter-spacing: 2px; font-family: monospace;'>{$custId}</strong>
+                        </div>
+                        <div style='margin-bottom: 12px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>REGISTERED USERNAME:</span>
+                            <strong style='font-size: 15px; color: #1A120B;'>" . htmlspecialchars($user['username']) . "</strong>
+                        </div>
+                        <div style='margin-bottom: 12px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>REGISTERED EMAIL:</span>
+                            <strong style='font-size: 15px; color: #1A120B;'>{$email}</strong>
+                        </div>
+                        <div>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>ACCOUNT PASSWORD:</span>
+                            <strong style='font-size: 15px; color: #1A120B; font-family: monospace;'>{$tempPass}</strong>
+                        </div>
+                    </div>
+
+                    <p style='color: #7A6958; font-size: 12px;'>
+                        Keep your 12-digit Client ID and password confidential. You can sign in using either your Registered Email or your 12-Digit Client ID.
+                    </p>
+                    
+                    <div style='text-align: center; margin-top: 25px;'>
+                        <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 32px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Haute Couture</a>
+                    </div>
                 </div>
             </div>
         ";
@@ -355,7 +401,7 @@ class UserAuthService {
             @SmsService::sendOtpSms($user['phone'], $otp);
         }
 
-        return ['success' => true, 'otp_demo' => $otp, 'message' => 'A fresh verification code has been dispatched to your email (valid for 30s).'];
+        return ['success' => true, 'message' => 'A fresh verification code has been dispatched to your email (valid for 30s).'];
     }
 
     /**
@@ -524,7 +570,7 @@ class UserAuthService {
         // Send "Welcome Back!" Notification Email to registered email address with unique Client ID and Credentials
         $welcomeSubject = "Welcome Back to Thread & Tale Atelier! — Sign-In Notification";
         $userDisplay = $user['username'] ?? $user['email'];
-        $userCustUid = $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($user['email']), 0, 6)));
+        $userCustUid = $user['customer_uid'] ?? self::generate12DigitUniqueId();
         $userPassHint = !empty($user['raw_temp_pass']) ? $user['raw_temp_pass'] : '•••••••• (Secure Argon2id)';
 
         $welcomeEmailHtml = "
@@ -546,8 +592,8 @@ class UserAuthService {
 
                     <div style='background: #FAF8F5; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 18px; margin: 20px 0;'>
                         <div style='margin-bottom: 10px;'>
-                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>UNIQUE CLIENT ID:</span>
-                            <strong style='font-size: 17px; color: #B68620; letter-spacing: 1px;'>{$userCustUid}</strong>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>UNIQUE 12-DIGIT CLIENT ID:</span>
+                            <strong style='font-size: 18px; color: #B68620; letter-spacing: 2px; font-family: monospace;'>{$userCustUid}</strong>
                         </div>
                         <div style='margin-bottom: 10px;'>
                             <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>REGISTERED USERNAME / EMAIL:</span>
@@ -675,8 +721,8 @@ class UserAuthService {
         $otp = (string)random_int(100000, 999999);
         $otpExpiry = date('Y-m-d H:i:s', time() + 30);
 
-        // Auto-generate Unique Customer ID & Temporary Password if new
-        $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+        // Auto-generate Unique 12-Digit Customer ID & Temporary Password if new
+        $uniqueCustId = self::generate12DigitUniqueId();
         $autoPass = 'TT@' . random_int(1000, 9999) . '!G' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
         $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
         $pwdHash = password_hash($autoPass, $hashAlgo);
@@ -712,6 +758,9 @@ class UserAuthService {
                 'username'      => $username,
                 'email'         => $email,
                 'phone'         => $phone ?? '',
+                'customer_uid'  => $uniqueCustId,
+                'password_hash' => $pwdHash,
+                'raw_temp_pass' => $autoPass,
                 'is_verified'   => 0,
                 'auth_provider' => 'google',
                 'created_at'    => date('Y-m-d H:i:s'),
@@ -719,9 +768,9 @@ class UserAuthService {
             ]);
             $user = $db->fetchOne("SELECT * FROM users WHERE id = :id", ['id' => $userId]);
         } else {
-            // Existing user: ensure has unique customer ID
-            if (empty($user['customer_uid'])) {
-                $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
+            // Existing user: ensure has unique 12-digit customer ID
+            if (empty($user['customer_uid']) || !preg_match('/^\d{12}$/', $user['customer_uid'])) {
+                $uniqueCustId = self::generate12DigitUniqueId();
                 $db->update('users', ['customer_uid' => $uniqueCustId], 'id = :id', ['id' => $user['id']]);
                 $user['customer_uid'] = $uniqueCustId;
             } else {
@@ -771,7 +820,6 @@ class UserAuthService {
             'success' => true,
             'requires_otp' => true,
             'email' => $email,
-            'otp_demo' => $otp,
             'message' => 'A 6-digit verification code has been dispatched to your Google account (' . $email . ').'
         ];
     }
@@ -799,8 +847,10 @@ class UserAuthService {
             return ['success' => false, 'message' => 'Passcode has expired. Please request a new one.'];
         }
 
-        // Ensure unique customer ID and password
-        $custId = $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6)));
+        // Ensure unique 12-digit customer ID and password
+        $custId = (!empty($user['customer_uid']) && preg_match('/^\d{12}$/', $user['customer_uid']))
+            ? $user['customer_uid']
+            : self::generate12DigitUniqueId();
         $tempPass = $user['raw_temp_pass'] ?? ('TT@' . random_int(1000, 9999) . '!Atelier');
 
         // Determine if user was already existing before this verification session
@@ -856,36 +906,54 @@ class UserAuthService {
         }
 
         // Send Welcome Email with Customer ID & Password (New User Registration)
-        $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
+        $welcomeSubject = "Registration Successful — Thread & Tale Haute Couture Welcome";
         $welcomeBody = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
                 <div style='text-align: center; margin-bottom: 25px;'>
                     <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
-                    <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                    <p style='color: #7A6958; font-size: 14px; margin-top: 0;'>Fashion Stories For Every You</p>
                 </div>
-                <h3 style='color: #1A120B; font-size: 20px;'>Account created successfully — Welcome to Thread &amp; Tale!</h3>
-                <p>Hello <strong>" . htmlspecialchars($user['username']) . "</strong>,</p>
-                <p>Your luxury couture client profile is now active. You can use your Google sign-in or use your permanent credentials below:</p>
-                
-                <div style='background: #FFFFFF; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 25px 0;'>
-                    <div style='margin-bottom: 12px;'>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>YOUR UNIQUE CLIENT ID:</span>
-                        <strong style='font-size: 18px; color: #B68620; letter-spacing: 1px;'>{$custId}</strong>
+                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                    <div style='text-align: center; margin-bottom: 20px;'>
+                        <div style='width: 60px; height: 60px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10B981; font-size: 28px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px;'>
+                            ✓
+                        </div>
+                        <h3 style='color: #1A120B; font-size: 22px; margin: 0 0 6px;'>Registration Successful!</h3>
+                        <p style='color: #6B5B4E; font-size: 14px; margin: 0;'>
+                            Welcome to Thread &amp; Tale Haute Couture, <strong>" . htmlspecialchars($user['username']) . "</strong>!
+                        </p>
                     </div>
-                    <div style='margin-bottom: 12px;'>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>REGISTERED EMAIL:</span>
-                        <strong style='font-size: 16px; color: #1A120B;'>{$email}</strong>
-                    </div>
-                    <div>
-                        <span style='color: #7A6958; font-size: 13px; display: block;'>PASSWORD:</span>
-                        <strong style='font-size: 16px; color: #1A120B;'>{$tempPass}</strong>
-                    </div>
-                </div>
 
-                <p style='color: #7A6958; font-size: 13px;'>Keep your unique ID and password confidential. You may change your password anytime in your atelier settings.</p>
-                
-                <div style='text-align: center; margin-top: 30px;'>
-                    <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 30px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Collections</a>
+                    <p style='color: #4A3E35; font-size: 14px; line-height: 1.5;'>
+                        Your royal couture client profile has been verified and activated via Google authentication. Here are your confidential permanent credentials to sign in directly anytime:
+                    </p>
+                    
+                    <div style='background: #FAF8F5; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 20px; margin: 20px 0;'>
+                        <div style='margin-bottom: 14px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>UNIQUE 12-DIGIT CLIENT ID:</span>
+                            <strong style='font-size: 20px; color: #B68620; letter-spacing: 2px; font-family: monospace;'>{$custId}</strong>
+                        </div>
+                        <div style='margin-bottom: 12px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>REGISTERED USERNAME:</span>
+                            <strong style='font-size: 15px; color: #1A120B;'>" . htmlspecialchars($user['username']) . "</strong>
+                        </div>
+                        <div style='margin-bottom: 12px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>REGISTERED EMAIL:</span>
+                            <strong style='font-size: 15px; color: #1A120B;'>{$email}</strong>
+                        </div>
+                        <div>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold; text-transform: uppercase;'>ACCOUNT PASSWORD:</span>
+                            <strong style='font-size: 15px; color: #1A120B; font-family: monospace;'>{$tempPass}</strong>
+                        </div>
+                    </div>
+
+                    <p style='color: #7A6958; font-size: 12px;'>
+                        Keep your 12-digit Client ID and password confidential. You can sign in using Google SSO, your Registered Email, or your 12-Digit Client ID.
+                    </p>
+                    
+                    <div style='text-align: center; margin-top: 25px;'>
+                        <a href='" . base_url('client/products.php') . "' style='background: #B68620; color: #FFFFFF; text-decoration: none; padding: 12px 32px; border-radius: 50px; font-weight: bold; font-size: 15px; display: inline-block;'>Explore Haute Couture</a>
+                    </div>
                 </div>
             </div>
         ";
@@ -901,7 +969,7 @@ class UserAuthService {
             'customer_uid' => $custId,
             'temp_pass' => $tempPass,
             'email' => $email,
-            'message' => 'Account created successfully — Thread & Tale ... Welcome! Your confidential Client ID & Password have been dispatched to your email.'
+            'message' => 'Registration Successful — Welcome to Thread & Tale! Your confidential 12-digit Client ID & Password have been dispatched to your email.'
         ];
     }
 
