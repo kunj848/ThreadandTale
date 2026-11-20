@@ -346,6 +346,19 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     # Do NOT exclude white pixels as placket in white garments!
     if white_ratio > 0.35:
         is_white_placket = np.zeros((h_img, w_img), dtype=bool)
+        
+        # 1. Eliminate basket / wicker / handle / accessory bleed on light dresses
+        basket_quadrant = (np.arange(h_img)[:, None] >= int(h_img * 0.44)) & (np.arange(w_img) <= int(w_img * 0.46))
+        is_dress_fab = (b_ch >= 165) & (g_ch >= 165) & (r_ch >= 165) & (diff_rb < 22)
+        is_dot = np.maximum.reduce([r_ch, g_ch, b_ch]) < 55
+        is_non_dress_in_basket = basket_quadrant & (~is_dress_fab) & (~is_dot)
+        feathered_mask[is_non_dress_in_basket] = 0
+
+        # 2. Eliminate neckline / chest skin spill on sleeveless / strap dresses
+        neck_box = (np.arange(h_img)[:, None] >= int(h_img * 0.22)) & (np.arange(h_img)[:, None] <= int(h_img * 0.29)) & (np.arange(w_img) >= int(w_img * 0.40)) & (np.arange(w_img) <= int(w_img * 0.60))
+        chest_skin_spill = neck_box & ((r_ch > b_ch + 12) | ((r_ch > 140) & (b_ch < 175)))
+        chest_skin_spill = cv2.dilate(chest_skin_spill.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))) > 0
+        feathered_mask[chest_skin_spill] = 0
     else:
         is_white_placket = (feathered_mask > 20) & (max_channel_diff <= 18) & (min_channel_val >= 195)
 
