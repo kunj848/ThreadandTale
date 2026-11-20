@@ -213,7 +213,7 @@ $categories = ProductService::getCategories(true);
                     <script>
                         (function() {
                             try {
-                                const activeUser = localStorage.getItem('tt_user_email') || localStorage.getItem('tt_active_cart_user');
+                                const activeUser = localStorage.getItem('tt_user_email');
                                 if (activeUser && activeUser.includes('@') && !window.IS_USER_LOGGED_IN) {
                                     const guestWrap = document.getElementById('headerGuestProfileWrap');
                                     if (guestWrap) {

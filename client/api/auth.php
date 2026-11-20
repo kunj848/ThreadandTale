@@ -185,30 +185,42 @@ switch ($action) {
 
         if (!$user) {
             $username = !empty($name) ? $name : explode('@', $email)[0];
-            $custId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
-            $tempPass = substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$'), 0, 8);
+            $custId = UserAuthService::generate12DigitUniqueId();
+            $tempPass = 'TT@' . random_int(1000, 9999) . '!G' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
             $hashedPass = password_hash($tempPass, PASSWORD_BCRYPT);
 
             $db->query(
-                "INSERT INTO users (username, email, password_hash, customer_uid, auth_provider, google_id, is_verified, created_at, updated_at) 
-                 VALUES (:u, :e, :p, :c, 'google', :gid, 1, datetime('now'), datetime('now'))",
+                "INSERT INTO users (username, email, password_hash, customer_uid, raw_temp_pass, auth_provider, google_id, is_verified, created_at, updated_at) 
+                 VALUES (:u, :e, :p, :c, :rtp, 'google', :gid, 1, datetime('now'), datetime('now'))",
                 [
                     'u' => $username,
                     'e' => $email,
                     'p' => $hashedPass,
                     'c' => $custId,
+                    'rtp' => $tempPass,
                     'gid' => $googleSub
                 ]
             );
             $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+            $isExistingUser = false;
         } else {
+            $isExistingUser = true;
+            $custId = (!empty($user['customer_uid']) && preg_match('/^\d{12}$/', $user['customer_uid']))
+                ? $user['customer_uid']
+                : UserAuthService::generate12DigitUniqueId();
+            $tempPass = !empty($user['raw_temp_pass']) ? $user['raw_temp_pass'] : ('TT@' . random_int(1000, 9999) . '!Atelier');
+
             $db->query(
-                "UPDATE users SET is_verified = 1, auth_provider = 'google', google_id = :gid, updated_at = datetime('now') WHERE id = :id",
+                "UPDATE users SET is_verified = 1, auth_provider = 'google', google_id = :gid, customer_uid = :c, raw_temp_pass = :rtp, updated_at = datetime('now') WHERE id = :id",
                 [
                     'gid' => $googleSub ?: ($user['google_id'] ?? ''),
+                    'c' => $custId,
+                    'rtp' => $tempPass,
                     'id'  => $user['id']
                 ]
             );
+            $user['customer_uid'] = $custId;
+            $user['raw_temp_pass'] = $tempPass;
         }
 
         UserAuthService::establishSession($user);
@@ -216,6 +228,9 @@ switch ($action) {
         try {
             UserAuthService::syncUserToMongo($user);
         } catch (Exception $e) {}
+
+        // Send Credentials Email to registered email address
+        UserAuthService::sendCredentialsEmail($email, $user['username'], $custId, $tempPass, $isExistingUser ? 'login' : 'registration');
 
         echo json_encode([
             'success' => true,

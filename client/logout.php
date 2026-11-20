@@ -116,11 +116,17 @@ UserAuthService::logout();
 
     <script>
         try {
+            localStorage.removeItem('tt_user_email');
+            localStorage.removeItem('tt_user_uid');
             localStorage.removeItem('tt_active_cart_user');
+            localStorage.removeItem('tt_saved_credentials');
             localStorage.removeItem('tt_shopping_cart');
             localStorage.removeItem('tt_cart_checkout_data');
+            sessionStorage.clear();
+            document.cookie = "tt_user_rm=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            document.cookie = "tt_user_active_email=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
         } catch(e) {}
-        let s = 3;
+        let s = 1;
         const cd = document.getElementById('cd');
         const timer = setInterval(() => {
             s--;
