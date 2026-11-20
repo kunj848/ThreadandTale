@@ -83,6 +83,8 @@ const APACHE_TARGET = 'http://localhost:8080';
 let client = null;
 let db = null;
 
+let activePort = PORT;
+
 async function connectToMongo() {
     try {
         console.log('Connecting to MongoDB Atlas Cluster...');
@@ -99,7 +101,8 @@ async function connectToMongo() {
         console.log('\n======================================================================');
         console.log('🎉 mongodb atlas database connected succesfully on Node.js Server');
         console.log('======================================================================');
-        console.log('🌐 Node.js Admin Panel Host : http://localhost:' + PORT + '/admin/');
+        console.log('🌐 Node.js Admin Panel Host : http://localhost:' + activePort + '/admin/');
+        console.log('🛍️ Node.js Client Storefront: http://localhost:' + activePort + '/client/');
         console.log('📦 Cluster Database         : ' + dbName);
         console.log('⚡ Atlas Ping Response      : ' + JSON.stringify(pingRes));
         console.log('📁 Active Collections       : ' + colNames.join(', '));
@@ -405,6 +408,7 @@ wss.on('close', () => clearInterval(pingInterval));
 
 // Start Server with Auto-Port Fallback and Status Output
 async function start(portToUse = PORT) {
+    activePort = portToUse;
     server.removeAllListeners('error');
     server.on('error', (err) => {
         if (err.code === 'EADDRINUSE') {
@@ -432,6 +436,12 @@ async function start(portToUse = PORT) {
         console.log(`   [POST] http://localhost:${portToUse}/api/v1/categories/update.php (Proxied)`);
         console.log(`   [POST] http://localhost:${portToUse}/api/v1/ai/detect_product_name.php (Proxied)`);
         console.log(`   [POST] http://localhost:${portToUse}/client/api/auth.php (Proxied)`);
+        console.log('----------------------------------------------------------------------');
+        console.log('🛍️ CLIENT STOREFRONT & CUSTOMER PORTAL:');
+        console.log(`   👉 Storefront Home  : http://localhost:${portToUse}/client/`);
+        console.log(`   👉 Product Catalog  : http://localhost:${portToUse}/client/catalog.php`);
+        console.log(`   👉 Customer Account : http://localhost:${portToUse}/client/account.php`);
+        console.log(`   👉 Cart & Checkout  : http://localhost:${portToUse}/client/checkout.php`);
         console.log('----------------------------------------------------------------------');
         console.log('💎 ADMIN PANEL DASHBOARDS:');
         console.log(`   👉 Admin Dashboard  : http://localhost:${portToUse}/admin/dashboard.php`);
