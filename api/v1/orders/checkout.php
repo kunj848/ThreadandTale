@@ -156,59 +156,8 @@ try {
     error_log("[PdfInvoiceService Error] " . $pdfEx->getMessage());
 }
 
-// 5. Store in SQLite Database
-$db = Database::getInstance();
-$rawOrderData = [
-    'user_id' => $userId > 0 ? $userId : null,
-    'order_number' => $orderNumber,
-    'customer_name' => $customerName,
-    'customer_email' => $customerEmail,
-    'customer_phone' => $customerPhone,
-    'shipping_address' => $shippingAddress,
-    'permanent_address' => $permanentAddress,
-    'city' => $district,
-    'state' => $state,
-    'district' => $district,
-    'taluka' => $taluka,
-    'postal_code' => $postalCode,
-    'total_amount' => $totalAmount,
-    'status' => 'confirmed',
-    'payment_status' => 'cod',
-    'invoice_pdf' => $pdfRelativePath,
-    'created_at' => $now
-];
-
-$orderDbId = 0;
-try {
-    // Dynamically filter fields to match existing table schema
-    $colList = array_column($db->fetchAll("PRAGMA table_info(orders)"), 'name');
-    $filteredOrderData = [];
-    foreach ($rawOrderData as $k => $v) {
-        if (empty($colList) || in_array($k, $colList, true)) {
-            $filteredOrderData[$k] = $v;
-        }
-    }
-    $db->insert('orders', $filteredOrderData);
-    $orderDbId = $db->lastInsertId();
-} catch (\Throwable $dbEx) {
-    error_log("[SQLite Order Insert Error] " . $dbEx->getMessage());
-    $orderDbId = time();
-}
-
-// Insert Order Items & Deduct Stock
+// 5. Deduct Stock directly in MongoDB Atlas
 foreach ($orderItemsToInsert as &$oi) {
-    try {
-        $db->insert('order_items', [
-            'order_id' => $orderDbId,
-            'product_id' => is_numeric($oi['product_id']) ? (int)$oi['product_id'] : 0,
-            'product_name' => $oi['product_name'],
-            'unit_price' => $oi['unit_price'],
-            'quantity' => $oi['quantity'],
-            'total_price' => $oi['total_price']
-        ]);
-    } catch (\Throwable $e) {}
-
-    // 6. DEDUCT CURRENT STOCK IN DATABASE (e.g. Current = 100, Buy = 20 => Remaining = 80)
     $prod = ProductService::getProductById($oi['product_id']);
     if ($prod) {
         $currentStock = (int)($prod['stock_quantity'] ?? 0);
@@ -227,37 +176,35 @@ foreach ($orderItemsToInsert as &$oi) {
 }
 unset($oi);
 
-// 7. Store in MongoDB Atlas (if connected)
-try {
-    $mongo = MongoDBService::getInstance();
-    if ($mongo->isConnected()) {
-        $mongoRes = $mongo->insertOne('orders', [
-            'sqlite_id' => (int)$orderDbId,
-            'order_number' => $orderNumber,
-            'customer_name' => $customerName,
-            'customer_email' => $customerEmail,
-            'customer_phone' => $customerPhone,
-            'shipping_address' => $shippingAddress,
-            'permanent_address' => $permanentAddress,
-            'state' => $state,
-            'district' => $district,
-            'taluka' => $taluka,
-            'postal_code' => $postalCode,
-            'total_amount' => (float)$totalAmount,
-            'status' => 'confirmed',
-            'payment_status' => 'cod',
-            'item_image' => $orderItemsToInsert[0]['image_url'] ?? '',
-            'items' => $orderItemsToInsert,
-            'stock_deductions' => $stockDeductionSummary,
-            'invoice_pdf' => $pdfRelativePath,
-            'created_at' => $now
-        ]);
-        error_log("[MongoDB Atlas] Order #{$orderNumber} inserted into MongoDB Atlas successfully. ID: " . ($mongoRes ?: 'OK'));
-    } else {
-        error_log("[MongoDB Atlas] Notice: MongoDB not connected: " . $mongo->getLastError());
-    }
-} catch (\Throwable $e) {
-    error_log("[MongoDB Atlas Exception] " . $e->getMessage());
+// 6. Store Order exclusively into MongoDB Atlas
+$mongo = MongoDBService::getInstance();
+if ($mongo->isConnected()) {
+    $orderDoc = [
+        'order_number' => $orderNumber,
+        'user_id' => $userId > 0 ? $userId : null,
+        'customer_name' => $customerName,
+        'customer_email' => $customerEmail,
+        'customer_phone' => $customerPhone,
+        'shipping_address' => $shippingAddress,
+        'permanent_address' => $permanentAddress,
+        'state' => $state,
+        'district' => $district,
+        'taluka' => $taluka,
+        'postal_code' => $postalCode,
+        'total_amount' => (float)$totalAmount,
+        'status' => 'confirmed',
+        'payment_status' => 'cod',
+        'payment_method' => 'COD',
+        'item_image' => $orderItemsToInsert[0]['image_url'] ?? '',
+        'items' => $orderItemsToInsert,
+        'stock_deductions' => $stockDeductionSummary,
+        'invoice_pdf' => $pdfRelativePath,
+        'created_at' => $now
+    ];
+    $mongoRes = $mongo->insertOne('orders', $orderDoc);
+    error_log("[MongoDB Atlas] Order #{$orderNumber} placed and saved in MongoDB Atlas. ID: " . ($mongoRes ?: 'OK'));
+} else {
+    error_log("[MongoDB Atlas Error] MongoDB not connected: " . $mongo->getLastError());
 }
 
 // 8. WebSocket Notification to Node.js server (Real-Time Admin Pop-up & Alert)

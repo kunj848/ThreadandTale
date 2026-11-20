@@ -264,6 +264,61 @@ class MongoDBService {
     }
 
     /**
+     * Run an aggregation pipeline on a collection
+     */
+    public function aggregate(string $collection, array $pipeline): array {
+        if (!$this->isConnected || !$this->manager) return [];
+        try {
+            $cmd = new MongoDB\Driver\Command([
+                'aggregate' => $collection,
+                'pipeline'  => $pipeline,
+                'cursor'    => new \stdClass()
+            ]);
+            $cursor = $this->manager->executeCommand($this->databaseName, $cmd);
+            $results = [];
+            foreach ($cursor as $doc) {
+                $item = json_decode(json_encode($doc), true);
+                if (isset($item['_id']['$oid'])) {
+                    $item['id_str'] = $item['_id']['$oid'];
+                }
+                $results[] = $item;
+            }
+            return $results;
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            error_log("MongoDB aggregate error on {$collection}: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Create index on a collection
+     */
+    public function createIndex(string $collection, array $keys, array $options = []): bool {
+        if (!$this->isConnected || !$this->manager) return false;
+        try {
+            $indexName = $options['name'] ?? implode('_', array_keys($keys)) . '_idx';
+            $indexDoc = [
+                'key' => (object)$keys,
+                'name' => $indexName
+            ];
+            if (!empty($options['unique'])) {
+                $indexDoc['unique'] = true;
+            }
+            $cmd = new MongoDB\Driver\Command([
+                'createIndexes' => $collection,
+                'indexes' => [$indexDoc]
+            ]);
+            $this->manager->executeCommand($this->databaseName, $cmd);
+            return true;
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            error_log("MongoDB createIndex error on {$collection}: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Count documents in a collection
      */
     public function count(string $collection, array $filter = []): int {

@@ -1,12 +1,23 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/includes/auth_check.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
-$db = Database::getInstance();
-$orders = $db->fetchAll("SELECT * FROM orders WHERE invoice_pdf IS NOT NULL AND invoice_pdf != '' ORDER BY created_at DESC");
+$mongo = MongoDBService::getInstance();
 
-// Also fetch stock movements logs
-$stockLogs = $db->fetchAll("SELECT * FROM inventory_logs ORDER BY created_at DESC LIMIT 50");
+// Pure dynamic queries directly from MongoDB Atlas
+$orders = [];
+$stockLogs = [];
+if ($mongo->isConnected()) {
+    $orders = $mongo->find('orders', [
+        'invoice_pdf' => ['$ne' => '']
+    ], ['sort' => ['created_at' => -1], 'limit' => 100]);
+
+    $stockLogs = $mongo->find('inventory_logs', [], [
+        'sort' => ['created_at' => -1],
+        'limit' => 50
+    ]);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

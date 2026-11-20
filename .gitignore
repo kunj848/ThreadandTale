@@ -44,6 +44,9 @@ admin/*.bak
 *.pyc
 __pycache__/
 desktop-app/dist/
+STUTI/SOFTWARE/DESKTOP/releases/
+*.exe
+debug_*.jpg
 check_*.php
 execute_*.php
 find_*.php

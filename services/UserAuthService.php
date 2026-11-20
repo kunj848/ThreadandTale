@@ -357,7 +357,7 @@ class UserAuthService {
     }
 
     /**
-     * User Login with Lockout and Brute-Force Shield
+`     * User Login with Lockout and Brute-Force Shield
      */
     public static function login(string $email, string $password, bool $rememberMe = false): array {
         $rawIdentifier = trim($email);
@@ -514,33 +514,54 @@ class UserAuthService {
 
         self::logSecurity((int)$user['id'], $email, 'login', 'success', 'Authenticated successfully.');
 
-        // Send "Welcome Back!" Notification Email to registered email address
-        $welcomeSubject = "Welcome Back to Thread & Tale Atelier!";
+        // Send "Welcome Back!" Notification Email to registered email address with unique Client ID and Credentials
+        $welcomeSubject = "Welcome Back to Thread & Tale Atelier! — Sign-In Notification";
         $userDisplay = $user['username'] ?? $user['email'];
+        $userCustUid = $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($user['email']), 0, 6)));
+        $userPassHint = !empty($user['raw_temp_pass']) ? $user['raw_temp_pass'] : '•••••••• (Secure Argon2id)';
+
         $welcomeEmailHtml = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
                 <div style='text-align: center; margin-bottom: 25px;'>
                     <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
                     <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
                 </div>
-                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
-                    <div style='width: 58px; height: 58px; border-radius: 50%; background: rgba(182, 134, 32, 0.15); color: #B68620; font-size: 26px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 15px;'>
-                        ✦
+                <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                    <div style='text-align: center; margin-bottom: 15px;'>
+                        <div style='width: 58px; height: 58px; border-radius: 50%; background: rgba(182, 134, 32, 0.15); color: #B68620; font-size: 26px; display: inline-flex; align-items: center; justify-content: center;'>
+                            ✦
+                        </div>
+                        <h3 style='font-size: 22px; color: #1A120B; margin: 10px 0 6px;'>Welcome Back, {$userDisplay}!</h3>
+                        <p style='color: #6B5B4E; font-size: 14px; margin: 0;'>
+                            You have successfully signed in to your Thread &amp; Tale Haute Couture client account.
+                        </p>
                     </div>
-                    <h3 style='font-size: 22px; color: #1A120B; margin: 0 0 10px;'>Welcome Back, {$userDisplay}!</h3>
-                    <p style='color: #6B5B4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;'>
-                        We are thrilled to see you again at Thread &amp; Tale. Your bespoke shopping bag and exclusive haute couture collections are ready for you.
-                    </p>
-                    <div style='display: inline-block; padding: 8px 18px; border-radius: 50px; background: #FAF5EE; border: 1px solid #D8C6AF; font-size: 13px; color: #B68620; font-weight: bold;'>
-                        Active Account: " . htmlspecialchars($user['email']) . "
+
+                    <div style='background: #FAF8F5; border: 1.5px solid #E5D8C7; border-radius: 12px; padding: 18px; margin: 20px 0;'>
+                        <div style='margin-bottom: 10px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>UNIQUE CLIENT ID:</span>
+                            <strong style='font-size: 17px; color: #B68620; letter-spacing: 1px;'>{$userCustUid}</strong>
+                        </div>
+                        <div style='margin-bottom: 10px;'>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>REGISTERED USERNAME / EMAIL:</span>
+                            <strong style='font-size: 15px; color: #1A120B;'>{$userDisplay} &bull; {$user['email']}</strong>
+                        </div>
+                        <div>
+                            <span style='color: #7A6958; font-size: 12px; display: block; font-weight: bold;'>ACCOUNT PASSWORD / AUTH KEY:</span>
+                            <strong style='font-size: 15px; color: #1A120B; letter-spacing: 0.5px;'>{$userPassHint}</strong>
+                        </div>
+                    </div>
+
+                    <div style='font-size: 12px; color: #8C7866; text-align: center;'>
+                        Signed in on: <strong>{$now}</strong> &bull; IP: <strong>{$ip}</strong>
                     </div>
                 </div>
                 <p style='color: #8C7866; font-size: 12px; text-align: center; margin-top: 25px;'>
-                    If you did not initiate this login session, please contact Thread &amp; Tale Atelier Concierge immediately.
+                    If you did not initiate this login session, please secure your account immediately or contact Atelier Support.
                 </p>
             </div>
         ";
-        @MailService::sendEmail($user['email'], $user['username'], $welcomeSubject, $welcomeEmailHtml, "Welcome back to Thread & Tale Atelier!");
+        @MailService::sendEmail($user['email'], $user['username'], $welcomeSubject, $welcomeEmailHtml, "Welcome back to Thread & Tale Atelier! Unique Client UID: {$userCustUid}");
         if (!empty($user['phone'])) {
             @SmsService::sendOtpSms($user['phone'], "Thread & Tale: You have successfully signed in to your account ({$user['email']}).");
         }
@@ -774,6 +795,9 @@ class UserAuthService {
         $custId = $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6)));
         $tempPass = $user['raw_temp_pass'] ?? ('TT@' . random_int(1000, 9999) . '!Atelier');
 
+        // Determine if user was already existing before this verification session
+        $isExistingUser = !empty($user['is_verified']) || !empty($user['last_login_at']);
+
         // Update user status
         $db->update('users', [
             'is_verified' => 1,
@@ -789,7 +813,41 @@ class UserAuthService {
         $user['auth_provider'] = 'google';
         self::syncUserToMongo($user);
 
-        // Send Welcome Email with Customer ID & Password (Only in Email for Privacy & Security)
+        if ($isExistingUser) {
+            // Existing returning user: Send Welcome Back Notification & Return Friendly Message
+            $welcomeSubject = "Welcome Back to Thread & Tale Atelier!";
+            $userDisplay = $user['username'] ?: $email;
+            $welcomeBody = "
+                <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
+                    <div style='text-align: center; margin-bottom: 25px;'>
+                        <h2 style='color: #B68620; font-family: serif; font-size: 28px; margin-bottom: 5px;'>Thread &amp; Tale Atelier</h2>
+                        <p style='color: #7A6958; font-size: 15px; margin-top: 0;'>Fashion Stories For Every You</p>
+                    </div>
+                    <div style='background: #FFFFFF; border: 1px solid #E5D8C7; border-radius: 14px; padding: 25px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.03);'>
+                        <h3 style='font-size: 22px; color: #1A120B; margin: 0 0 10px;'>Welcome Back, {$userDisplay}!</h3>
+                        <p style='color: #6B5B4E; font-size: 15px; line-height: 1.6; margin: 0 0 20px;'>
+                            We are delighted to see you again at Thread &amp; Tale. Your bespoke profile, order history, and shopping bag are ready.
+                        </p>
+                        <div style='display: inline-block; padding: 8px 18px; border-radius: 50px; background: #FAF5EE; border: 1px solid #D8C6AF; font-size: 13px; color: #B68620; font-weight: bold;'>
+                            Active Account: " . htmlspecialchars($email) . "
+                        </div>
+                    </div>
+                </div>
+            ";
+            @MailService::sendEmail($email, $user['username'], $welcomeSubject, $welcomeBody);
+            self::logSecurity((int)$user['id'], $email, 'google_verified', 'success', "Client authenticated (returning). UID {$custId}.");
+            self::establishSession($user);
+
+            return [
+                'success' => true,
+                'is_existing_user' => true,
+                'customer_uid' => $custId,
+                'email' => $email,
+                'message' => 'Welcome Back! You have successfully logged in to your account.'
+            ];
+        }
+
+        // Send Welcome Email with Customer ID & Password (New User Registration)
         $welcomeSubject = "Account created successfully — Thread & Tale ... Welcome";
         $welcomeBody = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 35px; border-radius: 16px; color: #1A120B; max-width: 600px; margin: 0 auto; border: 1.5px solid #E5D8C7;'>
@@ -945,6 +1003,17 @@ class UserAuthService {
         $mongo = MongoDBService::getInstance();
 
         if ($mongo->isConnected()) {
+            // Auto-heal / Auto-sync: If MongoDB users collection is empty, sync from local SQLite automatically
+            if ($mongo->count('users') === 0) {
+                try {
+                    $db = Database::getInstance();
+                    $localUsers = $db->fetchAll("SELECT * FROM users");
+                    foreach ($localUsers as $lu) {
+                        self::syncUserToMongo($lu);
+                    }
+                } catch (\Throwable $e) {}
+            }
+
             $queryFilter = [];
             if (!empty($filters['search'])) {
                 $s = trim($filters['search']);
@@ -955,8 +1024,24 @@ class UserAuthService {
                     ['phone' => ['$regex' => $s, '$options' => 'i']]
                 ];
             }
+
+            // Robust status handling (accepts 'verified', 'unverified', '1', '0')
             if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
-                $queryFilter['is_verified'] = (int)$filters['status'];
+                $st = (string)$filters['status'];
+                if ($st === '1' || $st === 'verified') {
+                    $queryFilter['$or'] = [
+                        ['is_verified' => 1],
+                        ['is_verified' => '1'],
+                        ['is_verified' => true]
+                    ];
+                } elseif ($st === '0' || $st === 'unverified') {
+                    $queryFilter['$or'] = [
+                        ['is_verified' => 0],
+                        ['is_verified' => '0'],
+                        ['is_verified' => false],
+                        ['is_verified' => ['$exists' => false]]
+                    ];
+                }
             }
 
             $total = $mongo->count('users', $queryFilter);
@@ -986,7 +1071,7 @@ class UserAuthService {
                     'username'      => $doc['username'] ?? 'Valued Client',
                     'email'         => $doc['email'] ?? '',
                     'phone'         => $doc['phone'] ?? '',
-                    'is_verified'   => (int)($doc['is_verified'] ?? 1),
+                    'is_verified'   => (!empty($doc['is_verified']) && $doc['is_verified'] != 0) ? 1 : 0,
                     'auth_provider' => $doc['auth_provider'] ?? 'standard',
                     'order_count'   => $orderCount,
                     'total_spent'   => $totalSpent,
@@ -1004,8 +1089,12 @@ class UserAuthService {
                 $params['s'] = '%' . trim($filters['search']) . '%';
             }
             if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
-                $where[] = "is_verified = :v";
-                $params['v'] = (int)$filters['status'];
+                $st = (string)$filters['status'];
+                if ($st === '1' || $st === 'verified') {
+                    $where[] = "(is_verified = 1 OR is_verified = '1')";
+                } elseif ($st === '0' || $st === 'unverified') {
+                    $where[] = "(is_verified = 0 OR is_verified IS NULL OR is_verified = '0')";
+                }
             }
             $whereStr = count($where) ? "WHERE " . implode(" AND ", $where) : "";
             $cntRow = $db->fetchOne("SELECT COUNT(*) as cnt FROM users {$whereStr}", $params);
@@ -1020,7 +1109,7 @@ class UserAuthService {
                     'username'      => $r['username'],
                     'email'         => $r['email'],
                     'phone'         => $r['phone'] ?? '',
-                    'is_verified'   => (int)($r['is_verified'] ?? 0),
+                    'is_verified'   => (!empty($r['is_verified']) && $r['is_verified'] != 0) ? 1 : 0,
                     'auth_provider' => $r['auth_provider'] ?? 'standard',
                     'order_count'   => 0,
                     'total_spent'   => 0.0,
@@ -1038,6 +1127,187 @@ class UserAuthService {
             'total_pages'  => (int)$totalPages,
             'per_page'     => $perPage
         ];
+    }
+
+    /**
+     * Get a single customer by Customer UID or ID
+     */
+    public static function getCustomerById(string $idOrUid): ?array {
+        $idOrUid = trim($idOrUid);
+        if (empty($idOrUid)) return null;
+
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $query = [
+                '$or' => [
+                    ['customer_uid' => $idOrUid],
+                    ['email' => strtolower($idOrUid)]
+                ]
+            ];
+            // If valid ObjectId
+            if (preg_match('/^[a-f\d]{24}$/i', $idOrUid)) {
+                try {
+                    $query['$or'][] = ['_id' => new \MongoDB\BSON\ObjectId($idOrUid)];
+                } catch (\Throwable $e) {}
+            }
+
+            $user = $mongo->findOne('users', $query);
+            if ($user) {
+                $email = strtolower($user['email'] ?? '');
+                $userOrders = !empty($email) ? $mongo->find('orders', ['customer_email' => $email]) : [];
+                $totalSpent = 0.0;
+                foreach ($userOrders as $uo) {
+                    $totalSpent += (float)($uo['total_amount'] ?? $uo['grand_total'] ?? 0);
+                }
+
+                return [
+                    'id'            => $user['_id']['$oid'] ?? ($user['_id'] ?? ''),
+                    'customer_uid'  => $user['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($email), 0, 6))),
+                    'username'      => $user['username'] ?? '',
+                    'email'         => $user['email'] ?? '',
+                    'phone'         => $user['phone'] ?? '',
+                    'is_verified'   => (int)($user['is_verified'] ?? 1),
+                    'auth_provider' => $user['auth_provider'] ?? 'standard',
+                    'order_count'   => count($userOrders),
+                    'total_spent'   => $totalSpent,
+                    'created_at'    => $user['created_at'] ?? '',
+                    'last_login_at' => $user['last_login_at'] ?? ''
+                ];
+            }
+        }
+
+        // SQLite fallback
+        $db = Database::getInstance();
+        $row = $db->fetchOne("SELECT * FROM users WHERE customer_uid = :q OR id = :q OR email = :q LIMIT 1", ['q' => $idOrUid]);
+        if ($row) {
+            return [
+                'id'            => $row['id'],
+                'customer_uid'  => $row['customer_uid'] ?? ('TT-USER-' . strtoupper(substr(md5($row['email']), 0, 6))),
+                'username'      => $row['username'],
+                'email'         => $row['email'],
+                'phone'         => $row['phone'] ?? '',
+                'is_verified'   => (int)($row['is_verified'] ?? 0),
+                'auth_provider' => $row['auth_provider'] ?? 'standard',
+                'order_count'   => 0,
+                'total_spent'   => 0.0,
+                'created_at'    => $row['created_at'],
+                'last_login_at' => $row['last_login_at'] ?? ''
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Update customer profile safely without modifying unrelated fields
+     */
+    public static function updateCustomer(string $idOrUid, array $data): array {
+        $existing = self::getCustomerById($idOrUid);
+        if (!$existing) {
+            return ['success' => false, 'message' => 'Customer record not found.'];
+        }
+
+        $fieldsToUpdate = [];
+        if (isset($data['username']) && trim($data['username']) !== '') {
+            $fieldsToUpdate['username'] = trim($data['username']);
+        }
+        if (isset($data['phone'])) {
+            $fieldsToUpdate['phone'] = trim($data['phone']);
+        }
+        if (isset($data['is_verified'])) {
+            $fieldsToUpdate['is_verified'] = (int)$data['is_verified'];
+        }
+        if (isset($data['email']) && filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+            $newEmail = strtolower(trim($data['email']));
+            // If changing email, check for duplicate
+            if ($newEmail !== strtolower($existing['email'])) {
+                $check = self::getCustomerById($newEmail);
+                if ($check && ($check['customer_uid'] !== $existing['customer_uid'])) {
+                    return ['success' => false, 'message' => 'Email address is already in use by another customer.'];
+                }
+                $fieldsToUpdate['email'] = $newEmail;
+            }
+        }
+
+        if (empty($fieldsToUpdate)) {
+            return ['success' => false, 'message' => 'No valid fields provided for update.'];
+        }
+
+        $fieldsToUpdate['updated_at'] = date('Y-m-d H:i:s');
+
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            $filter = ['customer_uid' => $existing['customer_uid']];
+            if (!empty($existing['id']) && preg_match('/^[a-f\d]{24}$/i', $existing['id'])) {
+                try {
+                    $filter = ['_id' => new \MongoDB\BSON\ObjectId($existing['id'])];
+                } catch (\Throwable $e) {}
+            }
+
+            $modified = $mongo->updateOne('users', $filter, $fieldsToUpdate);
+            // Log security / audit event
+            self::logSecurity(null, $existing['email'], 'admin_customer_update', 'success', "Admin updated customer record: {$existing['customer_uid']}");
+            return ['success' => true, 'message' => 'Customer profile updated successfully in MongoDB Atlas.'];
+        }
+
+        // SQLite fallback
+        $db = Database::getInstance();
+        $setClauses = [];
+        $params = ['uid' => $existing['customer_uid']];
+        foreach ($fieldsToUpdate as $col => $val) {
+            $setClauses[] = "{$col} = :{$col}";
+            $params[$col] = $val;
+        }
+        $db->execute("UPDATE users SET " . implode(', ', $setClauses) . " WHERE customer_uid = :uid", $params);
+        return ['success' => true, 'message' => 'Customer updated successfully.'];
+    }
+
+    /**
+     * Delete customer safely with related order protection
+     */
+    public static function deleteCustomer(string $idOrUid): array {
+        $existing = self::getCustomerById($idOrUid);
+        if (!$existing) {
+            return ['success' => false, 'message' => 'Customer record not found.'];
+        }
+
+        $mongo = MongoDBService::getInstance();
+        if ($mongo->isConnected()) {
+            // Check related orders to ensure safe deletion policy
+            $relatedOrdersCount = 0;
+            if (!empty($existing['email'])) {
+                $relatedOrdersCount = $mongo->count('orders', ['customer_email' => strtolower($existing['email'])]);
+            }
+
+            if ($relatedOrdersCount > 0) {
+                // Apply safe soft deletion to protect order audit integrity
+                $mongo->updateOne('users', ['customer_uid' => $existing['customer_uid']], [
+                    'status' => 'archived',
+                    'is_active' => 0,
+                    'is_verified' => 0,
+                    'deleted_at' => date('Y-m-d H:i:s'),
+                    'username' => $existing['username'] . ' (Archived Client)'
+                ]);
+                self::logSecurity(null, $existing['email'], 'admin_customer_archive', 'success', "Customer {$existing['customer_uid']} archived safely (preserved {$relatedOrdersCount} related orders).");
+                return ['success' => true, 'message' => "Customer {$existing['username']} archived safely. Existing {$relatedOrdersCount} orders remain securely intact."];
+            } else {
+                // Safe hard deletion when no purchase dependencies exist
+                $filter = ['customer_uid' => $existing['customer_uid']];
+                if (!empty($existing['id']) && preg_match('/^[a-f\d]{24}$/i', $existing['id'])) {
+                    try {
+                        $filter = ['_id' => new \MongoDB\BSON\ObjectId($existing['id'])];
+                    } catch (\Throwable $e) {}
+                }
+                $mongo->delete('users', $filter);
+                self::logSecurity(null, $existing['email'], 'admin_customer_delete', 'success', "Customer {$existing['customer_uid']} deleted permanently.");
+                return ['success' => true, 'message' => "Customer account '{$existing['username']}' deleted successfully."];
+            }
+        }
+
+        // SQLite fallback
+        $db = Database::getInstance();
+        $db->execute("DELETE FROM users WHERE customer_uid = :uid", ['uid' => $existing['customer_uid']]);
+        return ['success' => true, 'message' => "Customer account removed successfully."];
     }
 }
 

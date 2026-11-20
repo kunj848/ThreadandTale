@@ -30,18 +30,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     $tags = trim($_POST['tags'] ?? '');
     $description = trim($_POST['description'] ?? '');
 
-    // Variants handling
+    // Variants handling with Incremental Size Pricing
+    // S: +5, M: +10, L: +15, XL: +20, XXL: +25
+    $sizeIncrementMap = [
+        'S' => 5.0,
+        'M' => 10.0,
+        'L' => 15.0,
+        'XL' => 20.0,
+        'XXL' => 25.0
+    ];
+
     $enableVariants = isset($_POST['enable_variants']) ? 1 : 0;
     $variants = [];
+    $sizePrices = [];
     if ($enableVariants && !empty($_POST['sizes']) && is_array($_POST['sizes'])) {
         $variantStock = $_POST['variant_stock'] ?? [];
+        $variantPrice = $_POST['variant_price'] ?? [];
         $totalVariantStock = 0;
         foreach ($_POST['sizes'] as $size) {
+            $upperSize = strtoupper(trim($size));
+            $increment = $sizeIncrementMap[$upperSize] ?? 0.0;
+            
+            // Check if user entered a custom price for this size
+            if (isset($variantPrice[$size]) && is_numeric($variantPrice[$size]) && (float)$variantPrice[$size] > 0) {
+                $customPrice = round((float)$variantPrice[$size], 2);
+                $calculatedSizePrice = $customPrice;
+                $increment = round($customPrice - $sellingPrice, 2);
+            } else {
+                $calculatedSizePrice = round($sellingPrice + $increment, 2);
+            }
+
+            $sizePrices[$upperSize] = $calculatedSizePrice;
+
             $stk = isset($variantStock[$size]) ? (int)$variantStock[$size] : 10;
             $variants[] = [
-                'size' => $size,
+                'size' => $upperSize,
                 'stock' => $stk,
-                'price_delta' => 0.0
+                'price_delta' => $increment,
+                'price' => $calculatedSizePrice
             ];
             $totalVariantStock += $stk;
         }
@@ -178,6 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 'highlights' => $cleanHighlights,
                 'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
                 'variants' => $variants,
+                'size_prices' => $sizePrices,
                 'colors' => $colors,
                 'gallery_images' => $galleryImages
             ]);
@@ -866,28 +893,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .variant-stock-grid {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
             gap: 12px;
             margin-top: 16px;
             padding-top: 14px;
             border-top: 1px dashed #E5E7EB;
         }
         .variant-stock-item {
-            background: #F8F7FD;
-            border: 1px solid #EDE9FE;
-            border-radius: 10px;
-            padding: 8px 10px;
+            background: #FAF8F5;
+            border: 1.5px solid #E8DFD4;
+            border-radius: 12px;
+            padding: 10px 12px;
             text-align: center;
+            transition: all 0.2s ease;
+        }
+        .variant-stock-item:hover {
+            border-color: #B68620;
+            box-shadow: 0 4px 12px rgba(182, 134, 32, 0.08);
         }
         .variant-stock-title {
-            font-size: 11px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #1a120c;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .variant-input-group {
+            margin-bottom: 6px;
+            text-align: left;
+        }
+        .variant-input-label {
+            font-size: 9.5px;
             font-weight: 700;
-            color: #b5832e;
-            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #7A6958;
+            margin-bottom: 3px;
+            display: block;
+        }
+        .variant-price-input {
+            width: 100%;
+            height: 30px;
+            border-radius: 6px;
+            border: 1.5px solid #D9CBBA;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1a120c;
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .variant-price-input:focus {
+            border-color: #B68620;
+            box-shadow: 0 0 0 2px rgba(182, 134, 32, 0.15);
         }
         .variant-stock-input {
             width: 100%;
-            height: 28px;
+            height: 30px;
             border-radius: 6px;
             border: 1px solid #D9CBBA;
             text-align: center;
@@ -896,6 +962,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             color: #1a120c;
             background: #ffffff;
             outline: none;
+        }
+        .variant-stock-input:focus {
+            border-color: #B68620;
         }
 
         /* Description Card & WYSIWYG Editor */
@@ -1599,12 +1668,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                     </button>
                                 </div>
 
-                                <!-- Dynamic stock inputs per size -->
+                                <!-- Dynamic price & stock inputs per size -->
                                 <div class="variant-stock-grid" id="variantStockGrid">
                                     <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
                                         <div class="variant-stock-item" id="stockBox_<?= $sz ?>" style="display: none;">
-                                            <div class="variant-stock-title">Size <?= $sz ?></div>
-                                            <input type="number" min="0" name="variant_stock[<?= $sz ?>]" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                            <div class="variant-stock-title"><i class="fas fa-tag" style="color:#B68620; font-size:10px;"></i> Size <?= $sz ?></div>
+                                            <div class="variant-input-group">
+                                                <label class="variant-input-label">Price (₹)</label>
+                                                <input type="number" step="0.01" min="0" name="variant_price[<?= $sz ?>]" id="variantPrice_<?= $sz ?>" class="variant-price-input" placeholder="₹0.00" data-size="<?= $sz ?>" data-user-edited="false" oninput="onSizePriceManualChange('<?= $sz ?>')">
+                                            </div>
+                                            <div class="variant-input-group" style="margin-bottom:0;">
+                                                <label class="variant-input-label">Stock Qty</label>
+                                                <input type="number" min="0" name="variant_stock[<?= $sz ?>]" id="variantStock_<?= $sz ?>" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                            </div>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -2187,6 +2263,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     });
 
+    // Standard size price increments: S (+5), M (+10), L (+15), XL (+20), XXL (+25), custom (+30)
+    const SIZE_INCREMENTS = {
+        'S': 5.0,
+        'M': 10.0,
+        'L': 15.0,
+        'XL': 20.0,
+        'XXL': 25.0,
+        'XS': 0.0,
+        '3XL': 30.0
+    };
+
+    function onSizePriceManualChange(size) {
+        var input = document.getElementById('variantPrice_' + size);
+        if (input) {
+            input.setAttribute('data-user-edited', 'true');
+            input.style.borderColor = '#B68620';
+            input.style.backgroundColor = '#FFFDF5';
+        }
+    }
+
+    function syncSizePricesFromBase(sellingPrice) {
+        var base = parseFloat(sellingPrice) || 0;
+        if (base <= 0) return;
+
+        var priceInputs = document.querySelectorAll('.variant-price-input');
+        priceInputs.forEach(function(inp) {
+            var sz = inp.getAttribute('data-size');
+            var isUserEdited = inp.getAttribute('data-user-edited') === 'true';
+            // Only update if not manually edited by user or field is currently empty
+            if (!isUserEdited || !inp.value || parseFloat(inp.value) === 0) {
+                var inc = SIZE_INCREMENTS[sz] !== undefined ? SIZE_INCREMENTS[sz] : 10.0;
+                var calculated = (base + inc).toFixed(2);
+                inp.value = calculated;
+            }
+        });
+    }
+
     // Discount percentage auto-calculation
     function calcDiscount() {
         var reg = parseFloat(document.getElementById('pRegPrice').value) || 0;
@@ -2197,6 +2310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         if (sale > 0 && reg > 0) {
             sellingInput.value = sale.toFixed(2);
+            syncSizePricesFromBase(sale);
             if (reg > sale) {
                 var pct = Math.round(((reg - sale) / reg) * 100);
                 tipBox.style.background = '#ECFDF5';
@@ -2209,6 +2323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             }
         } else if (reg > 0) {
             sellingInput.value = reg.toFixed(2);
+            syncSizePricesFromBase(reg);
             tipBox.style.background = '#FDF9F2';
             tipBox.style.borderColor = '#F0E3D1';
             tipText.textContent = 'If you are running a discount, set the original price higher than the selling price.';
@@ -2232,6 +2347,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var cb = document.querySelector('input[name="sizes[]"][value="' + size + '"]');
         if (cb && cb.parentElement) {
             cb.parentElement.classList.toggle('active', checked);
+        }
+        if (checked) {
+            var pInp = document.getElementById('variantPrice_' + size);
+            if (pInp && (!pInp.value || parseFloat(pInp.value) === 0)) {
+                var base = parseFloat(document.getElementById('pSellingPrice') ? document.getElementById('pSellingPrice').value : 0) || 0;
+                if (base > 0) {
+                    var inc = SIZE_INCREMENTS[size] !== undefined ? SIZE_INCREMENTS[size] : 10.0;
+                    pInp.value = (base + inc).toFixed(2);
+                }
+            }
         }
         recalcTotalVariantStock();
         // Dynamically update Color Variants dropdown sizes
@@ -2725,18 +2850,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             var btn = document.querySelector('.btn-custom-size');
             
             var label = document.createElement('label');
-            label.className = 'size-pill-label';
+            label.className = 'size-pill-label active';
             label.innerHTML = '<input type="checkbox" name="sizes[]" value="' + size + '" checked onchange="toggleSizeStockBox(\'' + size + '\', this.checked)"><span>' + size + '</span>';
             row.insertBefore(label, btn);
+
+            var base = parseFloat(document.getElementById('pSellingPrice') ? document.getElementById('pSellingPrice').value : 0) || 0;
+            var inc = SIZE_INCREMENTS[size] !== undefined ? SIZE_INCREMENTS[size] : 30.0;
+            var initPrice = base > 0 ? (base + inc).toFixed(2) : '';
 
             var grid = document.getElementById('variantStockGrid');
             var box = document.createElement('div');
             box.className = 'variant-stock-item';
             box.id = 'stockBox_' + size;
-            box.innerHTML = '<div class="variant-stock-title">Size ' + size + '</div><input type="number" min="0" name="variant_stock[' + size + ']" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">';
+            box.innerHTML = `
+                <div class="variant-stock-title"><i class="fas fa-tag" style="color:#B68620; font-size:10px;"></i> Size ${size}</div>
+                <div class="variant-input-group">
+                    <label class="variant-input-label">Price (₹)</label>
+                    <input type="number" step="0.01" min="0" name="variant_price[${size}]" id="variantPrice_${size}" value="${initPrice}" class="variant-price-input" placeholder="₹0.00" data-size="${size}" data-user-edited="false" oninput="onSizePriceManualChange('${size}')">
+                </div>
+                <div class="variant-input-group" style="margin-bottom:0;">
+                    <label class="variant-input-label">Stock Qty</label>
+                    <input type="number" min="0" name="variant_stock[${size}]" id="variantStock_${size}" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                </div>
+            `;
             grid.appendChild(box);
 
             recalcTotalVariantStock();
+            syncColorVariantsWithSelectedSizes();
         }
     }
 
@@ -2769,6 +2909,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                     handleMultiImageSelect(fileInput);
                 }
             }, false);
+        }
+
+        var spInput = document.getElementById('pSellingPrice');
+        if (spInput) {
+            spInput.addEventListener('input', function() {
+                syncSizePricesFromBase(this.value);
+            });
+            spInput.addEventListener('change', function() {
+                syncSizePricesFromBase(this.value);
+            });
         }
     });
 
@@ -2963,9 +3113,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 <div style="padding:24px; max-height:82vh; overflow-y:auto;">
                     <div style="display:flex; gap:18px; align-items:center; background:#FAF9FD; padding:14px; border-radius:14px; border:1px solid #EDE9FE; margin-bottom:18px;">
                         <img id="aiAssistantSourcePreview" src="${imgSrc}" style="width:75px; height:95px; object-fit:cover; border-radius:10px; border:1.5px solid #C4B5FD; box-shadow:0 4px 10px rgba(0,0,0,0.08);">
-                        <div>
-                            <div style="font-weight:700; font-size:13.5px; color:#1F2937; margin-bottom:4px;">✨ Garment Image Detected!</div>
-                            <div style="font-size:12px; color:#6B7280; line-height:1.45;">કપડાંનો કલર પસંદ કરો. AI મોડલ, સ્કીન ટોન અને બેકગ્રાઉન્ડને કોઈપણ અસર કર્યા વગર માત્ર કપડાંનો જ કલર બદલશે.</div>
+                        <div style="flex:1;">
+                            <div style="font-weight:700; font-size:13.5px; color:#1F2937; margin-bottom:4px;">✨ Universal Fashion AI Active</div>
+                            <div style="font-size:12px; color:#6B7280; line-height:1.45;">SegFormer Deep Learning મોડલ ફેબ્રિક ડિટેક્ટ કરે છે. સ્કીન, હેર, ચહેરો અને બેકગ્રાઉન્ડ ૧૦૦% સુરક્ષિત રહે છે.</div>
+                            <div id="aiDetectedGarmentsBox" style="margin-top:10px; display:none;">
+                                <div style="font-size:11.5px; font-weight:800; color:#6D28D9; margin-bottom:6px; display:flex; align-items:center; gap:5px;">
+                                    <i class="fas fa-crosshairs"></i> Select Garment to Recolor:
+                                </div>
+                                <div id="aiDetectedGarmentsChips" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -3068,6 +3224,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 <img id="aiAssistImgResult" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:12px; border:2px solid #8B5CF6; box-shadow:0 8px 20px rgba(139,92,246,0.25);">
                             </div>
                         </div>
+
+                        <!-- Multi-View Previews Container -->
+                        <div id="aiMultiViewPreviewsContainer" style="display:none; margin-top:14px; background:#F8F7FD; border:1.5px solid #DDD6FE; border-radius:14px; padding:12px 14px;">
+                            <div style="font-size:12px; font-weight:800; color:#5B21B6; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;">
+                                <span><i class="fas fa-images"></i> Multi-View Angles Recolored (<span id="multiViewCountText">0 Views</span>)</span>
+                                <span style="font-size:11px; color:#059669; font-weight:700;"><i class="fas fa-check-circle"></i> All Angles Ready</span>
+                            </div>
+                            <div id="aiMultiViewThumbStrip" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;"></div>
+                        </div>
                         <div style="display:flex; gap:12px; margin-top:18px;">
                             <button type="button" onclick="closeAiAssistantModal()" style="flex:1; height:42px; background:#F3F4F6; border:1px solid #D1D5DB; color:#4B5563; font-weight:700; border-radius:10px; cursor:pointer;">Discard</button>
                             <button type="button" onclick="approveAndStoreAiVariant()" style="flex:1; height:42px; background:#059669; border:none; color:#FFF; font-weight:700; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
@@ -3080,6 +3245,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         `;
         document.body.appendChild(modal);
         modal.style.display = 'flex';
+
+        selectedTargetGarmentId = null;
+        // Background detect garment instances (Top wear, Bottom wear, Dress, Dupatta)
+        var detectFd = new FormData();
+        detectFd.append('action', 'detect_garments');
+        detectFd.append('image_base64', imgSrc);
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: detectFd })
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success && d.garments && d.garments.length > 0) {
+                    var box = document.getElementById('aiDetectedGarmentsBox');
+                    var chipsContainer = document.getElementById('aiDetectedGarmentsChips');
+                    if (box && chipsContainer) {
+                        chipsContainer.innerHTML = '';
+                        d.garments.forEach(function(g, idx) {
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'ai-garment-select-chip';
+                            btn.dataset.gid = g.garment_id;
+                            var isSelected = (idx === 0);
+                            if (isSelected) selectedTargetGarmentId = g.garment_id;
+                            btn.style.cssText = isSelected 
+                                ? 'padding:5px 12px; border-radius:20px; border:2px solid #6D28D9; background:#7C3AED; color:#FFF; font-size:11px; font-weight:700; cursor:pointer;'
+                                : 'padding:5px 12px; border-radius:20px; border:1.5px solid #DDD6FE; background:#FFF; color:#4C1D95; font-size:11px; font-weight:700; cursor:pointer;';
+                            btn.innerHTML = `<i class="fas fa-tshirt"></i> ${g.label} (${Math.round((g.confidence || 0.95)*100)}%)`;
+                            btn.onclick = function() {
+                                document.querySelectorAll('.ai-garment-select-chip').forEach(c => {
+                                    c.style.borderColor = '#DDD6FE';
+                                    c.style.background = '#FFF';
+                                    c.style.color = '#4C1D95';
+                                });
+                                btn.style.borderColor = '#6D28D9';
+                                btn.style.background = '#7C3AED';
+                                btn.style.color = '#FFF';
+                                selectedTargetGarmentId = g.garment_id;
+                            };
+                            chipsContainer.appendChild(btn);
+                        });
+                        if (d.garments.length > 1) {
+                            box.style.display = 'block';
+                        }
+                    }
+                }
+            })
+            .catch(() => {});
     }
 
     function addCustomColorToBatchList() {
@@ -3164,6 +3374,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    function getAllUploadedImagesList() {
+        var list = [];
+        var thumbs = document.querySelectorAll('#galleryPreviewGrid .padd-gallery-thumb-box img');
+        thumbs.forEach(function(img) {
+            if (img && img.src && (img.src.startsWith('data:') || img.src.startsWith('http') || img.src.includes('assets/'))) {
+                list.push(img.src);
+            }
+        });
+        if (list.length === 0 && uploadedMasterImageBase64) {
+            list.push(uploadedMasterImageBase64);
+        }
+        return list;
+    }
+
     function generateAndSaveBatchAiVariants() {
         var checked = document.querySelectorAll('#aiMultiColorPills input[type="checkbox"]:checked');
         if (checked.length === 0) {
@@ -3171,7 +3395,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             return;
         }
 
-        if (!uploadedMasterImageBase64) {
+        var allImages = getAllUploadedImagesList();
+        if (allImages.length === 0 && !uploadedMasterImageBase64) {
             alert('Please upload a clothing product image first.');
             return;
         }
@@ -3192,14 +3417,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             loader.innerHTML = `
                 <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
                 <div style="margin-top:8px; font-size:13px; font-weight:700; color:#4B5563;">
-                    Generating ${variants.length} AI color variants and storing them into Color Variants table...
+                    Generating ${variants.length} AI color variants across all view angles and storing them into Color Variants table...
                 </div>
             `;
         }
 
         var fd = new FormData();
         fd.append('action', 'batch_preview');
-        fd.append('image_base64', uploadedMasterImageBase64);
+        if (allImages.length > 0) {
+            fd.append('images_base64', JSON.stringify(allImages));
+        } else {
+            fd.append('image_base64', uploadedMasterImageBase64);
+        }
         fd.append('variants', JSON.stringify(variants));
 
         fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
@@ -3209,10 +3438,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 if (btn) btn.style.display = 'flex';
                 if (data.success && data.variants && data.variants.length > 0) {
                     data.variants.forEach(function(v) {
-                        addColorRowWithImage(v.color_name, v.hex, v.image_url);
+                        addColorRowWithImage(v.color_name, v.hex, v.image_url, v.gallery || [v.image_url]);
                     });
                     closeAiAssistantModal();
-                    alert(`🎉 Success! ${data.variants.length} AI Color Variants have been generated and stored into Color Variants!`);
+                    alert(`🎉 Success! ${data.variants.length} AI Color Variants with all angle views generated & stored!`);
                 } else {
                     alert('Error generating batch variants: ' + (data.message || 'Unknown error'));
                 }
@@ -3227,7 +3456,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     var currentAiGeneratedData = null;
 
     function generateAiVariantFromUploadedImage() {
-        if (!uploadedMasterImageBase64) {
+        var allImages = getAllUploadedImagesList();
+        if (allImages.length === 0 && !uploadedMasterImageBase64) {
             alert('Please upload a product image first.');
             return;
         }
@@ -3245,9 +3475,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         var fd = new FormData();
         fd.append('action', 'preview');
-        fd.append('image_base64', uploadedMasterImageBase64);
         fd.append('target_hex', colHex);
         fd.append('color_name', colName);
+        if (allImages.length > 0) {
+            fd.append('images_base64', JSON.stringify(allImages));
+        } else {
+            fd.append('image_base64', uploadedMasterImageBase64);
+        }
+        if (selectedTargetGarmentId) {
+            fd.append('garment_id', selectedTargetGarmentId);
+        }
 
         fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
             .then(r => r.json())
@@ -3256,8 +3493,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 btn.style.display = 'flex';
                 if (data.success) {
                     currentAiGeneratedData = data;
-                    document.getElementById('aiAssistImgOrig').src = uploadedMasterImageBase64;
+                    var origSrc = data.original_url ? (data.original_url.startsWith('data:') ? data.original_url : ('../' + data.original_url)) : uploadedMasterImageBase64;
+                    document.getElementById('aiAssistImgOrig').src = origSrc;
                     document.getElementById('aiAssistImgResult').src = '../' + data.preview_url + '?t=' + new Date().getTime();
+
+                    // Render multi-view strip
+                    var multiBox = document.getElementById('aiMultiViewPreviewsContainer');
+                    var multiStrip = document.getElementById('aiMultiViewThumbStrip');
+                    var countText = document.getElementById('multiViewCountText');
+                    if (data.gallery_previews && data.gallery_previews.length > 1) {
+                        if (multiBox) multiBox.style.display = 'block';
+                        if (countText) countText.textContent = data.gallery_previews.length + ' Views';
+                        if (multiStrip) {
+                            multiStrip.innerHTML = '';
+                            data.gallery_previews.forEach(function(pv, pIdx) {
+                                var vBtn = document.createElement('div');
+                                vBtn.style.cssText = 'flex-shrink:0; cursor:pointer; text-align:center; padding:4px; border:2px solid ' + (pIdx === 0 ? '#8B5CF6' : '#DDD6FE') + '; border-radius:10px; background:#FFF; transition:all 0.2s;';
+                                var vOrigSrc = pv.original_url.startsWith('data:') ? pv.original_url : ('../' + pv.original_url);
+                                var recolorSrc = '../' + pv.preview_url + '?t=' + new Date().getTime();
+                                vBtn.innerHTML = `
+                                    <img src="${recolorSrc}" style="width:65px; height:80px; object-fit:cover; border-radius:6px; display:block;">
+                                    <span style="font-size:10px; font-weight:700; color:#5B21B6; display:block; margin-top:3px;">View ${pIdx + 1}</span>
+                                `;
+                                vBtn.onclick = function() {
+                                    document.getElementById('aiAssistImgOrig').src = vOrigSrc;
+                                    document.getElementById('aiAssistImgResult').src = recolorSrc;
+                                    multiStrip.querySelectorAll('div').forEach(function(d) { d.style.borderColor = '#DDD6FE'; });
+                                    vBtn.style.borderColor = '#8B5CF6';
+                                };
+                                multiStrip.appendChild(vBtn);
+                            });
+                        }
+                    } else if (multiBox) {
+                        multiBox.style.display = 'none';
+                    }
+
                     resSec.style.display = 'block';
                 } else {
                     alert('AI Generation error: ' + (data.message || 'Unknown error'));
@@ -3323,14 +3593,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         var fd = new FormData();
         fd.append('action', 'approve');
-        fd.append('preview_url', currentAiGeneratedData.preview_url);
         fd.append('target_hex', currentAiGeneratedData.target_hex);
         fd.append('color_name', currentAiGeneratedData.color_name);
+
+        if (currentAiGeneratedData.gallery_previews && currentAiGeneratedData.gallery_previews.length > 0) {
+            var prevList = currentAiGeneratedData.gallery_previews.map(function(p) { return p.preview_url; });
+            fd.append('preview_urls', JSON.stringify(prevList));
+        } else {
+            fd.append('preview_url', currentAiGeneratedData.preview_url);
+        }
 
         fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
             .then(r => r.json())
             .then(data => {
                 if (data.success) {
+                    var gallery = data.gallery || [data.image_url];
                     if (activeEditingVariantRowId !== null && document.getElementById('colorRow_' + activeEditingVariantRowId)) {
                         // Update existing row
                         var rId = activeEditingVariantRowId;
@@ -3350,12 +3627,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                             wrap.innerHTML = `<img src="${imgSrc}" alt="${data.color_name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
                         }
 
-                        // Update or add hidden image input
+                        // Update hidden image and gallery inputs
                         var hiddenImg = document.querySelector(`input[name="colors[${rId}][image]"]`);
                         if (hiddenImg) {
                             hiddenImg.value = data.image_url;
                         } else {
-                            var infoCol = document.querySelector(`#colorRow_${rId} .color-info-col`);
+                            var infoCol = document.querySelector(`#colorRow_${rId} .color-circle-and-name`);
                             if (infoCol) {
                                 var newHidden = document.createElement('input');
                                 newHidden.type = 'hidden';
@@ -3364,15 +3641,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 infoCol.appendChild(newHidden);
                             }
                         }
+                        var hiddenGal = document.querySelector(`input[name="colors[${rId}][gallery]"]`);
+                        if (hiddenGal) {
+                            hiddenGal.value = JSON.stringify(gallery);
+                        } else {
+                            var infoCol2 = document.querySelector(`#colorRow_${rId} .color-circle-and-name`);
+                            if (infoCol2) {
+                                var newHiddenGal = document.createElement('input');
+                                newHiddenGal.type = 'hidden';
+                                newHiddenGal.name = `colors[${rId}][gallery]`;
+                                newHiddenGal.value = JSON.stringify(gallery);
+                                infoCol2.appendChild(newHiddenGal);
+                            }
+                        }
 
                         closeAiAssistantModal();
-                        alert('✨ Success! Row updated with AI generated ' + data.color_name + ' garment!');
+                        alert('✨ Success! Row updated with AI generated ' + data.color_name + ' garment across all ' + gallery.length + ' views!');
                         activeEditingVariantRowId = null;
                     } else {
-                        // Add this approved color variant row in Color Variants card with the generated image
-                        addColorRowWithImage(data.color_name, data.hex, data.image_url);
+                        // Add this approved color variant row in Color Variants card with the generated multi-view images
+                        addColorRowWithImage(data.color_name, data.hex, data.image_url, gallery);
                         closeAiAssistantModal();
-                        alert('✨ Success! ' + data.color_name + ' variant with recolored image has been stored and added to Color Variants!');
+                        alert('✨ Success! ' + data.color_name + ' variant with all ' + gallery.length + ' recolored views has been stored and added to Color Variants!');
                     }
                 } else {
                     alert('Error saving variant: ' + data.message);
@@ -3383,8 +3673,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             });
     }
 
-    // Function to add a color row with an actual image preview and hidden input
-    function addColorRowWithImage(name, hex, imgUrl) {
+    // Function to add a color row with an actual image preview, gallery, and hidden inputs
+    function addColorRowWithImage(name, hex, imgUrl, galleryUrls) {
         var container = document.getElementById('colorsContainer');
         var idx = new Date().getTime() + Math.floor(Math.random() * 1000);
         var sizeStockHtml = buildSizeStockHtml(idx);
@@ -3394,6 +3684,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         var validImgSrc = (imgUrl && (imgUrl.startsWith('http://') || imgUrl.startsWith('https://'))) 
             ? imgUrl 
             : ('../' + (imgUrl || '').replace(/^\.\.\//, '').replace(/^\//, ''));
+
+        var galleryArr = Array.isArray(galleryUrls) ? galleryUrls : (imgUrl ? [imgUrl] : []);
+        var galleryJson = JSON.stringify(galleryArr).replace(/"/g, '&quot;');
+        var multiBadge = galleryArr.length > 1 ? `<span style="display:inline-block; font-size:10px; font-weight:700; color:#059669; background:#ECFDF5; border:1px solid #A7F3D0; padding:1px 6px; border-radius:6px;"><i class="fas fa-layer-group"></i> ${galleryArr.length} Views</span>` : '';
+
         div.innerHTML = `
             <div class="color-row-left">
                 <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
@@ -3407,43 +3702,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         </div>
                         <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${name}" placeholder="Color Name" class="color-name-text" required>
                     </div>
-                    <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
-                        <span class="dot"></span>
-                        <span id="colorStatusText_${idx}">Active</span>
-                        <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
+                            <span class="dot"></span>
+                            <span id="colorStatusText_${idx}">Active</span>
+                            <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                        </div>
+                        ${multiBadge}
                     </div>
                 </div>
                 <input type="hidden" name="colors[${idx}][image]" value="${imgUrl}">
-            </div>
-
-            ${sizeStockHtml}
-
-            <div class="color-action-pill-group">
-                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
-                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
-                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
-            </div>
-        `;
-        container.appendChild(div);
-    }
-
-    function setPrimaryImage(idx) {
-        document.getElementById('primaryImageIndex').value = idx;
-        var allBadges = document.querySelectorAll('.padd-gallery-preview-grid .padd-thumb-main-badge');
-        allBadges.forEach(function(badge) {
-            badge.textContent = 'Gallery';
-            badge.style.background = 'rgba(0,0,0,0.6)';
-        });
-        var activeBadge = document.getElementById('badge_' + idx);
-        if (activeBadge) {
-            activeBadge.textContent = 'Main';
-            activeBadge.style.background = '#1c140e';
-        }
-        var allBoxes = document.querySelectorAll('.padd-gallery-preview-grid .padd-gallery-thumb-box');
-        allBoxes.forEach(function(b) { b.classList.remove('is-primary'); });
-        var targetBox = document.getElementById('thumb_box_' + idx);
-        if (targetBox) targetBox.classList.add('is-primary');
-    }
+                <input type="hidden" name="colors[${idx}][gallery]" value="${galleryJson}">
+                <input type="hidden" name="colors[${idx}][gallery]" value="${galleryJson}">
+ 
 
     function removeThumbBox(btn) {
         var box = btn.closest('.padd-gallery-thumb-box');

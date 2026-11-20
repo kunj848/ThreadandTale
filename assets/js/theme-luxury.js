@@ -280,25 +280,90 @@
         }
     };
 
-    // 6. WISHLIST TOGGLE (LocalStorage + Visual Heart animation)
-    window.toggleWishlist = function(productId, btn) {
-        let wishlist = [];
-        try {
-            wishlist = JSON.parse(localStorage.getItem('tt_wishlist') || '[]');
-        } catch(e) {}
+    // 6. WISHLIST TOGGLE (MongoDB Atlas + Luxury Email Notification + LocalStorage Sync)
+    window.toggleWishlist = function(productId, btn, customDetails) {
+        if (!btn) return;
+        var icon = btn.querySelector('i');
+        var card = btn.closest('.tt-prod-card, .salon-product-card, .dept-luxury-card, .tt-product-card');
 
-        const idx = wishlist.indexOf(productId);
-        if (idx > -1) {
-            wishlist.splice(idx, 1);
-            btn.classList.remove('active');
-            btn.innerHTML = '<i class="far fa-heart"></i>';
-        } else {
-            wishlist.push(productId);
+        var name = (customDetails && customDetails.name) || 
+                   (card ? (card.getAttribute('data-name') || (card.querySelector('.tt-prod-title, .salon-card-title, h3') ? card.querySelector('.tt-prod-title, .salon-card-title, h3').innerText.trim() : '')) : 'Haute Couture Piece');
+        
+        var price = (customDetails && customDetails.price) || 
+                    (card ? parseFloat(card.getAttribute('data-price') || (card.querySelector('.tt-prod-price, .salon-card-price') ? card.querySelector('.tt-prod-price, .salon-card-price').innerText.replace(/[^\d.]/g, '') : 0)) : 0);
+        
+        var image = (customDetails && customDetails.image) || 
+                    (card ? (card.getAttribute('data-img') || (card.querySelector('img') ? card.querySelector('img').src : '')) : '');
+        
+        var url = (customDetails && customDetails.url) || 
+                  (card ? (card.getAttribute('data-url') || (card.querySelector('a') ? card.querySelector('a').href : window.location.href)) : window.location.href);
+
+        var isAdding = !btn.classList.contains('active');
+
+        // Optimistic UI state
+        if (isAdding) {
             btn.classList.add('active');
-            btn.innerHTML = '<i class="fas fa-heart" style="color: #DC2626;"></i>';
+            if (icon) {
+                icon.className = 'fas fa-heart';
+                icon.style.color = '#E11D48';
+            }
+        } else {
+            btn.classList.remove('active');
+            if (icon) {
+                icon.className = 'far fa-heart';
+                icon.style.color = '';
+            }
         }
-        localStorage.setItem('tt_wishlist', JSON.stringify(wishlist));
-        updateWishlistCount();
+
+        var apiUrl = (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : '') + '/client/api/wishlist.php';
+        fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                action: isAdding ? 'add' : 'remove',
+                product_id: productId,
+                product_name: name,
+                product_price: price,
+                product_image: image,
+                product_url: url
+            })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data && data.need_auth) {
+                btn.classList.remove('active');
+                if (icon) {
+                    icon.className = 'far fa-heart';
+                    icon.style.color = '';
+                }
+                if (typeof openAtelierAuthModal === 'function') openAtelierAuthModal();
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Please sign in to save items to your wishlist and receive email alerts!', 'info');
+                } else {
+                    alert(data.message || 'Please sign in to save items to your wishlist and receive email alerts!');
+                }
+            } else if (data && data.success) {
+                let wishlist = [];
+                try { wishlist = JSON.parse(localStorage.getItem('tt_wishlist') || '[]'); } catch(e) {}
+                var pIdStr = String(productId);
+                var idx = wishlist.indexOf(pIdStr);
+                if (isAdding && idx === -1) wishlist.push(pIdStr);
+                else if (!isAdding && idx > -1) wishlist.splice(idx, 1);
+                try { localStorage.setItem('tt_wishlist', JSON.stringify(wishlist)); } catch(e) {}
+                updateWishlistCount();
+
+                var toastMsg = isAdding 
+                    ? (data.email_sent ? '✨ Saved to Wishlist! Product details email sent.' : '✨ Saved to your atelier wishlist.') 
+                    : 'Removed from your wishlist.';
+                if (typeof showToast === 'function') {
+                    showToast(toastMsg, 'success');
+                }
+            }
+        })
+        .catch(function(err) {
+            console.error('Wishlist error:', err);
+        });
     };
 
     function updateWishlistCount() {

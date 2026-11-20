@@ -60,6 +60,21 @@ if (!empty($product['colors'])) {
             $cHex = is_array($col) ? ($col['hex'] ?? '') : (is_string($col) ? $col : '');
             $cImage = is_array($col) && !empty($col['image']) ? asset($col['image']) : '';
 
+            $cGallery = [];
+            if (is_array($col) && !empty($col['gallery'])) {
+                $rawGal = is_array($col['gallery']) ? $col['gallery'] : json_decode($col['gallery'], true);
+                if (is_array($rawGal)) {
+                    foreach ($rawGal as $gItem) {
+                        if (!empty($gItem)) {
+                            $cGallery[] = asset($gItem);
+                        }
+                    }
+                }
+            }
+            if (empty($cGallery) && !empty($cImage)) {
+                $cGallery = [$cImage];
+            }
+
             // Smart color variant image resolution if empty
             if (empty($cImage)) {
                 $lowerCol = strtolower($cName . ' ' . $cHex);
@@ -70,13 +85,17 @@ if (!empty($product['colors'])) {
                 } elseif (strpos($lowerCol, 'red') !== false || strpos($lowerCol, 'crimson') !== false || strpos($lowerCol, '#df1f11') !== false) {
                     $cImage = $imgMain;
                 }
+                if (empty($cGallery) && !empty($cImage)) {
+                    $cGallery = [$cImage];
+                }
             }
 
             if (!empty($cHex)) {
                 $colors[] = [
                     'hex' => $cHex,
                     'name' => $cName ?: 'Imperial Finish',
-                    'image' => $cImage
+                    'image' => $cImage,
+                    'gallery' => $cGallery
                 ];
             }
         }
@@ -133,45 +152,64 @@ if (is_array($variantsList)) {
 }
 $globalProductStock = (int)($product['stock_quantity'] ?? 10);
 
-// Compute dynamic price per size (reflecting size variants / delta)
+// Compute dynamic price per size (reflecting custom size prices or standard increments)
 $sizePriceMap = [];
+$dbSizePrices = [];
+if (!empty($product['size_prices'])) {
+    $dbSizePrices = is_string($product['size_prices']) ? json_decode($product['size_prices'], true) : (array)$product['size_prices'];
+}
+
 $variantsList = [];
 if (!empty($product['variants'])) {
     $variantsList = is_string($product['variants']) ? json_decode($product['variants'], true) : $product['variants'];
 }
 
+$standardIncrements = [
+    'S' => 5.0,
+    'M' => 10.0,
+    'L' => 15.0,
+    'XL' => 20.0,
+    'XXL' => 25.0,
+    'XS' => 0.0,
+    '3XL' => 30.0
+];
+
 foreach ($sizes as $idx => $s) {
     $sUpper = strtoupper(trim($s));
-    $delta = 0;
     
-    // Check if variant delta exists in DB
+    // 1. Direct custom size price from MongoDB size_prices map
+    if (!empty($dbSizePrices[$sUpper]) && (float)$dbSizePrices[$sUpper] > 0) {
+        $sizePriceMap[$s] = round((float)$dbSizePrices[$sUpper], 2);
+        continue;
+    }
+
+    // 2. Direct custom price from variants array
+    $foundPrice = null;
     if (is_array($variantsList)) {
         foreach ($variantsList as $v) {
-            if (isset($v['size']) && strtoupper(trim($v['size'])) === $sUpper && isset($v['price_delta'])) {
-                $delta = (float)$v['price_delta'];
-                break;
+            if (isset($v['size']) && strtoupper(trim($v['size'])) === $sUpper) {
+                if (isset($v['price']) && (float)$v['price'] > 0) {
+                    $foundPrice = round((float)$v['price'], 2);
+                    break;
+                } elseif (isset($v['price_delta'])) {
+                    $foundPrice = round($basePrice + (float)$v['price_delta'], 2);
+                    break;
+                }
             }
         }
     }
-    
-    // Natural tailored luxury size delta if none specified (XXL / XL +80, L +40, etc.)
-    if ($delta == 0) {
-        if (strpos($sUpper, 'XXL') !== false || strpos($sUpper, '3XL') !== false || strpos($sUpper, '44') !== false) {
-            $delta = 100;
-        } elseif (strpos($sUpper, 'XL') !== false || strpos($sUpper, '42') !== false) {
-            $delta = 60;
-        } elseif (strpos($sUpper, 'L') !== false || strpos($sUpper, '40') !== false) {
-            $delta = 30;
-        } elseif (strpos($sUpper, 'XS') !== false || strpos($sUpper, '36') !== false) {
-            $delta = -20;
-        }
+    if ($foundPrice !== null) {
+        $sizePriceMap[$s] = $foundPrice;
+        continue;
     }
-    $calcPrice = max(100, $basePrice + $delta);
-    $sizePriceMap[$s] = $calcPrice;
+
+    // 3. Standard increment calculation
+    $inc = $standardIncrements[$sUpper] ?? 10.0;
+    $sizePriceMap[$s] = round($basePrice + $inc, 2);
 }
 
-// Initial active price
-$initialSelectedSize = $sizes[0] ?? 'M';
+// Initial active size defaults to 'S' if present, otherwise first size
+$initialSelectedSize = in_array('S', $sizes) ? 'S' : ($sizes[0] ?? 'M');
 $activePrice = $sizePriceMap[$initialSelectedSize] ?? $basePrice;
 
 // Related / Complete The Golden Look Creations
@@ -1140,7 +1178,7 @@ body {
                         <button type="button" class="stage-action-btn" onclick="toggleZoom()" title="Inspect Fabric Weave">
                             <i class="fas fa-search-plus"></i>
                         </button>
-                        <button type="button" class="stage-action-btn" onclick="this.classList.toggle('active');" title="Save to Salon Vault">
+                        <button type="button" class="stage-action-btn" onclick="toggleWishlist('<?= e($product['id'] ?? '') ?>', this, {name: '<?= e(addslashes($pName)) ?>', price: <?= (float)($product['price'] ?? 0) ?>, image: '<?= e($imgMain) ?>', url: window.location.href})" title="Save to Salon Vault">
                             <i class="far fa-heart"></i>
                         </button>
                     </div>
@@ -1212,6 +1250,7 @@ body {
                                  data-color-name="<?= e($c['name'] ?: $c['hex']) ?>"
                                  data-color-hex="<?= e($c['hex']) ?>"
                                  data-color-img="<?= e($c['image']) ?>"
+                                 data-color-gallery="<?= htmlspecialchars(json_encode($c['gallery'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
                                  onclick="selectAtelierColor(this)">
                             </div>
                         <?php endforeach; ?>
@@ -1435,6 +1474,28 @@ function selectAtelierColor(dot) {
     currentSelectedColor = colorName;
     const label = document.getElementById('selectedColorLabel');
     if (label) label.innerText = colorName;
+
+    // Multi-View Gallery update for this specific color variant
+    const galRaw = dot.getAttribute('data-color-gallery');
+    let galImgs = [];
+    try {
+        if (galRaw) galImgs = JSON.parse(galRaw);
+    } catch(e) {}
+
+    if (Array.isArray(galImgs) && galImgs.length > 0) {
+        const strip = document.querySelector('.thumbnail-strip');
+        if (strip) {
+            strip.innerHTML = '';
+            galImgs.forEach(function(gUrl, gIdx) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'thumb-btn' + (gIdx === 0 ? ' active' : '');
+                btn.onclick = function() { switchStageImage(gUrl, btn); };
+                btn.innerHTML = `<img src="${gUrl}" alt="${colorName} View ${gIdx + 1}">`;
+                strip.appendChild(btn);
+            });
+        }
+    }
 
     const main = document.getElementById('mainStageImg');
     if (!main) return;

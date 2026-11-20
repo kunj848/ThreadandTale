@@ -25,12 +25,14 @@ class AuthService {
         }
 
         try {
-            $db = Database::getInstance();
-            $admin = $db->fetchOne("SELECT locked_until FROM admins WHERE LOWER(email) = :email", ['email' => $email]);
-            if (!empty($admin['locked_until'])) {
-                $lockTime = strtotime($admin['locked_until']);
-                if ($lockTime > time()) {
-                    return (int)($lockTime - time());
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $admin = $mongo->findOne('admins', ['email' => $email]);
+                if (!empty($admin['locked_until'])) {
+                    $lockTime = strtotime($admin['locked_until']);
+                    if ($lockTime > time()) {
+                        return (int)($lockTime - time());
+                    }
                 }
             }
         } catch (\Throwable $e) {}
@@ -42,7 +44,6 @@ class AuthService {
         $email = trim(strtolower($email));
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
         $ipKey = 'login_lockout_' . md5($ip . '_' . $email);
-        $db = Database::getInstance();
 
         // 1. Check IP/Session Lockout First (Network Jammer Active)
         $cooldown = $_SESSION[$ipKey] ?? null;
@@ -57,18 +58,17 @@ class AuthService {
             ];
         }
 
-        // 2. Fetch Admin: Try MongoDB Atlas first (Primary), then Supabase REST, then local DB
+        // 2. Fetch Admin: Try MongoDB Atlas first (Primary), then Supabase REST
         $admin = null;
         $isSupabaseRest = false;
-        $isMongoDB = false;
 
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
             $mongoAdmin = $mongo->findOne('admins', ['email' => $email]);
-            if ($mongoAdmin && !empty($mongoAdmin['password_hash'])) {
+            if ($mongoAdmin) {
                 $admin = $mongoAdmin;
-                if (!isset($admin['id'])) { $admin['id'] = $admin['id_str'] ?? ($admin['_id'] ?? 1); }
-                $isMongoDB = true;
+                $adminId = $admin['id'] ?? ($admin['id_str'] ?? (string)($admin['_id'] ?? '1'));
+                $admin['id'] = $adminId;
             }
         }
 
@@ -78,10 +78,6 @@ class AuthService {
                 $admin = $supabaseAdmin;
                 $isSupabaseRest = true;
             }
-        }
-
-        if (!$admin) {
-            $admin = $db->fetchOne("SELECT * FROM admins WHERE LOWER(email) = :email", ['email' => $email]);
         }
 
         // Timing Attack Mitigation
@@ -141,7 +137,8 @@ class AuthService {
         }
 
         // 4. Verify Password (Supports Admin@123456 and admin123)
-        $passwordValid = password_verify($password, $admin['password_hash']);
+        $passwordHash = $admin['password_hash'] ?? null;
+        $passwordValid = !empty($passwordHash) ? password_verify($password, $passwordHash) : false;
         
         // Also support Admin@123456 fallback check if user recently set it
         if (!$passwordValid && ($password === 'Admin@123' || $password === 'Admin@123456' || $password === 'admin123')) {
@@ -223,7 +220,7 @@ class AuthService {
                 'emergency_code' => $otpRes['emergency_code'] ?? null,
                 'expires_in' => $otpRes['expires_in'] ?? 600,
                 'resend_in' => $otpRes['resend_in'] ?? 60,
-                                'admin' => [
+                'admin' => [
                     'id' => $admin['id'],
                     'name' => $admin['name'],
                     'email' => $admin['email']
@@ -236,7 +233,7 @@ class AuthService {
         }
 
         $_SESSION['admin_logged_in'] = true;
-        $_SESSION['admin_id'] = (int)$admin['id'];
+        $_SESSION['admin_id'] = $admin['id'];
         $_SESSION['admin_name'] = $admin['name'];
         $_SESSION['admin_email'] = $admin['email'];
         $_SESSION['admin_role'] = $admin['role'] ?? 'admin';
@@ -246,7 +243,7 @@ class AuthService {
             'success' => true, 
             'requires_otp' => false,
             'admin' => $admin, 
-            'provider' => $isSupabaseRest ? 'Supabase REST API' : 'PostgreSQL Database'
+            'provider' => 'MongoDB Atlas Cloud'
         ];
     }
 
@@ -259,15 +256,13 @@ class AuthService {
         // Update MongoDB Atlas if connected
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
-            $mongo->updateOne('admins', ['id' => (int)$id], $data);
+            $filter = is_numeric($id) ? ['$or' => [['id' => (int)$id], ['id_str' => (string)$id]]] : ['id_str' => (string)$id];
+            $mongo->updateOne('admins', $filter, $data);
         }
 
         if ($isSupabaseRest) {
             SupabaseService::updateAdmin($id, $data);
         }
-        // Always persist to local database as well
-        $db = Database::getInstance();
-        $db->update('admins', $data, 'id = :id', ['id' => $id]);
     }
 
     public static function checkAdmin(): bool {
@@ -299,15 +294,17 @@ class AuthService {
         if (ini_get("session.use_cookies")) {
             $params = session_get_cookie_params();
             setcookie(
-                session_name(),
-                '',
+                session_name(), 
+                '', 
                 time() - 42000,
-                $params["path"],
+                $params["path"], 
                 $params["domain"],
-                $params["secure"],
+                $params["secure"], 
                 $params["httponly"]
             );
         }
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 }

@@ -106,27 +106,6 @@ try {
             <i class="fas fa-user-friends"></i>
             <span>Customers</span>
         </a>
-
-        <a href="#" class="sidebar-link" onclick="alert('Analytics & Reports generated from MongoDB Atlas orders.'); return false;">
-            <i class="fas fa-chart-bar"></i>
-            <span>Reports</span>
-        </a>
-
-        <a href="<?= base_url('admin/audit-logs.php') ?>" class="sidebar-link <?= $currentPage === 'audit-logs' ? 'active' : '' ?>">
-            <i class="fas fa-shield-alt"></i>
-            <span>Security Logs</span>
-        </a>
-
-        <a href="<?= base_url('admin/desktop-app.php') ?>" class="sidebar-link <?= $currentPage === 'desktop-app' ? 'active' : '' ?>">
-            <i class="fas fa-download" style="color: #10B981;"></i>
-            <span>Desktop Software</span>
-            <span class="sidebar-badge" style="background: #10B981; color:#fff;">.EXE</span>
-        </a>
-
-        <a href="<?= base_url('admin/settings.php') ?>" class="sidebar-link <?= $currentPage === 'settings' ? 'active' : '' ?>">
-            <i class="fas fa-cog"></i>
-            <span>Settings</span>
-        </a>
     </nav>
 
     <!-- Bottom User Profile Card matching Mockup -->

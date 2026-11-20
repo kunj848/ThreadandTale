@@ -27,53 +27,6 @@ $dbProducts = $featuredData['products'] ?? [];
                     Handcrafted heritage weaves, sculpted silhouettes, and bespoke Indian craftsmanship. Preserving centuries of royal textile art for the contemporary connoisseur.
                 </p>
             </div>
-
-            <!-- Spotlight Showcase Card (Couple Couture Masterpiece) -->
-            <div class="couture-spotlight-card">
-                <div class="couture-spotlight-img-wrap">
-                    <img src="<?= asset('assets/images/couture_hero_hd_banner.jpg') ?>" alt="Royal Golden Indian Couture" class="couture-spotlight-img">
-                </div>
-                <div class="couture-spotlight-content">
-                    <div class="couture-spotlight-badge">
-                        <i class="fas fa-crown" style="margin-right: 6px;"></i> Imperial Masterpiece
-                    </div>
-                    <h2 class="couture-spotlight-title">
-                        Sovereign Zardozi Cape &amp; Obsidian Suit
-                    </h2>
-                    <p class="couture-spotlight-desc">
-                        A tribute to eternal Indian royal splendor. Featuring micro-wire gold zardozi bullion needlework across pure mulberry tissue silk, accompanied by an obsidian cashmere ceremonial bandhgala.
-                    </p>
-
-                    <!-- Technical Specs Grid -->
-                    <div class="couture-specs-grid">
-                        <div class="couture-spec-item">
-                            <div class="spec-label">Artisanal Hours</div>
-                            <div class="spec-val">740+ Hours</div>
-                        </div>
-                        <div class="couture-spec-item">
-                            <div class="spec-label">Zari Purity</div>
-                            <div class="spec-val">24k Bullion Thread</div>
-                        </div>
-                        <div class="couture-spec-item">
-                            <div class="spec-label">Origin</div>
-                            <div class="spec-val">Surat &amp; Varanasi</div>
-                        </div>
-                        <div class="couture-spec-item">
-                            <div class="spec-label">Edition</div>
-                            <div class="spec-val">1 of 12 Worldwide</div>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-                        <a href="<?= base_url('client/products.php') ?>" class="tt-btn tt-btn-gold" style="padding: 12px 28px; font-weight: 700; border-radius: 50px;">
-                            <i class="fas fa-gem"></i> Acquire Creation &bull; &#8377;2,85,000
-                        </a>
-                        <a href="<?= base_url('client/contact.php') ?>" class="tt-btn tt-btn-outline-gold" style="padding: 12px 24px; border-radius: 50px;">
-                            <i class="fas fa-calendar-alt"></i> Request Private Fitting
-                        </a>
-                    </div>
-                </div>
-            </div>
         </div>
     </section>
 
@@ -194,10 +147,10 @@ $dbProducts = $featuredData['products'] ?? [];
                     $slug = $p['slug'] ?? '';
                     $name = $p['name'] ?? 'Couture Masterpiece';
                 ?>
-                    <div class="tt-prod-card" style="background: #140E0A; border-color: rgba(212,175,55,0.25); min-width: 280px; max-width: 300px; flex-shrink: 0;">
+                    <div class="tt-prod-card" data-id="<?= e($p['id'] ?? '') ?>" data-name="<?= e($name) ?>" data-price="<?= $price ?>" data-img="<?= e($img) ?>" data-url="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>" style="min-width: 280px; max-width: 300px; flex-shrink: 0;">
                         <div class="tt-prod-media">
-                            <span class="tt-prod-badge" style="background: #E5B869; color: #120A05;">Atelier</span>
-                            <button type="button" class="tt-prod-wishlist-btn" onclick="this.classList.toggle('active')" aria-label="Add to Wishlist">
+                            <span class="tt-prod-badge">Atelier</span>
+                            <button type="button" class="tt-prod-wishlist-btn" onclick="toggleWishlist('<?= e($p['id'] ?? '') ?>', this)" aria-label="Add to Wishlist">
                                 <i class="far fa-heart"></i>
                             </button>
                             <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>">
@@ -210,13 +163,13 @@ $dbProducts = $featuredData['products'] ?? [];
                                     <a href="<?= base_url('client/product-details.php?slug=' . urlencode($slug)) ?>"><?= e($name) ?></a>
                                 </h3>
                                 <div class="tt-prod-price-row">
-                                    <span class="tt-prod-price" style="color: #ECC880;">&#8377;<?= number_format($price > 0 ? $price : 0) ?></span>
+                                    <span class="tt-prod-price">&#8377;<?= number_format($price > 0 ? $price : 0) ?></span>
                                     <?php if ($mrp > $price): ?>
                                         <span class="tt-prod-mrp">&#8377;<?= number_format($mrp) ?></span>
                                     <?php endif; ?>
                                 </div>
                             </div>
-                            <button type="button" class="tt-prod-add-btn" style="background: rgba(212,175,55,0.15); border-color: #ECC880; color: #ECC880;" onclick="window.TT_CART ? window.TT_CART.addItem({id:'<?= $p['id'] ?? '' ?>', name:'<?= addslashes($name) ?>', price:<?= $price ?>, image:'<?= $img ?>'}) : alert('✨ Added to Bag: <?= addslashes($name) ?>')">
+                            <button type="button" class="tt-prod-add-btn" onclick="window.TT_CART ? window.TT_CART.addItem({id:'<?= $p['id'] ?? '' ?>', name:'<?= addslashes($name) ?>', price:<?= $price ?>, image:'<?= $img ?>'}) : alert('✨ Added to Bag: <?= addslashes($name) ?>')">
                                 <i class="fas fa-shopping-bag"></i> Acquire Creation
                             </button>
                         </div>

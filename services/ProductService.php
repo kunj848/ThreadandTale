@@ -12,7 +12,7 @@ require_once dirname(__DIR__) . '/services/SkuService.php';
 class ProductService {
 
     // -------------------------------------------------------------------------
-    // 1. Get Paginated Product List with dynamic filters (MongoDB Atlas Primary)
+    // 1. Get Paginated Product List with dynamic filters (MongoDB Atlas Cloud Exclusive)
     // -------------------------------------------------------------------------
     public static function getProducts(array $filters = [], int $page = 1, int $perPage = 12): array {
         $mongo = MongoDBService::getInstance();
@@ -21,52 +21,11 @@ class ProductService {
             return self::getProductsFromMongo($mongo, $filters, $page, $perPage);
         }
 
-        // Fallback to SQL Database
-        $db = Database::getInstance();
-        $conditions = [];
-        $params = [];
-
-        if (isset($filters['status']) && $filters['status'] !== 'all' && $filters['status'] !== '') {
-            $conditions[] = "p.status = :status";
-            $params['status'] = $filters['status'];
-        }
-        // AUTOMATIC OUT OF STOCK FILTER FOR CLIENT-SIDE
-        if (!empty($filters['in_stock_only'])) {
-            $conditions[] = "p.stock_quantity > 0 AND p.stock_status != 'out_of_stock'";
-        }
-        if (!empty($filters['category_id'])) {
-            $conditions[] = "p.category_id = :category_id";
-            $params['category_id'] = (int)$filters['category_id'];
-        }
-        if (!empty($filters['search'])) {
-            $conditions[] = "(p.name LIKE :search OR p.sku LIKE :search_sku OR p.description LIKE :search_desc)";
-            $searchTerm = '%' . trim($filters['search']) . '%';
-            $params['search'] = $searchTerm;
-            $params['search_sku'] = $searchTerm;
-            $params['search_desc'] = $searchTerm;
-        }
-
-        $whereClause = count($conditions) > 0 ? "WHERE " . implode(" AND ", $conditions) : "";
-        $countSql = "SELECT COUNT(*) as total FROM products p {$whereClause}";
-        $totalRow = $db->fetchOne($countSql, $params);
-        $total = (int)($totalRow['total'] ?? 0);
-
-        $offset = max(0, ($page - 1) * $perPage);
-        $sql = "SELECT p.*, c.name as category_name, c.slug as category_slug
-                FROM products p
-                LEFT JOIN categories c ON p.category_id = c.id
-                {$whereClause}
-                ORDER BY p.created_at DESC
-                LIMIT {$perPage} OFFSET {$offset}";
-
-        $products = $db->fetchAll($sql, $params);
-        $totalPages = ceil(max(1, $total) / max(1, $perPage));
-
         return [
-            'products'     => $products,
-            'total'        => $total,
+            'products'     => [],
+            'total'        => 0,
             'current_page' => $page,
-            'total_pages'  => (int)$totalPages,
+            'total_pages'  => 1,
             'per_page'     => $perPage
         ];
     }
@@ -85,12 +44,19 @@ class ProductService {
         if (!empty($filters['category_id'])) {
             $queryFilter['category_id'] = (int)$filters['category_id'];
         }
+        if (!empty($filters['department'])) {
+            $dept = strtolower(trim($filters['department']));
+            $queryFilter['department'] = $dept;
+        }
         if (!empty($filters['search'])) {
             $search = trim($filters['search']);
             $queryFilter['$or'] = [
                 ['name' => new MongoDB\BSON\Regex($search, 'i')],
                 ['sku'  => new MongoDB\BSON\Regex($search, 'i')],
-                ['description' => new MongoDB\BSON\Regex($search, 'i')]
+                ['description' => new MongoDB\BSON\Regex($search, 'i')],
+                ['department' => new MongoDB\BSON\Regex($search, 'i')],
+                ['category_name' => new MongoDB\BSON\Regex($search, 'i')],
+                ['category_slug' => new MongoDB\BSON\Regex($search, 'i')]
             ];
         }
 
@@ -146,6 +112,7 @@ class ProductService {
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
                 'sizes'               => json_encode($doc['sizes'] ?? []),
                 'variants'            => json_encode($doc['variants'] ?? []),
+                'size_prices'         => json_encode($doc['size_prices'] ?? []),
                 'colors'              => json_encode($doc['colors'] ?? []),
                 'is_featured'         => !empty($doc['is_featured']) ? 1 : 0,
                 'rating'              => (float)($doc['rating'] ?? 5.0),
@@ -185,21 +152,7 @@ class ProductService {
                 return $doc;
             }
         }
-
-        $db = Database::getInstance();
-        $res = $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.slug = :slug", ['slug' => $slug]);
-        if ($res) return $res;
-
-        // Fallback: match by name or common variations (e.g. blzer <-> blazer)
-        $cleanSlug = str_replace('-', ' ', $slug);
-        $fuzzySlug = str_replace(['blzer', 'balesar', 'tishrt'], ['blazer', 'blazer', 'tshirt'], $slug);
-        $fuzzyName = str_replace('-', ' ', $fuzzySlug);
-
-        return $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE LOWER(p.slug) = LOWER(:fuzzyslug) OR LOWER(p.name) = LOWER(:clean) OR LOWER(p.name) = LOWER(:fuzzyname)", [
-            'fuzzyslug' => $fuzzySlug,
-            'clean' => $cleanSlug,
-            'fuzzyname' => $fuzzyName
-        ]);
+        return null;
     }
 
     public static function getProductById($id): ?array {
@@ -229,13 +182,7 @@ class ProductService {
                 return $doc;
             }
         }
-
-        $db = Database::getInstance();
-        $prod = $db->fetchOne("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = :id OR p.sku = :sku", [
-            'id' => is_numeric($idStr) ? (int)$idStr : 0,
-            'sku' => $idStr
-        ]);
-        return $prod ?: null;
+        return null;
     }
 
     // -------------------------------------------------------------------------
@@ -249,11 +196,24 @@ class ProductService {
         $stockStatus = $stock <= 0 ? 'out_of_stock' : ($stock <= $thresh ? 'low_stock' : 'in_stock');
         $sku = !empty($data['sku']) ? strtoupper(trim($data['sku'])) : SkuService::generate('PRD');
 
+        // Determine department based on category or product name
+        $dept = 'men';
+        $cId = !empty($data['category_id']) ? (int)$data['category_id'] : 0;
+        $pNameLower = strtolower($data['name']);
+        if ($cId === 3 || preg_match('/kurti|dress|traditional|saree|lehenga|women/i', $pNameLower)) {
+            $dept = 'women';
+        } elseif ($cId === 7 || preg_match('/child|kid|boy|girl/i', $pNameLower)) {
+            $dept = 'child';
+        } else {
+            $dept = 'men';
+        }
+
         $doc = [
             'name'                => trim($data['name']),
             'slug'                => slugify($data['slug'] ?? $data['name']),
             'sku'                 => $sku,
             'category_id'         => !empty($data['category_id']) ? (int)$data['category_id'] : null,
+            'department'          => $dept,
             'description'         => $data['description'] ?? '',
             'highlights'          => $data['highlights'] ?? [],
             'short_description'   => $data['short_description'] ?? '',
@@ -267,6 +227,7 @@ class ProductService {
             'gallery_images'      => $data['gallery_images'] ?? [],
             'sizes'               => $data['sizes'] ?? [],
             'variants'            => $data['variants'] ?? [],
+            'size_prices'         => $data['size_prices'] ?? [],
             'colors'              => $data['colors'] ?? [],
             'is_featured'         => !empty($data['is_featured']) ? 1 : 0,
             'rating'              => 5.0,
@@ -315,6 +276,7 @@ class ProductService {
                 'gallery_images'      => json_encode($doc['gallery_images'] ?? []),
                 'sizes'               => json_encode($doc['sizes'] ?? []),
                 'variants'            => json_encode($doc['variants'] ?? []),
+                'size_prices'         => json_encode($doc['size_prices'] ?? []),
                 'colors'              => json_encode($doc['colors'] ?? []),
                 'is_featured'         => $doc['is_featured']
             ]);
@@ -468,6 +430,7 @@ class ProductService {
         if (isset($data['gallery_images'])) $updateFields['gallery_images'] = $data['gallery_images'];
         if (isset($data['sizes'])) $updateFields['sizes'] = $data['sizes'];
         if (isset($data['variants'])) $updateFields['variants'] = $data['variants'];
+        if (isset($data['size_prices'])) $updateFields['size_prices'] = $data['size_prices'];
         if (isset($data['colors'])) $updateFields['colors'] = $data['colors'];
         $updateFields['updated_at'] = date('Y-m-d H:i:s');
 
@@ -567,16 +530,6 @@ class ProductService {
                 $deleted = true;
             }
         }
-
-        try {
-            $db = Database::getInstance();
-            $sku = $product['sku'] ?? $idStr;
-            $db->delete('products', 'id = :id OR sku = :sku', [
-                'id' => is_numeric($idStr) ? (int)$idStr : 0,
-                'sku' => $sku
-            ]);
-            $deleted = true;
-        } catch (\Throwable $e) {}
 
         if ($deleted) {
             self::triggerLiveSync('product_deleted');
@@ -746,19 +699,11 @@ class ProductService {
             return $categories;
         }
 
-        $db = Database::getInstance();
-        $where = $onlyActive ? "WHERE is_active = 1" : "";
-        $sql = "SELECT c.*, COUNT(p.id) as product_count
-                FROM categories c
-                LEFT JOIN products p ON c.id = p.category_id
-                {$where}
-                GROUP BY c.id
-                ORDER BY c.display_order ASC, c.name ASC";
-        return $db->fetchAll($sql);
+        return [];
     }
 
     // -------------------------------------------------------------------------
-    // 9. Purely Dynamic Dashboard KPIs (MongoDB Atlas Primary - NO STATIC DATA)
+    // 9. Purely Dynamic Dashboard KPIs (MongoDB Atlas Cloud Exclusive)
     // -------------------------------------------------------------------------
     public static function getDashboardStats(): array {
         $mongo = MongoDBService::getInstance();
@@ -806,26 +751,15 @@ class ProductService {
             ];
         }
 
-        // Secondary SQL fallback
-        $db = Database::getInstance();
-        $totalProducts    = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products")['c'] ?? 0);
-        $activeProducts   = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE status = 'active'")['c'] ?? 0);
-        $lowStockProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity > 0 AND stock_quantity <= low_stock_threshold")['c'] ?? 0);
-        $inStockProducts  = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity > low_stock_threshold")['c'] ?? 0);
-        $outOfStockProducts = (int)($db->fetchOne("SELECT COUNT(*) as c FROM products WHERE stock_quantity <= 0")['c'] ?? 0);
-        $totalCategories  = (int)($db->fetchOne("SELECT COUNT(*) as c FROM categories")['c'] ?? 0);
-        $totalOrders      = (int)($db->fetchOne("SELECT COUNT(*) as c FROM orders")['c'] ?? 0);
-        $totalRevenue     = (float)($db->fetchOne("SELECT SUM(total_amount) as s FROM orders")['s'] ?? 0.0);
-
         return [
-            'total_products'     => $totalProducts,
-            'active_products'    => $activeProducts,
-            'in_stock'           => $inStockProducts,
-            'low_stock_products' => $lowStockProducts,
-            'out_of_stock'       => $outOfStockProducts,
-            'total_categories'   => $totalCategories,
-            'total_orders'       => $totalOrders,
-            'total_revenue'      => $totalRevenue
+            'total_products'     => 0,
+            'active_products'    => 0,
+            'in_stock'           => 0,
+            'low_stock_products' => 0,
+            'out_of_stock'       => 0,
+            'total_categories'   => 0,
+            'total_orders'       => 0,
+            'total_revenue'      => 0.0
         ];
     }
 

@@ -5,126 +5,25 @@ require_once dirname(__DIR__) . '/services/ProductService.php';
 require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
 // -------------------------------------------------------------------------
-// 1. DYNAMIC DATABASE FETCHING (MongoDB Atlas Primary + SQLite Mirror)
+// 1. DYNAMIC DATABASE FETCHING (MongoDB Atlas Cloud Exclusive)
 // -------------------------------------------------------------------------
-$mongo = null;
-try {
-    $mongo = MongoDBService::getInstance();
-} catch (\Throwable $t) {}
-
-$dbInstance = Database::getInstance();
+$mongo = MongoDBService::getInstance();
 
 $allProducts = [];
 $allCategories = [];
 $allOrders = [];
 $allUsers = [];
 
-// A. Fetch from MongoDB Atlas if connected
-if ($mongo && $mongo->isConnected()) {
+// Pure Dynamic Fetching directly from MongoDB Atlas
+if ($mongo->isConnected()) {
     try {
         $allProducts = $mongo->find('products', [], ['sort' => ['created_at' => -1]]);
         $allCategories = $mongo->find('categories', [], ['sort' => ['id' => 1]]);
         $allOrders = $mongo->find('orders', [], ['sort' => ['created_at' => -1]]);
         $allUsers = $mongo->find('users', [], ['sort' => ['created_at' => -1]]);
-
-        // Mirror / Sync MongoDB into SQLite cache so local queries and offline states stay unified
-        try {
-            foreach ($allCategories as $c) {
-                $cId = (int)($c['id'] ?? 0);
-                $cName = trim($c['name'] ?? 'Category');
-                $cSlug = $c['slug'] ?? strtolower(str_replace(' ', '-', $cName));
-                $cImg = $c['imageUrl'] ?? ($c['image_url'] ?? '');
-                $exists = $dbInstance->fetchOne("SELECT id FROM categories WHERE name = ? OR id = ?", [$cName, $cId]);
-                if (!$exists) {
-                    $dbInstance->insert('categories', [
-                        'id' => $cId > 0 ? $cId : null,
-                        'name' => $cName,
-                        'slug' => $cSlug,
-                        'image_url' => $cImg,
-                        'is_active' => 1,
-                        'created_at' => $c['createdAt'] ?? date('Y-m-d H:i:s')
-                    ]);
-                }
-            }
-
-            foreach ($allProducts as $p) {
-                $pSku = $p['sku'] ?? ('SKU-' . rand(1000, 9999));
-                $pName = trim($p['name'] ?? 'Product');
-                $pCatId = (int)($p['category_id'] ?? 1);
-                $pPrice = (float)($p['price'] ?? 0);
-                $pSalePrice = (float)($p['sale_price'] ?? $pPrice);
-                $pStock = (int)($p['stock_quantity'] ?? 0);
-                $pLow = (int)($p['low_stock_threshold'] ?? 10);
-                $pStatus = $p['status'] ?? 'active';
-                $pImg = $p['image_url'] ?? '';
-                $pSlug = $p['slug'] ?? strtolower(str_replace(' ', '-', $pName));
-                $pDesc = $p['description'] ?? '';
-
-                $exists = $dbInstance->fetchOne("SELECT id FROM products WHERE sku = ?", [$pSku]);
-                if (!$exists) {
-                    $dbInstance->insert('products', [
-                        'category_id' => $pCatId,
-                        'name' => $pName,
-                        'slug' => $pSlug,
-                        'sku' => $pSku,
-                        'description' => $pDesc,
-                        'price' => $pPrice,
-                        'sale_price' => $pSalePrice,
-                        'stock_quantity' => $pStock,
-                        'low_stock_threshold' => $pLow,
-                        'image_url' => $pImg,
-                        'status' => $pStatus,
-                        'created_at' => $p['created_at'] ?? date('Y-m-d H:i:s')
-                    ]);
-                }
-            }
-
-            foreach ($allUsers as $mu) {
-                $uEmail = strtolower(trim($mu['email'] ?? ''));
-                if (!$uEmail) continue;
-                $exists = $dbInstance->fetchOne("SELECT id FROM users WHERE LOWER(email) = ?", [$uEmail]);
-                if (!$exists) {
-                    $dbInstance->insert('users', [
-                        'username' => trim($mu['username'] ?? 'client'),
-                        'email' => $uEmail,
-                        'customer_uid' => trim($mu['customer_uid'] ?? ''),
-                        'password_hash' => $mu['password_hash'] ?? '',
-                        'raw_temp_pass' => $mu['raw_temp_pass'] ?? null,
-                        'phone' => $mu['phone'] ?? '',
-                        'is_verified' => (int)($mu['is_verified'] ?? 1),
-                        'role' => 'customer',
-                        'last_login_at' => $mu['last_login_at'] ?? null,
-                        'created_at' => $mu['created_at'] ?? date('Y-m-d H:i:s')
-                    ]);
-                }
-            }
-        } catch (\Throwable $syncEx) {}
-    } catch (\Throwable $e) {}
-}
-
-// B. Fallback to SQLite if Mongo is offline or empty
-if (empty($allProducts)) {
-    try {
-        $allProducts = $dbInstance->fetchAll("SELECT p.*, c.name as category_name FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.created_at DESC");
-    } catch (\Throwable $e) {}
-}
-if (empty($allCategories)) {
-    try {
-        $allCategories = $dbInstance->fetchAll("SELECT * FROM categories ORDER BY id ASC");
-    } catch (\Throwable $e) {}
-}
-// Fallback to SQLite only if Mongo is completely unreachable
-if (!$mongo || !$mongo->isConnected()) {
-    if (empty($allOrders)) {
-        try {
-            $allOrders = $dbInstance->fetchAll("SELECT o.*, (SELECT p.image_url FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id LIMIT 1) as item_image FROM orders o ORDER BY o.created_at DESC");
-        } catch (\Throwable $e) {}
+    } catch (\Throwable $e) {
+        error_log("[Dashboard MongoDB Query Error] " . $e->getMessage());
     }
-}
-if (empty($allUsers)) {
-    try {
-        $allUsers = $dbInstance->fetchAll("SELECT * FROM users ORDER BY created_at DESC");
-    } catch (\Throwable $e) {}
 }
 
 // -------------------------------------------------------------------------
@@ -147,7 +46,15 @@ foreach ($allOrders as $o) {
 }
 
 $totalRegisteredUsers = count($allUsers);
-$recentClients = array_slice($allUsers, 0, 5);
+
+// Sort users by most recently active / logged in first (last_login_at DESC, fallback created_at DESC)
+$sortedUsersForActivity = $allUsers;
+usort($sortedUsersForActivity, function($a, $b) {
+    $timeA = !empty($a['last_login_at']) ? strtotime($a['last_login_at']) : (!empty($a['created_at']) ? strtotime($a['created_at']) : 0);
+    $timeB = !empty($b['last_login_at']) ? strtotime($b['last_login_at']) : (!empty($b['created_at']) ? strtotime($b['created_at']) : 0);
+    return $timeB <=> $timeA;
+});
+$recentClients = array_slice($sortedUsersForActivity, 0, 8);
 $recentOrders = array_slice($allOrders, 0, 4);
 
 // Comprehensive Product Image Lookup Map for Accurate Thumbnails
@@ -1301,10 +1208,9 @@ foreach ($dailyRevenueMap as $dVal) {
     <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
     <main class="admin-content" role="main">
-        <!-- 1. Hero Silk Banner with Haute Couture Mannequin matching mockup -->
         <!-- 1. Hero Silk Banner Matching Mockup -->
-        <section class="hero-silk-banner" aria-label="Dashboard Overview" style="background: url('<?= asset('assets/images/thread_tale_silk_banner.jpg') ?>') center/cover no-repeat !important; border: 1.5px solid rgba(229, 184, 105, 0.45) !important; position: relative; border-radius: 24px; padding: 2.2rem 2.8rem; box-shadow: 0 16px 45px rgba(0, 0, 0, 0.45); margin-bottom: 1.6rem; overflow: hidden; display: flex; justify-content: space-between; align-items: center;">
-            <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 10, 30, 0.88) 0%, rgba(35, 18, 52, 0.65) 45%, rgba(20, 10, 30, 0.75) 100%); pointer-events: none;"></div>
+        <section class="hero-silk-banner" aria-label="Dashboard Overview" style="background: url('<?= asset('assets/images/thread_tale_silk_banner.jpg') ?>') center right / contain no-repeat, linear-gradient(135deg, #1C1026 0%, #2D143D 50%, #160D20 100%) !important; border: 1.5px solid rgba(229, 184, 105, 0.45) !important; position: relative; border-radius: 24px; padding: 2.2rem 2.8rem; box-shadow: 0 16px 45px rgba(0, 0, 0, 0.45); margin-bottom: 1.6rem; overflow: hidden; display: flex; justify-content: space-between; align-items: center;">
+            <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22, 13, 30, 0.96) 0%, rgba(22, 13, 30, 0.88) 42%, rgba(22, 13, 30, 0.15) 70%, rgba(22, 13, 30, 0.65) 100%); pointer-events: none;"></div>
 
             <div class="hero-banner-left" style="position: relative; z-index: 2;">
                 <h1 class="dashboard-title" style="font-family: 'Playfair Display', Georgia, serif; font-size: 2.3rem; font-weight: 700; color: #FFFDF9; margin-bottom: 0.4rem; letter-spacing: 0.5px;">
@@ -1761,9 +1667,18 @@ foreach ($dailyRevenueMap as $dVal) {
                                         </div>
                                     </td>
                                     <td>
-                                        <?php if ($rLogin): ?>
-                                            <div style="font-weight: 700; color: #10B981;">
-                                                <?= date('M d, Y', $rLogin) ?>
+                                        <?php if ($rLogin): 
+                                            $isRecentLogin = (time() - $rLogin) < 86400; // Logged in within last 24 hours
+                                        ?>
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <div style="font-weight: 700; color: #10B981;">
+                                                    <?= date('M d, Y', $rLogin) ?>
+                                                </div>
+                                                <?php if ($isRecentLogin): ?>
+                                                    <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 50px; background: rgba(16, 185, 129, 0.2); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.4); text-transform: uppercase; letter-spacing: 0.4px;">
+                                                        <i class="fas fa-circle" style="font-size: 0.45rem; vertical-align: middle;"></i> Recent
+                                                    </span>
+                                                <?php endif; ?>
                                             </div>
                                             <div style="font-size: 0.74rem; color: var(--tt-text-sub);">
                                                 <i class="far fa-clock"></i> <?= date('h:i:s A', $rLogin) ?>

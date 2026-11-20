@@ -129,25 +129,72 @@ $categories = ProductService::getCategories(true);
 
             <!-- Actions Controls: Theme Toggle, User Profile, Checkout & Cart -->
             <div class="header-actions" style="display: flex; align-items: center; gap: 0.85rem;">
-                <!-- Luxury Light / Dark Mode Toggle Button -->
+                <!-- Luxury Light / Dark Mode Toggle Button with Micro-Interactions -->
                 <button type="button" id="clientThemeToggleBtn" onclick="toggleClientTheme()" class="theme-toggle-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Dark / Light Mode">
-                    <i class="fas fa-sun" id="themeToggleSunIcon" style="display: none;"></i>
-                    <i class="fas fa-moon" id="themeToggleMoonIcon" style="display: inline-block;"></i>
+                    <span class="theme-icon-container">
+                        <i class="fas fa-sun" id="themeToggleSunIcon"></i>
+                        <i class="fas fa-moon" id="themeToggleMoonIcon"></i>
+                    </span>
+                    <span class="theme-btn-halo"></span>
                 </button>
-                <!-- User Profile Option -->
-                <a href="<?= base_url('client/profile.php') ?>" onclick="if(typeof openAtelierAuthModal === 'function' && !window.IS_USER_LOGGED_IN){ openAtelierAuthModal(); return false; }" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;" title="User Profile / Sign In" aria-label="User Profile">
-                    <i class="far fa-user"></i>
-                    <span style="font-size: 0.82rem; font-weight: 600; color: #D4C7B8; display: none;" class="profile-label">Profile</span>
-                </a>
+                <!-- User Profile Option (Shows User Email/Name when logged in with Interactive Dropdown) -->
+                <?php 
+                $headerUser = class_exists('UserAuthService') ? UserAuthService::user() : null;
+                $isHeaderLoggedIn = !empty($headerUser);
+                if ($isHeaderLoggedIn): 
+                ?>
+                    <div class="user-profile-dropdown-wrapper" style="position: relative;">
+                        <button type="button" class="user-pill-btn" style="border-radius: 50px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 700; transition: all 0.25s;" title="Atelier Account: <?= e($headerUser['email']) ?>">
+                            <span class="user-avatar-badge" style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 100%); color: #120C08; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
+                                <?= strtoupper(substr($headerUser['username'] ?: ($headerUser['email'] ?: 'U'), 0, 1)) ?>
+                            </span>
+                            <span class="user-pill-email" style="max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">
+                                <?= e($headerUser['email'] ?? $headerUser['username']) ?>
+                            </span>
+                            <i class="fas fa-chevron-down" style="font-size: 0.65rem; color: #ECC880; transition: transform 0.2s;"></i>
+                        </button>
+                        
+                        <!-- Premium Frosted Glass Dropdown Menu -->
+                        <div class="user-profile-menu">
+                            <div style="padding: 10px 16px 8px; border-bottom: 1px solid rgba(212,175,55,0.2); margin-bottom: 4px;">
+                                <div class="dropdown-signed-label" style="font-size: 0.72rem; color: #ECC880; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Signed in as</div>
+                                <div class="dropdown-user-email" style="font-size: 0.86rem; color: #FAF5EE; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= e($headerUser['email']) ?></div>
+                            </div>
+                            
+                            <a href="<?= base_url('client/profile.php') ?>" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: background 0.15s;">
+                                <i class="fas fa-user-circle" style="color: #ECC880; width: 16px; font-size: 1rem;"></i> My Profile
+                            </a>
+                            
+                            <a href="<?= base_url('client/profile.php#orders') ?>" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: background 0.15s;">
+                                <i class="fas fa-shopping-bag" style="color: #ECC880; width: 16px; font-size: 1rem;"></i> My Orders
+                            </a>
+
+                            <a href="<?= base_url('client/checkout.php') ?>" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: background 0.15s;">
+                                <i class="fas fa-credit-card" style="color: #ECC880; width: 16px; font-size: 1rem;"></i> View Salon Bag
+                            </a>
+
+                            <div style="border-top: 1px solid rgba(212,175,55,0.2); margin: 6px 0;"></div>
+
+                            <a href="javascript:void(0)" onclick="confirmAtelierLogout()" class="user-menu-logout" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #EF4444; text-decoration: none; font-size: 0.88rem; font-weight: 700; transition: background 0.15s;">
+                                <i class="fas fa-sign-out-alt" style="color: #EF4444; width: 16px; font-size: 1rem;"></i> Sign Out
+                            </a>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <a href="<?= base_url('client/profile.php') ?>" onclick="if(typeof openAtelierAuthModal === 'function' && !window.IS_USER_LOGGED_IN){ openAtelierAuthModal(); return false; }" class="client-auth-trigger-btn" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;" title="User Profile / Sign In" aria-label="User Profile">
+                        <i class="far fa-user"></i>
+                        <span style="font-size: 0.82rem; font-weight: 600; color: #D4C7B8; display: none;" class="profile-label">Profile</span>
+                    </a>
+                <?php endif; ?>
 
                 <!-- Checkout / Shopping Bag Option -->
-                <a href="<?= base_url('client/checkout.php') ?>" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(212,175,55,0.15); border: 1px solid #C5A059; border-radius: 50px; color: #ECC880; font-size: 0.82rem; font-weight: 700; text-decoration: none;" title="Checkout" aria-label="Proceed to Checkout">
+                <a href="<?= base_url('client/checkout.php') ?>" class="header-checkout-btn" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(212,175,55,0.15); border: 1px solid #C5A059; border-radius: 50px; color: #ECC880; font-size: 0.82rem; font-weight: 700; text-decoration: none;" title="Checkout" aria-label="Proceed to Checkout">
                     <i class="fas fa-credit-card"></i>
                     <span>Checkout</span>
                 </a>
 
                 <!-- Cart Bag Icon with Live Badge -->
-                <a href="<?= base_url('client/cart.php') ?>" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.15rem;" title="Shopping Bag" aria-label="Shopping Bag">
+                <a href="<?= base_url('client/cart.php') ?>" class="header-cart-icon" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.15rem;" title="Shopping Bag" aria-label="Shopping Bag">
                     <i class="fas fa-shopping-bag"></i>
                     <span id="headerCartCount" style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
                 </a>
@@ -256,8 +303,16 @@ function closeLeftSidebarMenu() {
     }
 }
 
-// Global Luxury Client Dark / Light Mode Switcher
+// Global Luxury Client Dark / Light Mode Switcher with Smooth Animation
 function toggleClientTheme() {
+    var btn = document.getElementById('clientThemeToggleBtn');
+    if (btn) {
+        btn.classList.add('theme-btn-rotating');
+        setTimeout(function() {
+            btn.classList.remove('theme-btn-rotating');
+        }, 600);
+    }
+
     var currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     var newTheme = currentTheme === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', newTheme);
@@ -268,14 +323,15 @@ function toggleClientTheme() {
 }
 
 function updateThemeToggleIcons(theme) {
-    var sun = document.getElementById('themeToggleSunIcon');
-    var moon = document.getElementById('themeToggleMoonIcon');
-    if (theme === 'light') {
-        if (sun) sun.style.display = 'inline-block';
-        if (moon) moon.style.display = 'none';
-    } else {
-        if (sun) sun.style.display = 'none';
-        if (moon) moon.style.display = 'inline-block';
+    var btn = document.getElementById('clientThemeToggleBtn');
+    if (btn) {
+        if (theme === 'light') {
+            btn.classList.add('is-light');
+            btn.classList.remove('is-dark');
+        } else {
+            btn.classList.add('is-dark');
+            btn.classList.remove('is-light');
+        }
     }
 }
 

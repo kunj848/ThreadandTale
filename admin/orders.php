@@ -1,16 +1,9 @@
 <?php
 require_once __DIR__ . '/includes/auth_check.php';
-require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
-if (file_exists(dirname(__DIR__) . '/services/MongoDBService.php')) {
-    require_once dirname(__DIR__) . '/services/MongoDBService.php';
-    $mongo = MongoDBService::getInstance();
-} else {
-    $mongo = null;
-}
-
-$db = Database::getInstance();
+$mongo = MongoDBService::getInstance();
 
 // Handle Drop / Delete Order Request (Single or Bulk) with Super Admin Password Verification
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_orders') {
@@ -32,16 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $oidStr = trim((string)$oid);
             if (!empty($oidStr)) {
                 // Delete from MongoDB Atlas
-                if ($mongo && $mongo->isConnected()) {
+                if ($mongo->isConnected()) {
                     $mongo->delete('orders', ['order_number' => $oidStr]);
-                    $mongo->delete('orders', ['sqlite_id' => (int)$oidStr]);
-                }
-                // Delete from SQLite
-                if (is_numeric($oidStr)) {
-                    $db->query("DELETE FROM order_items WHERE order_id = :oid", ['oid' => (int)$oidStr]);
-                    $db->query("DELETE FROM orders WHERE id = :id", ['id' => (int)$oidStr]);
-                } else {
-                    $db->query("DELETE FROM orders WHERE order_number = :num", ['num' => $oidStr]);
+                    $mongo->delete('orders', ['id_str' => $oidStr]);
+                    if (preg_match('/^[a-f\d]{24}$/i', $oidStr)) {
+                        try {
+                            $mongo->delete('orders', ['_id' => new MongoDB\BSON\ObjectId($oidStr)]);
+                        } catch (\Throwable $e) {}
+                    }
+                    if (is_numeric($oidStr)) {
+                        $mongo->delete('orders', ['sqlite_id' => (int)$oidStr]);
+                        $mongo->delete('orders', ['id' => (int)$oidStr]);
+                    }
                 }
                 $deletedCount++;
             }
@@ -53,9 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-if ($mongo && $mongo->isConnected()) {
+// Fetch orders exclusively from MongoDB Atlas
+$orders = [];
+if ($mongo->isConnected()) {
     $rawOrders = $mongo->find('orders', [], ['sort' => ['created_at' => -1]]);
-    $orders = [];
     foreach ($rawOrders as $ro) {
         $orders[] = [
             'id' => $ro['order_number'] ?? ($ro['sqlite_id'] ?? ($ro['_id']['$oid'] ?? '')),
@@ -72,8 +68,6 @@ if ($mongo && $mongo->isConnected()) {
             'invoice_pdf' => $ro['invoice_pdf'] ?? ('assets/uploads/invoices/invoice_' . ($ro['order_number'] ?? '') . '.pdf')
         ];
     }
-} else {
-    $orders = $db->fetchAll("SELECT * FROM orders ORDER BY created_at DESC");
 }
 
 // Compute Metrics & Status Breakdown

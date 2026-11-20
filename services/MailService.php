@@ -40,15 +40,73 @@ class MailService {
     }
 
     /**
-     * Generic sendEmail alias to sendMail for easy unified calls
+     * Dispatch email asynchronously in the background so the user's HTTP request responds in milliseconds!
+     */
+    public static function sendEmailAsync(
+        string $toEmail,
+        string $toName,
+        string $subject,
+        string $htmlBody,
+        string $textBody = '',
+        array $attachments = []
+    ): bool {
+        $tempDir = dirname(__DIR__) . '/storage/mail_queue';
+        if (!is_dir($tempDir)) {
+            @mkdir($tempDir, 0777, true);
+        }
+
+        $jobId = uniqid('mail_', true) . '.json';
+        $jobFile = $tempDir . '/' . $jobId;
+        $data = json_encode([
+            'toEmail' => $toEmail,
+            'toName' => $toName,
+            'subject' => $subject,
+            'htmlBody' => $htmlBody,
+            'textBody' => $textBody,
+            'attachments' => $attachments
+        ], JSON_UNESCAPED_SLASHES);
+
+        if (@file_put_contents($jobFile, $data) === false) {
+            // Fallback to synchronous if disk write fails
+            self::sendMail($toEmail, $toName, $subject, $htmlBody, $textBody, $attachments);
+            return true;
+        }
+
+        $workerScript = dirname(__DIR__) . '/scripts/async_mail_worker.php';
+        $phpBin = PHP_BINARY ?: 'php';
+
+        if (stripos(PHP_OS, 'WIN') === 0) {
+            // Non-blocking background launch on Windows without popping cmd window
+            $cmd = "start /B \"\" \"{$phpBin}\" \"{$workerScript}\" \"{$jobFile}\" > NUL 2>&1";
+            @pclose(@popen($cmd, "r"));
+        } else {
+            // Unix/Linux background execution
+            $cmd = "\"{$phpBin}\" \"{$workerScript}\" \"{$jobFile}\" > /dev/null 2>&1 &";
+            @exec($cmd);
+        }
+        return true;
+    }
+
+    /**
+     * Generic sendEmail alias with background async execution support
      */
     public static function sendEmail(
         string $toEmail,
         string $toName,
         string $subject,
         string $htmlBody,
-        string $textBody = ''
+        string $textBody = '',
+        bool $async = true
     ): array {
+        if ($async) {
+            self::sendEmailAsync($toEmail, $toName, $subject, $htmlBody, $textBody);
+            return [
+                'success' => true,
+                'message' => 'Dispatched asynchronously.',
+                'recipient' => $toEmail,
+                'timestamp' => date('Y-m-d H:i:s')
+            ];
+        }
         return self::sendMail($toEmail, $toName, $subject, $htmlBody, $textBody);
     }
 

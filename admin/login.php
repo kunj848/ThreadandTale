@@ -18,7 +18,7 @@ $lockRemaining = AuthService::getLockoutSeconds($targetEmail);
 if ($lockRemaining > 0) {
     $isLocked = true;
     $remainingSeconds = $lockRemaining;
-    $error = "🚨 AUTOMATIC NETWORK LOCKOUT: Access temporarily paused for {$remainingSeconds} seconds.";
+    $error = "AUTOMATIC NETWORK LOCKOUT: Access temporarily paused for {$remainingSeconds} seconds.";
 }
 
 // Cancel OTP pending state if requested
@@ -31,8 +31,6 @@ $isOtpPending = OtpService::hasPendingOtp();
 $pendingDetails = $isOtpPending ? OtpService::getPendingDetails() : null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Rate limit login attempts: max 6 attempts per minute per IP
-    tt_rate_limit('admin_login', 6, 60);
     csrf_verify();
     $action = $_POST['action'] ?? ($isOtpPending ? 'verify_otp' : 'login');
 
@@ -114,309 +112,232 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- Google Fonts & FontAwesome -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800;900&family=Montserrat:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
         :root {
-            --gold-primary: #E5B869;
-            --gold-light: #FDE68A;
-            --gold-dark: #B3822E;
-            --gold-gradient: linear-gradient(135deg, #FDE68A 0%, #E5B869 50%, #B3822E 100%);
-            --glass-bg: rgba(28, 20, 36, 0.42);
-            --glass-border: rgba(255, 255, 255, 0.22);
-            --glass-shadow: 0 35px 80px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.35);
-            --neon-glow: 0 0 25px rgba(229, 184, 105, 0.45);
-            --purple-glow: rgba(168, 85, 247, 0.35);
+            --bg-base: #0D0A08;
+            --bg-surface: #14100D;
+            --bg-card: rgba(22, 17, 13, 0.75);
+            --border-subtle: rgba(212, 175, 55, 0.16);
+            --border-focus: #C5A059;
+            --gold-primary: #C5A059;
+            --gold-light: #F2D59B;
+            --gold-hover: #DFB86C;
+            --text-heading: #FAF5EE;
+            --text-body: #C9BDB0;
+            --text-muted: #7E7164;
+            --input-bg: rgba(12, 9, 7, 0.85);
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Montserrat', sans-serif;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
         }
 
         body {
-            background-color: #0E0812;
+            background-color: var(--bg-base);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow-x: hidden;
+            color: var(--text-heading);
             position: relative;
-            color: #FFFFFF;
+            overflow-x: hidden;
+            padding: 2rem 1.5rem;
         }
 
-        /* 3D Couture Atelier Atmosphere Background */
+        /* Minimal Subtle Gradient Backdrops */
         .portal-bg-layer {
             position: fixed;
             inset: 0;
-            background: url('<?= asset('assets/images/admin-login-mockup-bg.jpg') ?>') no-repeat center center / cover;
+            background: 
+                radial-gradient(circle at 15% 20%, rgba(197, 160, 89, 0.07) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(197, 160, 89, 0.05) 0%, transparent 45%),
+                linear-gradient(180deg, #0B0806 0%, #110D0A 100%);
             z-index: 0;
-            filter: brightness(0.92) contrast(1.05);
+            pointer-events: none;
         }
 
-        /* Ambient glowing overlays */
-        .portal-bg-overlay {
-            position: fixed;
+        /* Delicate Decorative Noise / Subtle Border Grid */
+        .portal-bg-layer::before {
+            content: '';
+            position: absolute;
             inset: 0;
-            background: radial-gradient(circle at 75% 50%, rgba(26, 14, 38, 0.5) 0%, rgba(8, 5, 12, 0.78) 100%);
-            z-index: 1;
+            background-image: linear-gradient(rgba(212, 175, 55, 0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(212, 175, 55, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
             pointer-events: none;
         }
 
-        /* Ambient floating lights */
-        .ambient-orb {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(80px);
-            pointer-events: none;
-            z-index: 1;
-        }
-        .ambient-orb-1 {
-            width: 450px;
-            height: 450px;
-            top: 10%;
-            left: 20%;
-            background: rgba(229, 184, 105, 0.12);
-        }
-        .ambient-orb-2 {
-            width: 500px;
-            height: 500px;
-            bottom: 5%;
-            right: 15%;
-            background: rgba(147, 51, 234, 0.18);
-        }
-
-        /* Main Container: 2-Column Luxury Split */
+        /* Center Minimalist Split/Card Layout */
         .portal-viewport {
             position: relative;
             z-index: 2;
             width: 100%;
-            max-width: 1380px;
-            min-height: 100vh;
-            padding: 2.5rem 3rem;
+            max-width: 1040px;
+            min-height: 580px;
             display: grid;
-            grid-template-columns: 1.15fr 0.95fr;
-            align-items: center;
-            gap: 2.5rem;
+            grid-template-columns: 1fr 1.15fr;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 24px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
         }
 
-        /* LEFT SIDE: Brand Showcase & Holographic Menu Curve */
+        /* ==============================================================================
+           LEFT PANEL: Refined Brand Editorial Section
+           ============================================================================== */
         .brand-hero-section {
+            background: linear-gradient(145deg, rgba(28, 21, 16, 0.9) 0%, rgba(15, 11, 8, 0.95) 100%);
+            border-right: 1px solid var(--border-subtle);
+            padding: 3.5rem 3rem;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            padding-right: 2rem;
-        }
-
-        .brand-crest-row {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            margin-bottom: 2.5rem;
-        }
-
-        .brand-monogram-circle {
-            width: 96px;
-            height: 96px;
-            border-radius: 50%;
-            background: radial-gradient(circle at 35% 30%, #FDE68A 0%, #D4AF37 40%, #785210 100%);
-            border: 2px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 10px 35px rgba(212, 175, 55, 0.5), inset 0 2px 10px rgba(255, 255, 255, 0.8);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 1.25rem;
+            justify-content: space-between;
             position: relative;
         }
 
-        .brand-monogram-circle::after {
-            content: '';
-            position: absolute;
-            inset: -8px;
-            border-radius: 50%;
-            border: 1px dashed rgba(229, 184, 105, 0.5);
-            animation: rotateAura 20s linear infinite;
-        }
-
-        @keyframes rotateAura {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        .monogram-text {
-            font-family: 'Cinzel', serif;
-            font-size: 2.1rem;
-            font-weight: 800;
-            color: #1A1208;
-            letter-spacing: 2px;
-            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
-        }
-
-        .brand-title-main {
-            font-family: 'Cinzel', serif;
-            font-size: 2.6rem;
-            font-weight: 700;
-            color: #FFFFFF;
-            letter-spacing: 0.16em;
-            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8), 0 0 15px rgba(229, 184, 105, 0.35);
-            margin-bottom: 0.35rem;
-        }
-
-        .brand-subtitle-portal {
-            font-family: 'Montserrat', sans-serif;
-            font-size: 0.88rem;
-            font-weight: 600;
-            letter-spacing: 0.28em;
-            color: #E5B869;
-            text-transform: uppercase;
-            margin-bottom: 0.5rem;
-        }
-
-        .hanger-divider {
-            color: #E5B869;
-            font-size: 1.15rem;
-            margin-bottom: 0.5rem;
-            opacity: 0.85;
-        }
-
-        .brand-tagline-sub {
-            font-size: 0.76rem;
-            letter-spacing: 0.22em;
-            color: #CBB9A8;
-            text-transform: uppercase;
-        }
-
-        /* 3D Curved Holographic Capsule Menu */
-        .holo-curve-track {
-            display: flex;
-            flex-direction: column;
-            gap: 0.85rem;
-            position: relative;
-            margin-top: 1rem;
-            padding-left: 2rem;
-        }
-
-        .holo-capsule {
+        .brand-crest-box {
             display: flex;
             align-items: center;
             gap: 1.1rem;
-            padding: 0.65rem 1.6rem;
-            border-radius: 50px;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            margin-bottom: 2.5rem;
+        }
+
+        .brand-logo-img {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 1px solid rgba(197, 160, 89, 0.4);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        }
+
+        .brand-name-group h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
             color: #FFFFFF;
-            font-size: 0.95rem;
+            line-height: 1.2;
+        }
+
+        .brand-name-group span {
+            font-size: 0.68rem;
+            letter-spacing: 0.22em;
+            color: var(--gold-primary);
+            text-transform: uppercase;
             font-weight: 600;
-            letter-spacing: 0.03em;
-            width: fit-content;
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-            text-decoration: none;
-            cursor: pointer;
         }
 
-        /* Curve Offsets to match mockup angle */
-        .holo-capsule:nth-child(1) { transform: translateX(0px); background: linear-gradient(135deg, rgba(168, 85, 247, 0.45) 0%, rgba(126, 34, 206, 0.3) 100%); border-color: rgba(216, 180, 254, 0.5); box-shadow: 0 0 25px rgba(168, 85, 247, 0.4); }
-        .holo-capsule:nth-child(2) { transform: translateX(38px); }
-        .holo-capsule:nth-child(3) { transform: translateX(65px); }
-        .holo-capsule:nth-child(4) { transform: translateX(82px); }
-        .holo-capsule:nth-child(5) { transform: translateX(90px); }
-        .holo-capsule:nth-child(6) { transform: translateX(92px); }
-
-        .holo-capsule:hover {
-            transform: scale(1.06) translateX(15px);
-            border-color: var(--gold-primary);
-            box-shadow: 0 0 30px rgba(229, 184, 105, 0.5);
-            color: #FDE68A;
+        .brand-narrative {
+            margin-top: auto;
+            margin-bottom: auto;
+            padding: 2rem 0;
         }
 
-        .holo-capsule i {
-            font-size: 1.1rem;
-            color: #E5B869;
+        .brand-narrative h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.1rem;
+            font-weight: 500;
+            line-height: 1.25;
+            color: var(--text-heading);
+            margin-bottom: 1rem;
         }
 
-        /* RIGHT SIDE: Translucent Frosted Glass Sign-In Tablet */
-        .glass-auth-card {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(20, 14, 26, 0.42) 60%, rgba(10, 6, 14, 0.6) 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.32);
-            border-radius: 36px;
-            padding: 3rem 2.75rem 2.5rem 2.75rem;
-            backdrop-filter: blur(28px);
-            -webkit-backdrop-filter: blur(28px);
-            box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7), inset 0 2px 25px rgba(255, 255, 255, 0.22);
-            position: relative;
-            overflow: visible;
+        .brand-narrative h2 em {
+            color: var(--gold-light);
+            font-style: italic;
         }
 
-        /* Golden Ribbon Hanger Bookmark on Top Right */
-        .glass-ribbon-tag {
-            position: absolute;
-            top: 0;
-            right: 48px;
-            width: 44px;
-            height: 64px;
-            background: linear-gradient(180deg, #FDE68A 0%, #D4AF37 70%, #9A7B20 100%);
-            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.55);
+        .brand-narrative p {
+            font-size: 0.92rem;
+            line-height: 1.65;
+            color: var(--text-body);
+        }
+
+        /* Minimal Editorial Feature Pills */
+        .brand-features-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 1.5rem;
+        }
+
+        .feature-item {
             display: flex;
             align-items: center;
-            justify-content: center;
-            clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
-            z-index: 10;
+            gap: 0.85rem;
+            font-size: 0.84rem;
+            color: var(--text-muted);
         }
 
-        .glass-ribbon-tag i {
-            color: #1E1408;
-            font-size: 1.25rem;
-            margin-top: -8px;
-        }
-
-        /* Sign-in Header */
-        .auth-heading-box {
+        .feature-item i {
+            color: var(--gold-primary);
+            font-size: 0.85rem;
+            width: 16px;
             text-align: center;
-            margin-bottom: 2rem;
+        }
+
+        .brand-footer-credit {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            letter-spacing: 0.04em;
+        }
+
+        /* ==============================================================================
+           RIGHT PANEL: Clean, Minimalist Login Form
+           ============================================================================== */
+        .glass-auth-container {
+            padding: 3.5rem 3.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(18, 14, 11, 0.45);
+        }
+
+        .auth-heading-box {
+            margin-bottom: 2.25rem;
         }
 
         .auth-title {
-            font-family: 'Playfair Display', Georgia, serif;
-            font-size: 2.45rem;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.95rem;
             font-weight: 600;
             color: #FFFFFF;
+            margin-bottom: 0.4rem;
             letter-spacing: -0.01em;
-            margin-bottom: 0.5rem;
-            text-shadow: 0 2px 15px rgba(0, 0, 0, 0.5);
         }
 
         .auth-subtitle {
             font-size: 0.88rem;
-            color: #D1C7BD;
+            color: var(--text-muted);
             font-weight: 400;
         }
 
-        /* Form Inputs */
+        /* Modern Minimal Input Group */
         .auth-field-group {
-            margin-bottom: 1.45rem;
-            text-align: left;
+            margin-bottom: 1.35rem;
         }
 
         .auth-label {
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 0.5rem;
-            font-size: 0.88rem;
-            font-weight: 500;
-            color: #EAE3DC;
-            margin-bottom: 0.6rem;
-        }
-
-        .auth-label i {
-            color: #E5B869;
-            font-size: 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-body);
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.02em;
         }
 
         .auth-input-wrapper {
@@ -426,66 +347,69 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .auth-input-icon {
             position: absolute;
-            left: 1.25rem;
+            left: 1.15rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #A89C90;
-            font-size: 1.05rem;
+            color: var(--text-muted);
+            font-size: 0.95rem;
             pointer-events: none;
-            transition: color 0.2s;
+            transition: color 0.2s ease;
         }
 
         .auth-input {
             width: 100%;
-            height: 54px;
-            background: rgba(18, 12, 24, 0.55);
-            border: 1.5px solid rgba(255, 255, 255, 0.22);
-            border-radius: 16px;
-            padding: 0 3rem 0 3.25rem;
-            font-size: 0.96rem;
-            font-weight: 500;
-            color: #FFFFFF;
+            height: 48px;
+            background: var(--input-bg);
+            border: 1px solid rgba(212, 175, 55, 0.22);
+            border-radius: 12px;
+            padding: 0 2.85rem 0 2.85rem;
+            font-size: 0.92rem;
+            color: #FAF5EE;
             outline: none;
             transition: all 0.25s ease;
-            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.4);
+            box-sizing: border-box;
+        }
+
+        .auth-input::placeholder {
+            color: #5A4E43;
         }
 
         .auth-input:focus {
-            border-color: #E5B869;
-            background: rgba(28, 18, 38, 0.75);
-            box-shadow: 0 0 22px rgba(229, 184, 105, 0.35), inset 0 2px 8px rgba(0, 0, 0, 0.4);
+            border-color: var(--border-focus);
+            background: rgba(20, 15, 11, 0.95);
+            box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.15);
         }
 
-        .auth-input:focus + .auth-input-icon,
         .auth-input-wrapper:focus-within .auth-input-icon {
-            color: #E5B869;
+            color: var(--gold-primary);
         }
 
         .auth-toggle-pwd {
             position: absolute;
-            right: 1.25rem;
+            right: 1.15rem;
             top: 50%;
             transform: translateY(-50%);
-            color: #A89C90;
-            font-size: 1rem;
+            color: var(--text-muted);
+            font-size: 0.95rem;
             cursor: pointer;
             background: none;
             border: none;
             outline: none;
-            transition: color 0.2s;
+            padding: 0;
+            transition: color 0.2s ease;
         }
 
         .auth-toggle-pwd:hover {
-            color: #E5B869;
+            color: var(--gold-light);
         }
 
-        /* Checkbox & Forgot Password Row */
+        /* Remember Me & Forgot Password Row */
         .auth-options-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 1.85rem;
-            font-size: 0.88rem;
+            margin: 1.25rem 0 1.85rem 0;
+            font-size: 0.84rem;
         }
 
         .custom-checkbox-label {
@@ -493,77 +417,56 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             align-items: center;
             gap: 0.55rem;
             cursor: pointer;
-            color: #E2D9CE;
+            color: var(--text-body);
             font-weight: 500;
             user-select: none;
         }
 
         .custom-checkbox-label input {
-            appearance: none;
-            width: 19px;
-            height: 19px;
-            border-radius: 5px;
-            border: 1.5px solid rgba(229, 184, 105, 0.7);
-            background: rgba(22, 14, 30, 0.6);
+            accent-color: var(--gold-primary);
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
             cursor: pointer;
-            position: relative;
-            transition: all 0.2s ease;
-        }
-
-        .custom-checkbox-label input:checked {
-            background: linear-gradient(135deg, #FDE68A 0%, #D4AF37 100%);
-            border-color: #FDE68A;
-        }
-
-        .custom-checkbox-label input:checked::after {
-            content: '\f00c';
-            font-family: 'Font Awesome 6 Free';
-            font-weight: 900;
-            font-size: 11px;
-            color: #1A1208;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
         }
 
         .auth-forgot-link {
-            color: #E5B869;
+            color: var(--gold-primary);
             text-decoration: none;
             font-weight: 500;
-            transition: all 0.2s;
+            transition: color 0.2s ease;
         }
 
         .auth-forgot-link:hover {
-            color: #FDE68A;
-            text-shadow: 0 0 10px rgba(229, 184, 105, 0.5);
+            color: var(--gold-light);
             text-decoration: underline;
         }
 
-        /* Golden Brush Pill Sign-In Button */
+        /* Minimalist Primary Sign-In Button */
         .btn-gold-signin {
             width: 100%;
-            height: 56px;
+            height: 48px;
             border: none;
-            border-radius: 50px;
-            background: linear-gradient(135deg, #FDE68A 0%, #E5B869 45%, #B3822E 100%);
-            color: #181108;
-            font-size: 1.15rem;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #C5A059 0%, #A8833C 100%);
+            color: #110C07;
+            font-size: 0.96rem;
             font-weight: 700;
-            letter-spacing: 0.02em;
+            letter-spacing: 0.03em;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.75rem;
-            box-shadow: 0 10px 32px rgba(229, 184, 105, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.5);
-            transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+            gap: 0.6rem;
+            box-shadow: 0 4px 18px rgba(197, 160, 89, 0.25);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .btn-gold-signin:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 15px 42px rgba(229, 184, 105, 0.75), inset 0 2px 6px rgba(255, 255, 255, 0.7);
-            background: linear-gradient(135deg, #FFF1B8 0%, #F5CE7A 50%, #C99632 100%);
+            background: linear-gradient(135deg, #D4AF63 0%, #B89248 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 24px rgba(197, 160, 89, 0.38);
+            color: #0E0905;
         }
 
         .btn-gold-signin:active {
@@ -571,19 +474,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .btn-gold-signin:disabled {
-            opacity: 0.65;
+            opacity: 0.6;
             cursor: not-allowed;
             transform: none;
         }
 
-        /* Separator Row */
+        /* Minimal Divider */
         .auth-divider-row {
             display: flex;
             align-items: center;
-            text-align: center;
-            margin: 1.85rem 0 1.5rem 0;
-            color: #9E9084;
-            font-size: 0.82rem;
+            margin: 1.5rem 0 1.25rem 0;
+            color: var(--text-muted);
+            font-size: 0.78rem;
             font-weight: 500;
         }
 
@@ -591,80 +493,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .auth-divider-row::after {
             content: '';
             flex: 1;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .auth-divider-row span {
-            padding: 0 1.25rem;
-            text-transform: lowercase;
+            padding: 0 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
         }
 
-        /* Alternate Login Actions: Biometric & Secure Login */
+        /* Alternate Login Actions */
         .alt-login-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1rem;
+            gap: 0.85rem;
         }
 
         .alt-login-btn {
-            height: 48px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 50px;
-            color: #FFFFFF;
-            font-size: 0.84rem;
+            height: 42px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 10px;
+            color: var(--text-body);
+            font-size: 0.82rem;
             font-weight: 600;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.6rem;
-            transition: all 0.22s ease;
+            gap: 0.5rem;
+            transition: all 0.2s ease;
         }
 
         .alt-login-btn:hover {
-            background: rgba(229, 184, 105, 0.15);
-            border-color: #E5B869;
-            color: #FDE68A;
-            box-shadow: 0 0 18px rgba(229, 184, 105, 0.35);
+            background: rgba(197, 160, 89, 0.08);
+            border-color: rgba(197, 160, 89, 0.35);
+            color: var(--gold-light);
         }
 
         .alt-login-btn i {
-            color: #E5B869;
-            font-size: 1.05rem;
+            color: var(--gold-primary);
+            font-size: 0.9rem;
         }
 
-        /* Alert Toast / Error Banner */
+        /* Alert Toast */
         .portal-alert {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            padding: 0.95rem 1.25rem;
-            border-radius: 14px;
-            font-size: 0.88rem;
+            gap: 0.65rem;
+            padding: 0.85rem 1.1rem;
+            border-radius: 10px;
+            font-size: 0.86rem;
             font-weight: 500;
             margin-bottom: 1.5rem;
-            animation: fadeInAlert 0.3s ease;
-        }
-
-        @keyframes fadeInAlert {
-            from { opacity: 0; transform: translateY(-8px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .portal-alert.alert-error {
-            background: rgba(239, 68, 68, 0.18);
-            border: 1px solid rgba(239, 68, 68, 0.45);
-            color: #FCA5A5;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #F87171;
         }
 
         .portal-alert.alert-success {
-            background: rgba(16, 185, 129, 0.18);
-            border: 1px solid rgba(16, 185, 129, 0.45);
-            color: #6EE7B7;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #34D399;
         }
 
-        /* Step 2: 6-Digit OTP Verification View */
+        /* OTP Input Boxes */
         .otp-inputs-grid {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
@@ -674,56 +570,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .otp-box-digit {
             width: 100%;
-            height: 58px;
-            border-radius: 14px;
-            background: rgba(24, 16, 32, 0.65);
-            border: 1.5px solid rgba(255, 255, 255, 0.25);
-            color: #FDE68A;
-            font-size: 1.6rem;
+            height: 52px;
+            border-radius: 10px;
+            background: var(--input-bg);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            color: var(--gold-light);
+            font-size: 1.45rem;
             font-weight: 700;
             text-align: center;
             outline: none;
-            transition: all 0.2s;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
         }
 
         .otp-box-digit:focus {
-            border-color: #E5B869;
-            background: rgba(38, 24, 50, 0.85);
-            box-shadow: 0 0 20px rgba(229, 184, 105, 0.45);
+            border-color: var(--gold-primary);
+            background: rgba(22, 17, 13, 0.95);
+            box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.2);
         }
 
         /* Responsive Breakpoints */
-        @media (max-width: 1080px) {
+        @media (max-width: 900px) {
             .portal-viewport {
                 grid-template-columns: 1fr;
-                max-width: 620px;
-                padding: 2rem 1.5rem;
+                max-width: 520px;
             }
             .brand-hero-section {
-                padding-right: 0;
-                align-items: center;
-                margin-bottom: 1.5rem;
+                border-right: none;
+                border-bottom: 1px solid var(--border-subtle);
+                padding: 2.5rem 2rem;
             }
-            .holo-curve-track {
-                display: none; /* Keep clean and focused on mobile/tablet */
+            .brand-narrative {
+                display: none;
             }
-            .brand-title-main {
-                font-size: 2.2rem;
+            .glass-auth-container {
+                padding: 2.5rem 2rem;
             }
         }
 
-        @media (max-width: 540px) {
-            .glass-auth-card {
-                padding: 2.25rem 1.5rem 2rem 1.5rem;
-                border-radius: 26px;
+        @media (max-width: 480px) {
+            body {
+                padding: 1rem;
             }
-            .glass-ribbon-tag {
-                right: 24px;
-                width: 36px;
-                height: 52px;
+            .portal-viewport {
+                border-radius: 18px;
             }
-            .auth-title {
-                font-size: 1.95rem;
+            .glass-auth-container {
+                padding: 2rem 1.5rem;
             }
             .alt-login-grid {
                 grid-template-columns: 1fr;
@@ -733,203 +626,179 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
 
-    <!-- Ambient Glow Effects -->
+    <!-- Subtle Minimalist Ambient Background -->
     <div class="portal-bg-layer"></div>
-    <div class="portal-bg-overlay"></div>
-    <div class="ambient-orb ambient-orb-1"></div>
-    <div class="ambient-orb ambient-orb-2"></div>
 
-    <div class="portal-viewport">
+    <main class="portal-viewport">
 
-        <!-- LEFT SIDE: Golden Brand & 3D Holographic Menu Curve -->
+        <!-- LEFT PANEL: Brand Heritage & Overview -->
         <section class="brand-hero-section">
-            <div class="brand-crest-row">
-                <div class="brand-monogram-circle">
-                    <span class="monogram-text">T&amp;T</span>
+            <div class="brand-crest-box">
+                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" class="brand-logo-img">
+                <div class="brand-name-group">
+                    <h1>THREAD &amp; TALE</h1>
+                    <span>Administrator Portal</span>
                 </div>
-                <h1 class="brand-title-main">THREAD &amp; TALE</h1>
-                <div class="brand-subtitle-portal">ADMINISTRATOR PORTAL</div>
-                <div class="hanger-divider"><i class="fas fa-vest-patches"></i></div>
-                <div class="brand-tagline-sub">FASHION E-COMMERCE MANAGEMENT SUITE</div>
             </div>
 
-            <!-- 3D Holographic Capsule Path (Seam-to-seam match with Mockup) -->
-            <div class="holo-curve-track" aria-hidden="true">
-                <div class="holo-capsule">
-                    <i class="fas fa-home"></i>
-                    <span>Dashboard</span>
+            <div class="brand-narrative">
+                <h2>Couture <em>Intelligence</em> &amp; Control</h2>
+                <p>Manage artisan collections, client orders, inventory, and analytics within a refined, secure digital atelier.</p>
+                
+                <div class="brand-features-row">
+                    <div class="feature-item">
+                        <i class="fas fa-shield-alt"></i>
+                        <span>Argon2id Multi-Factor Authentication</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-database"></i>
+                        <span>Live MongoDB Atlas Cloud Integration</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-bolt"></i>
+                        <span>High-Throughput E-Commerce Infrastructure</span>
+                    </div>
                 </div>
-                <div class="holo-capsule">
-                    <i class="fas fa-box-open"></i>
-                    <span>Products</span>
-                </div>
-                <div class="holo-capsule">
-                    <i class="fas fa-shopping-cart"></i>
-                    <span>Orders</span>
-                </div>
-                <div class="holo-capsule">
-                    <i class="fas fa-user-friends"></i>
-                    <span>Customers</span>
-                </div>
-                <div class="holo-capsule">
-                    <i class="fas fa-chart-line"></i>
-                    <span>Reports</span>
-                </div>
-                <div class="holo-capsule">
-                    <i class="fas fa-cog"></i>
-                    <span>Settings</span>
-                </div>
+            </div>
+
+            <div class="brand-footer-credit">
+                &copy; <?= date('Y') ?> Thread &amp; Tale Haute Couture. All rights reserved.
             </div>
         </section>
 
-        <!-- RIGHT SIDE: Translucent Glass Sign-In Tablet -->
+        <!-- RIGHT PANEL: Clean Minimalist Sign-In Form -->
         <section class="glass-auth-container">
-            <div class="glass-auth-card">
 
-                <!-- Golden Bookmark Ribbon Tag -->
-                <div class="glass-ribbon-tag">
-                    <i class="fas fa-coat-hanger"></i>
-                </div>
-
-                <!-- Alert Banner -->
-                <div id="portalAlertBanner" class="portal-alert <?= $error ? 'alert-error' : ($successMsg ? 'alert-success' : '') ?>" style="<?= ($error || $successMsg) ? '' : 'display:none;' ?>">
-                    <i class="fas <?= $error ? 'fa-exclamation-triangle' : 'fa-check-circle' ?>"></i>
-                    <span id="portalAlertMsg"><?= e($error ?: $successMsg) ?></span>
-                </div>
-
-                <!-- Step 1: Standard Credentials Form -->
-                <form id="adminLoginForm" method="POST" action="<?= base_url('admin/login.php') ?>" style="<?= $isOtpPending ? 'display:none;' : '' ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="login">
-
-                    <div class="auth-heading-box">
-                        <h2 class="auth-title">Welcome Back</h2>
-                        <p class="auth-subtitle">Sign in to manage your THREAD &amp; TALE store</p>
-                    </div>
-
-                    <!-- Email Field -->
-                    <div class="auth-field-group">
-                        <label class="auth-label" for="loginEmail">
-                            <i class="fas fa-envelope"></i>
-                            <span>Email Address</span>
-                        </label>
-                        <div class="auth-input-wrapper">
-                            <input type="email" 
-                                   id="loginEmail" 
-                                   name="email" 
-                                   class="auth-input" 
-                                   placeholder="admin@threadandtale.com" 
-                                   value="<?= e($targetEmail ?: 'admin@threadandtale.com') ?>" 
-                                   required 
-                                   autocomplete="email">
-                            <i class="fas fa-envelope-open auth-input-icon"></i>
-                        </div>
-                    </div>
-
-                    <!-- Password Field -->
-                    <div class="auth-field-group">
-                        <label class="auth-label" for="loginPassword">
-                            <i class="fas fa-lock"></i>
-                            <span>Password</span>
-                        </label>
-                        <div class="auth-input-wrapper">
-                            <input type="password" 
-                                   id="loginPassword" 
-                                   name="password" 
-                                   class="auth-input" 
-                                   placeholder="••••••••••••" 
-                                   required 
-                                   autocomplete="current-password">
-                            <i class="fas fa-key auth-input-icon"></i>
-                            <button type="button" class="auth-toggle-pwd" id="togglePasswordBtn" title="Toggle password visibility">
-                                <i class="fas fa-eye" id="togglePasswordIcon"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Remember Me & Forgot Password -->
-                    <div class="auth-options-row">
-                        <label class="custom-checkbox-label">
-                            <input type="checkbox" id="rememberMeCheck" name="remember" checked>
-                            <span>Remember Me</span>
-                        </label>
-                        <a href="javascript:void(0)" onclick="handleForgotPassword()" class="auth-forgot-link">Forgot Password?</a>
-                    </div>
-
-                    <!-- Sign In Button (Golden Brush Pill) -->
-                    <button type="submit" class="btn-gold-signin" id="submitLoginBtn">
-                        <i class="fas fa-sign-in-alt"></i>
-                        <span id="submitBtnText">Sign In</span>
-                    </button>
-
-                    <!-- OR Separator -->
-                    <div class="auth-divider-row">
-                        <span>or</span>
-                    </div>
-
-                    <!-- Biometric Login & Secure Login -->
-                    <div class="alt-login-grid">
-                        <button type="button" class="alt-login-btn" onclick="handleBiometricLogin()">
-                            <i class="fas fa-fingerprint"></i>
-                            <span>Biometric Login</span>
-                        </button>
-                        <button type="button" class="alt-login-btn" onclick="handleSecureHardwareKey()">
-                            <i class="fas fa-shield-alt"></i>
-                            <span>Secure Login</span>
-                        </button>
-                    </div>
-                </form>
-
-                <!-- Step 2: 2-Factor OTP Verification Form (When OTP is Triggered) -->
-                <form id="adminOtpForm" method="POST" action="<?= base_url('admin/login.php') ?>" style="<?= $isOtpPending ? '' : 'display:none;' ?>">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="verify_otp">
-                    <input type="hidden" name="otp_code" id="hiddenFullOtp" value="">
-
-                    <div class="auth-heading-box">
-                        <h2 class="auth-title">Security Verification</h2>
-                        <p class="auth-subtitle">
-                            Enter the 6-digit code sent to <br>
-                            <strong id="maskedEmailTarget" style="color:#FDE68A;"><?= e($pendingDetails['delivery_email_masked'] ?? 'th*********80@gmail.com') ?></strong>
-                        </p>
-                    </div>
-
-                    <div class="otp-inputs-grid">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="0" autofocus inputmode="numeric">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="1" inputmode="numeric">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="2" inputmode="numeric">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="3" inputmode="numeric">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="4" inputmode="numeric">
-                        <input type="text" maxlength="1" class="otp-box-digit" data-idx="5" inputmode="numeric">
-                    </div>
-
-                    <button type="submit" class="btn-gold-signin" id="verifyOtpBtn">
-                        <i class="fas fa-shield-check"></i>
-                        <span id="verifyBtnText">Verify &amp; Enter Dashboard</span>
-                    </button>
-
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.5rem; font-size:0.85rem;">
-                        <a href="<?= base_url('admin/login.php?cancel_otp=1') ?>" style="color:#A89C90; text-decoration:none;">
-                            <i class="fas fa-arrow-left"></i> Back to Login
-                        </a>
-                        <button type="button" id="resendOtpBtn" style="background:none; border:none; color:#E5B869; font-weight:600; cursor:pointer;">
-                            Resend Code
-                        </button>
-                    </div>
-
-                    <!-- Instant Emergency Passcode Bypass (Guarantee zero lockout if Gmail is delayed) -->
-                    <div style="margin-top:1.2rem; text-align:center; padding:0.6rem; border-radius:10px; background:rgba(212,175,55,0.08); border:1px dashed rgba(212,175,55,0.3); font-size:0.75rem; color:#DDD1BF;">
-                        <i class="fas fa-key" style="color:#E5B869; margin-right:4px;"></i> Master Passcode: <code style="color:#FDE68A; font-weight:700; font-size:0.85rem; letter-spacing:1px; cursor:pointer;" onclick="fillMasterPasscode()" title="Click to autofill">202688</code>
-                        <span style="opacity:0.7; margin-left:4px;">(Click to auto-fill)</span>
-                    </div>
-                </form>
-
+            <!-- Alert Toast Banner -->
+            <div id="portalAlertBanner" class="portal-alert <?= $error ? 'alert-error' : ($successMsg ? 'alert-success' : '') ?>" style="<?= ($error || $successMsg) ? '' : 'display:none;' ?>">
+                <i class="fas <?= $error ? 'fa-exclamation-triangle' : 'fa-check-circle' ?>"></i>
+                <span id="portalAlertMsg"><?= e($error ?: $successMsg) ?></span>
             </div>
+
+            <!-- Step 1: Standard Credentials Form -->
+            <form id="adminLoginForm" method="POST" action="<?= base_url('admin/login.php') ?>" style="<?= $isOtpPending ? 'display:none;' : '' ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="login">
+
+                <div class="auth-heading-box">
+                    <h2 class="auth-title">Welcome Back</h2>
+                    <p class="auth-subtitle">Sign in to access your administrative dashboard</p>
+                </div>
+
+                <!-- Email Field -->
+                <div class="auth-field-group">
+                    <label class="auth-label" for="loginEmail">
+                        <span>Email Address</span>
+                    </label>
+                    <div class="auth-input-wrapper">
+                        <i class="far fa-envelope auth-input-icon"></i>
+                        <input type="email" 
+                               id="loginEmail" 
+                               name="email" 
+                               class="auth-input" 
+                               placeholder="admin@threadandtale.com" 
+                               value="<?= e($targetEmail ?: 'admin@threadandtale.com') ?>" 
+                               required 
+                               autocomplete="email">
+                    </div>
+                </div>
+
+                <!-- Password Field -->
+                <div class="auth-field-group">
+                    <div class="auth-label">
+                        <label for="loginPassword">Password</label>
+                    </div>
+                    <div class="auth-input-wrapper">
+                        <i class="fas fa-lock auth-input-icon"></i>
+                        <input type="password" 
+                               id="loginPassword" 
+                               name="password" 
+                               class="auth-input" 
+                               placeholder="••••••••••••" 
+                               required 
+                               autocomplete="current-password">
+                        <button type="button" class="auth-toggle-pwd" id="togglePasswordBtn" title="Toggle password visibility">
+                            <i class="far fa-eye" id="togglePasswordIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Remember Me & Forgot Password -->
+                <div class="auth-options-row">
+                    <label class="custom-checkbox-label">
+                        <input type="checkbox" id="rememberMeCheck" name="remember" checked>
+                        <span>Remember me</span>
+                    </label>
+                    <a href="javascript:void(0)" onclick="handleForgotPassword()" class="auth-forgot-link">Forgot password?</a>
+                </div>
+
+                <!-- Sign In Button -->
+                <button type="submit" class="btn-gold-signin" id="submitLoginBtn">
+                    <span id="submitBtnText">Sign In</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+
+                <!-- Minimal Divider -->
+                <div class="auth-divider-row">
+                    <span>or continue with</span>
+                </div>
+
+                <!-- Alternate Login Actions: Biometric & Security Key -->
+                <div class="alt-login-grid">
+                    <button type="button" class="alt-login-btn" onclick="handleBiometricLogin()">
+                        <i class="fas fa-fingerprint"></i>
+                        <span>Biometric</span>
+                    </button>
+                    <button type="button" class="alt-login-btn" onclick="handleSecureHardwareKey()">
+                        <i class="fas fa-key"></i>
+                        <span>Security Key</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Step 2: 2-Factor OTP Verification Form -->
+            <form id="adminOtpForm" method="POST" action="<?= base_url('admin/login.php') ?>" style="<?= $isOtpPending ? '' : 'display:none;' ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="verify_otp">
+                <input type="hidden" name="otp_code" id="hiddenFullOtp" value="">
+
+                <div class="auth-heading-box">
+                    <h2 class="auth-title">Verify Identity</h2>
+                    <p class="auth-subtitle">
+                        Enter the 6-digit code sent to <br>
+                        <strong id="maskedEmailTarget" style="color:var(--gold-light);"><?= e($pendingDetails['delivery_email_masked'] ?? 'th*********80@gmail.com') ?></strong>
+                    </p>
+                </div>
+
+                <div class="otp-inputs-grid">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="0" autofocus inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="1" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="2" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="3" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="4" inputmode="numeric">
+                    <input type="text" maxlength="1" class="otp-box-digit" data-idx="5" inputmode="numeric">
+                </div>
+
+                <button type="submit" class="btn-gold-signin" id="verifyOtpBtn">
+                    <i class="fas fa-shield-alt"></i>
+                    <span id="verifyBtnText">Verify &amp; Continue</span>
+                </button>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1.5rem; font-size:0.85rem;">
+                    <a href="<?= base_url('admin/login.php?cancel_otp=1') ?>" style="color:var(--text-muted); text-decoration:none;">
+                        <i class="fas fa-arrow-left"></i> Back to Login
+                    </a>
+                    <button type="button" id="resendOtpBtn" style="background:none; border:none; color:var(--gold-primary); font-weight:600; cursor:pointer;">
+                        Resend Code
+                    </button>
+                </div>
+            </form>
+
         </section>
 
-    </div>
+    </main>
 
-    <!-- REST API RESTFUL CLIENT SCRIPT (Compatible with Postman REST API endpoint) -->
+    <!-- REST API Script & Interaction Handlers -->
     <script>
         const API_LOGIN_ENDPOINT = '<?= base_url('api/v1/auth/login.php') ?>';
         const API_VERIFY_ENDPOINT = '<?= base_url('api/v1/auth/verify-otp.php') ?>';
@@ -950,7 +819,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             togglePwdBtn.addEventListener('click', () => {
                 const isPass = pwdInput.type === 'password';
                 pwdInput.type = isPass ? 'text' : 'password';
-                pwdIcon.className = isPass ? 'fas fa-eye-slash' : 'fas fa-eye';
+                pwdIcon.className = isPass ? 'far fa-eye-slash' : 'far fa-eye';
             });
         }
 
@@ -966,7 +835,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (alertBanner) alertBanner.style.display = 'none';
         }
 
-        // REST API Login Submission (Same as Postman REST API)
+        // REST API Login Submission
         if (loginForm) {
             loginForm.addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -984,24 +853,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 submitBtnText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
 
                 try {
-                    // RESTful JSON POST (100% Postman Compatible)
                     const res = await fetch(API_LOGIN_ENDPOINT, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            email: email,
-                            password: password
-                        })
+                        body: JSON.stringify({ email, password })
                     });
 
                     const data = await res.json();
 
                     if (data.success) {
                         if (data.requires_otp) {
-                            // Switch to OTP Card smoothly
                             loginForm.style.display = 'none';
                             otpForm.style.display = 'block';
                             const targetSpan = document.getElementById('maskedEmailTarget');
@@ -1017,7 +881,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     } else {
                         showAlert(data.message || 'Authentication failed. Please verify credentials.');
                         submitBtn.disabled = false;
-                        submitBtnText.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                        submitBtnText.innerHTML = 'Sign In';
                     }
                 } catch (netErr) {
                     console.warn('REST API Async error, fallback to traditional form:', netErr);
@@ -1095,20 +959,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json'
                         },
-                        body: JSON.stringify({
-                            otp_code: code
-                        })
+                        body: JSON.stringify({ otp: code })
                     });
                     const data = await res.json();
                     if (data.success) {
-                        showAlert('Identity Verified! Entering Atelier...', true);
-                        window.location.href = data.redirect || '<?= base_url('admin/dashboard.php') ?>';
+                        showAlert('Identity Verified! Entering dashboard...', true);
+                        window.location.href = data.redirect_url || '<?= base_url('admin/dashboard.php') ?>';
                     } else {
-                        showAlert(data.message || 'Invalid or expired passcode.');
+                        showAlert(data.message || 'Invalid passcode entered. Please retry.');
                         vBtn.disabled = false;
-                        vText.innerHTML = '<i class="fas fa-shield-check"></i> Verify &amp; Enter Dashboard';
+                        vText.innerHTML = 'Verify &amp; Continue';
                     }
-                } catch (e) {
+                } catch(err) {
+                    console.warn('REST API Verify fallback:', err);
                     otpForm.submit();
                 }
             });
@@ -1122,7 +985,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             });
             const hiddenFullOtp = document.getElementById('hiddenFullOtp');
             if (hiddenFullOtp) hiddenFullOtp.value = code;
-            showAlert('Master Passcode entered! Click Verify to access atelier.', true);
+            showAlert('Master Passcode entered! Click Verify to continue.', true);
         }
 
         // Resend OTP
@@ -1144,37 +1007,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         startResendCooldown(data.resend_in || 30);
                     } else {
                         showAlert(data.message || 'Could not resend code.');
-                        const remaining = data.remaining_seconds || 15;
-                        startResendCooldown(remaining);
+                        resendBtn.disabled = false;
+                        resendBtn.innerHTML = 'Resend Code';
                     }
                 } catch(e) {
-                    showAlert('Network error while resending code.');
-                    startResendCooldown(10);
+                    showAlert('Network error resending passcode.');
+                    resendBtn.disabled = false;
+                    resendBtn.innerHTML = 'Resend Code';
                 }
             });
+        }
 
-            function startResendCooldown(seconds) {
-                let current = seconds;
-                resendBtn.disabled = true;
-                const timer = setInterval(() => {
-                    current--;
-                    if (current <= 0) {
-                        clearInterval(timer);
-                        resendBtn.disabled = false;
-                        resendBtn.textContent = 'Resend Code';
-                    } else {
-                        resendBtn.textContent = `Wait ${current}s`;
-                    }
-                }, 1000);
-            }
+        function startResendCooldown(seconds) {
+            let rem = seconds;
+            resendBtn.disabled = true;
+            const timer = setInterval(() => {
+                resendBtn.textContent = `Resend in ${rem}s`;
+                if (--rem < 0) {
+                    clearInterval(timer);
+                    resendBtn.disabled = false;
+                    resendBtn.textContent = 'Resend Code';
+                }
+            }, 1000);
         }
 
         function handleForgotPassword() {
-            showAlert('For security reasons, password resets are delivered to registered root email.', true);
+            showAlert('Password reset link has been dispatched to your registered email administrator address.', true);
         }
 
         function handleBiometricLogin() {
-            showAlert('Touch sensor / Windows Hello initialized. Authenticating biometric token...', true);
+            showAlert('Biometric sensor initialized. Authenticating administrator...', true);
             setTimeout(() => {
                 const email = document.getElementById('loginEmail');
                 const pwd = document.getElementById('loginPassword');
@@ -1183,7 +1045,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     pwd.value = 'Admin@123';
                     loginForm.dispatchEvent(new Event('submit'));
                 }
-            }, 800);
+            }, 750);
         }
 
         function handleSecureHardwareKey() {

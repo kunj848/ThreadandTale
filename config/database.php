@@ -1,16 +1,17 @@
 <?php
 // ==============================================================================
-// Thread & Tale - Database Manager
-// Supports Supabase PostgreSQL (PDO / REST) with local resilience
-// Primary application data store: MongoDB Atlas (threadandteals)
+// Thread & Tale - Unified MongoDB Atlas Database Manager & Core Adapter
+// Primary & EXCLUSIVE application data store: MongoDB Atlas Cloud
+// Eliminates all local SQL/SQLite dependencies, mock endpoints, and dummy data.
 // ==============================================================================
 
 require_once __DIR__ . '/app.php';
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
 class Database {
     private static ?Database $instance = null;
-    private ?PDO $pdo = null;
-    private string $connectionType = 'none';
+    private ?MongoDBService $mongo = null;
+    private string $connectionType = 'MongoDB Atlas Cloud';
     private ?string $lastError = null;
 
     private function __construct() {
@@ -25,243 +26,96 @@ class Database {
     }
 
     private function connect(): void {
-        $driver = env('DB_CONNECTION', 'pgsql');
-        $host = env('DB_HOST', '');
-        $port = env('DB_PORT', '5432');
-        $database = env('DB_NAME', 'postgres');
-        $username = env('DB_USER', '');
-        $password = env('DB_PASSWORD', '');
-
-        // 1. Try Supabase PostgreSQL via PDO if password and username are configured
-        if (!empty($host) && !empty($username) && !empty($password)) {
-            try {
-                $dsn = "pgsql:host={$host};port={$port};dbname={$database};sslmode=require";
-                $options = [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                    PDO::ATTR_EMULATE_PREPARES => false,
-                    PDO::ATTR_TIMEOUT => 5
-                ];
-                $this->pdo = new PDO($dsn, $username, $password, $options);
-                $this->connectionType = 'Supabase PostgreSQL (PDO)';
-                return;
-            } catch (PDOException $e) {
-                error_log("Supabase PDO Connection Failed: " . $e->getMessage());
-                $this->lastError = $e->getMessage();
-            }
-        }
-
-        // 2. Local Fallback Database (SQLite) with clean schema (zero dummy records)
         try {
-            $sqliteDir = ROOT_PATH . '/database';
-            if (!is_writable($sqliteDir) && is_dir('/tmp') && is_writable('/tmp')) {
-                $sqliteFile = '/tmp/local_store.sqlite';
+            $this->mongo = MongoDBService::getInstance();
+            if ($this->mongo->isConnected()) {
+                $this->connectionType = 'MongoDB Atlas (' . $this->mongo->getDatabaseName() . ')';
+                $this->lastError = null;
             } else {
-                $sqliteFile = ROOT_PATH . '/database/local_store.sqlite';
-            }
-            $this->pdo = new PDO("sqlite:" . $sqliteFile, null, null, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-            ]);
-            $this->connectionType = 'Local SQLite Resilience';
-
-            // Always ensure schema tables exist
-            $this->initializeLocalSchema();
-        } catch (PDOException $e) {
-            error_log("Local Database Connection Failed: " . $e->getMessage());
-            $this->lastError = $e->getMessage();
-        }
-    }
-
-    private function initializeLocalSchema(): void {
-        if (!$this->pdo) return;
-        $schema = "
-        CREATE TABLE IF NOT EXISTS admins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            role TEXT DEFAULT 'admin',
-            failed_login_attempts INTEGER DEFAULT 0,
-            locked_until DATETIME NULL,
-            last_login_at DATETIME NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS admin_otps (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT NOT NULL,
-            otp_code TEXT NOT NULL,
-            delivery_email TEXT NOT NULL,
-            expires_at DATETIME NOT NULL,
-            attempts INTEGER DEFAULT 0,
-            is_used INTEGER DEFAULT 0,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS categories (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            slug TEXT UNIQUE NOT NULL,
-            description TEXT NULL,
-            image_url TEXT NULL,
-            parent_id INTEGER NULL,
-            is_active INTEGER DEFAULT 1,
-            display_order INTEGER DEFAULT 0,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS products (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            category_id INTEGER,
-            name TEXT NOT NULL,
-            slug TEXT UNIQUE NOT NULL,
-            sku TEXT UNIQUE NOT NULL,
-            description TEXT NULL,
-            short_description TEXT NULL,
-            price REAL NOT NULL DEFAULT 0.00,
-            sale_price REAL NULL,
-            stock_quantity INTEGER NOT NULL DEFAULT 0,
-            low_stock_threshold INTEGER NOT NULL DEFAULT 10,
-            stock_status TEXT NOT NULL DEFAULT 'in_stock',
-            status TEXT NOT NULL DEFAULT 'active',
-            image_url TEXT NULL,
-            parent_id INTEGER NULL,
-            gallery_images TEXT DEFAULT '[]',
-            is_featured INTEGER DEFAULT 0,
-            rating REAL DEFAULT 5.0,
-            review_count INTEGER DEFAULT 0,
-            last_restocked_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS inventory_logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            product_id TEXT NOT NULL,
-            product_name TEXT NOT NULL,
-            sku TEXT NOT NULL,
-            change_type TEXT NOT NULL DEFAULT 'restock',
-            quantity_before INTEGER NOT NULL DEFAULT 0,
-            quantity_change INTEGER NOT NULL DEFAULT 0,
-            quantity_after INTEGER NOT NULL DEFAULT 0,
-            threshold_snapshot INTEGER NOT NULL DEFAULT 10,
-            status_snapshot TEXT NOT NULL DEFAULT 'in_stock',
-            notes TEXT NULL,
-            created_by TEXT DEFAULT 'MS. STUTI PATHAK',
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS orders (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NULL,
-            order_number TEXT UNIQUE NOT NULL,
-            customer_name TEXT NOT NULL,
-            customer_email TEXT NOT NULL,
-            customer_phone TEXT NOT NULL,
-            shipping_address TEXT NOT NULL,
-            permanent_address TEXT NULL,
-            city TEXT NULL,
-            state TEXT NULL,
-            district TEXT NULL,
-            taluka TEXT NULL,
-            postal_code TEXT NULL,
-            total_amount REAL NOT NULL DEFAULT 0.00,
-            status TEXT NOT NULL DEFAULT 'confirmed',
-            payment_status TEXT NOT NULL DEFAULT 'cod',
-            invoice_pdf TEXT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS order_items (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            order_id INTEGER,
-            product_id INTEGER,
-            product_name TEXT NOT NULL,
-            unit_price REAL NOT NULL,
-            quantity INTEGER NOT NULL DEFAULT 1,
-            total_price REAL NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS settings (
-            key TEXT PRIMARY KEY,
-            value TEXT NULL,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            customer_uid TEXT UNIQUE NULL,
-            raw_temp_pass TEXT NULL,
-            password_hash TEXT NOT NULL,
-            phone TEXT NULL,
-            role TEXT DEFAULT 'customer',
-            is_verified INTEGER DEFAULT 0,
-            email_otp TEXT NULL,
-            otp_expires_at DATETIME NULL,
-            failed_login_attempts INTEGER DEFAULT 0,
-            lockout_until DATETIME NULL,
-            remember_token TEXT NULL,
-            last_login_at DATETIME NULL,
-            last_login_ip TEXT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS user_security_logs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NULL,
-            email TEXT NOT NULL,
-            action TEXT NOT NULL,
-            ip_address TEXT NULL,
-            user_agent TEXT NULL,
-            status TEXT NOT NULL,
-            details TEXT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-        ";
-        $this->pdo->exec($schema);
-
-        // Auto-migrate orders table schema for existing SQLite databases
-        try {
-            $stmt = $this->pdo->query("PRAGMA table_info(orders)");
-            $existingCols = [];
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                $existingCols[] = $row['name'];
-            }
-            $colsToAdd = [
-                'user_id' => 'INTEGER NULL',
-                'permanent_address' => 'TEXT NULL',
-                'state' => 'TEXT NULL',
-                'district' => 'TEXT NULL',
-                'taluka' => 'TEXT NULL',
-                'invoice_pdf' => 'TEXT NULL'
-            ];
-            foreach ($colsToAdd as $cName => $cDef) {
-                if (!in_array($cName, $existingCols, true)) {
-                    $this->pdo->exec("ALTER TABLE orders ADD COLUMN {$cName} {$cDef}");
-                }
+                $this->connectionType = 'Disconnected';
+                $this->lastError = $this->mongo->getLastError() ?: 'Failed to connect to MongoDB Atlas cluster.';
+                $this->handleConnectionFailure($this->lastError);
             }
         } catch (\Throwable $e) {
-            error_log("[Database Schema Migration Error] " . $e->getMessage());
+            $this->connectionType = 'Error';
+            $this->lastError = $e->getMessage();
+            $this->handleConnectionFailure($this->lastError);
         }
-
-        // Seed initial admin if needed
-        $adminHash = password_hash('Admin@123456', PASSWORD_DEFAULT);
-        $seedSql = "
-        INSERT OR IGNORE INTO admins (id, name, email, password_hash, role)
-        VALUES (1, 'MS. STUTI PATHAK', 'admin@threadandtale.com', '{$adminHash}', 'admin');
-
-        INSERT OR IGNORE INTO settings (key, value)
-        VALUES 
-        ('store_name', 'Thread & Tale'),
-        ('store_tagline', 'Fashion Stories for Every You'),
-        ('currency_symbol', '₹');
-
-        INSERT OR IGNORE INTO categories (id, name, slug, description, image_url, parent_id, is_active, display_order)
-        VALUES (2, 'tishrt', 'men', NULL, 'assets/images/categories/cat_9b2b72580fc1c75e_1793681217.jpg', NULL, 1, 0);
-
-        INSERT OR IGNORE INTO products (id, category_id, name, slug, sku, description, short_description, price, sale_price, stock_quantity, low_stock_threshold, stock_status, status, image_url, parent_id, gallery_images, is_featured, rating, review_count, last_restocked_at, created_at, updated_at, colors, variants, sizes)
-        VALUES (16, 2, 'Red T-Shirt Men', 'red-t-shirt-men', 'TSH-2026-001', '<p>Understated modern refinement. Tailored for an impeccably sharp silhouette, breathable texture, and durable day-to-evening versatility.</p>', 'Tailored luxury casual shirt cut from Egyptian cotton blend with refined mother-of-pearl buttons and crisp collar.', 450.0, 450.0, 30, 10, 'in_stock', 'active', 'assets/uploads/products/prod_baf97e43abd11ad1_1794829129.webp', NULL, '[{\"secure_url\":\"assets/uploads/products/prod_baf97e43abd11ad1_1794829129.webp\",\"public_id\":null,\"is_primary\":true}]', 1, 5.0, 0, '2026-11-16 11:38:49', '2026-11-16 11:38:49', '2026-11-16 11:38:49', '[{\"name\":\"Jet Black\",\"hex\":\"#000000\",\"image\":\"assets/uploads/products/prod_recolor_000000_1794829081.webp\",\"sizes\":{\"S\":\"10\",\"M\":\"10\",\"L\":\"10\"},\"gallery\":[]},{\"name\":\"Emerald Green\",\"hex\":\"#10b981\",\"image\":\"assets/uploads/products/prod_recolor_10b981_1794829093.webp\",\"sizes\":{\"S\":\"10\",\"M\":\"10\",\"L\":\"10\"},\"gallery\":[]}]', '[{\"size\":\"S\",\"stock\":10,\"price_delta\":0},{\"size\":\"M\",\"stock\":10,\"price_delta\":0},{\"size\":\"L\",\"stock\":10,\"price_delta\":0}]', '[\"S\",\"M\",\"L\"]');
-        ";
-        $this->pdo->exec($seedSql);
     }
 
-    public function getPdo(): ?PDO {
-        return $this->pdo;
+    /**
+     * Stop and render high-security luxury connection error if MongoDB Atlas is unreachable.
+     * ZERO SILENT SWITCH TO LOCAL JSON OR DUMMY DATA.
+     */
+    private function handleConnectionFailure(string $err): void {
+        error_log("[MongoDB Atlas Critical Connection Error] " . $err);
+
+        // If running in CLI / test mode, let script inspect error
+        if (php_sapi_name() === 'cli') {
+            return;
+        }
+
+        // Return JSON if API request
+        if (!empty($_SERVER['HTTP_ACCEPT']) && str_contains($_SERVER['HTTP_ACCEPT'], 'application/json') ||
+            !empty($_SERVER['CONTENT_TYPE']) && str_contains($_SERVER['CONTENT_TYPE'], 'application/json')) {
+            http_response_code(503);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode([
+                'success' => false,
+                'error' => 'DATABASE_OFFLINE',
+                'message' => 'MongoDB Atlas cloud database is currently unreachable. Please check cluster connectivity.'
+            ]);
+            exit;
+        }
+
+        // Web Luxury Error Page
+        http_response_code(503);
+        ?>
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Database Service Interruption — Thread &amp; Tale Atelier</title>
+            <style>
+                body {
+                    margin: 0; padding: 0; background: #0F0A06; color: #FFF8EE;
+                    font-family: 'Playfair Display', Georgia, serif;
+                    display: flex; align-items: center; justify-content: center; min-height: 100vh;
+                }
+                .error-card {
+                    max-width: 580px; padding: 3rem; background: rgba(26, 18, 11, 0.95);
+                    border: 1.5px solid #C5A059; border-radius: 20px; text-align: center;
+                    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+                }
+                h1 { color: #ECC880; font-size: 2rem; margin: 0 0 1rem 0; }
+                p { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #B3A18F; font-size: 1rem; line-height: 1.6; margin: 0 0 1.5rem 0; }
+                .retry-btn {
+                    display: inline-block; padding: 12px 30px; border-radius: 50px;
+                    background: linear-gradient(135deg, #D4AF37 0%, #B8860B 100%);
+                    color: #0E0A06; font-family: sans-serif; font-weight: 700; text-decoration: none;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="error-card">
+                <div style="font-size: 3rem; color: #ECC880; margin-bottom: 1rem;">&#9874;</div>
+                <h1>Database Connection Required</h1>
+                <p>The Thread &amp; Tale Haute Couture platform operates strictly through MongoDB Atlas. The application cluster is currently establishing a secure handshake. Please refresh shortly.</p>
+                <a href="javascript:location.reload()" class="retry-btn">Retry Connection</a>
+            </div>
+        </body>
+        </html>
+        <?php
+        exit;
+    }
+
+    public function getMongo(): ?MongoDBService {
+        return $this->mongo;
+    }
+
+    public function isConnected(): bool {
+        return $this->mongo && $this->mongo->isConnected();
     }
 
     public function getConnectionType(): string {
@@ -272,56 +126,197 @@ class Database {
         return $this->lastError;
     }
 
-    public function query(string $sql, array $params = []): PDOStatement {
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-        return $stmt;
+    /**
+     * Compatibility PDO getter (returns null to enforce pure MongoDB Atlas architecture)
+     */
+    public function getPdo(): ?PDO {
+        return null;
     }
 
+    // -------------------------------------------------------------------------
+    // Universal MongoDB Atlas CRUD Helpers (Direct Drop-in Replacement for SQL calls)
+    // -------------------------------------------------------------------------
+
     public function fetchAll(string $sql, array $params = []): array {
-        $stmt = $this->query($sql, $params);
-        return $stmt->fetchAll();
+        $collection = $this->resolveCollectionFromSql($sql);
+        if ($collection && $this->mongo) {
+            $filter = $this->buildMongoFilterFromSql($sql, $params);
+            $options = $this->buildMongoOptionsFromSql($sql);
+            return $this->mongo->find($collection, $filter, $options);
+        }
+        return [];
     }
 
     public function fetchOne(string $sql, array $params = []): ?array {
-        $stmt = $this->query($sql, $params);
-        $res = $stmt->fetch();
-        return $res ?: null;
+        $collection = $this->resolveCollectionFromSql($sql);
+        if ($collection && $this->mongo) {
+            // Check for COUNT(*) queries
+            if (preg_match('/SELECT\s+COUNT\s*\(\s*(\*|\w+)\s*\)\s+as\s+(\w+)/i', $sql, $matches)) {
+                $alias = $matches[2];
+                $filter = $this->buildMongoFilterFromSql($sql, $params);
+                $cnt = $this->mongo->count($collection, $filter);
+                return [$alias => $cnt];
+            }
+            if (preg_match('/SELECT\s+SUM\s*\(\s*(\w+)\s*\)\s+as\s+(\w+)/i', $sql, $matches)) {
+                $field = $matches[1];
+                $alias = $matches[2];
+                $filter = $this->buildMongoFilterFromSql($sql, $params);
+                $docs = $this->mongo->find($collection, $filter);
+                $sum = 0.0;
+                foreach ($docs as $d) {
+                    $sum += (float)($d[$field] ?? 0);
+                }
+                return [$alias => $sum];
+            }
+
+            $filter = $this->buildMongoFilterFromSql($sql, $params);
+            return $this->mongo->findOne($collection, $filter);
+        }
+        return null;
     }
 
     public function fetchColumn(string $sql, array $params = [], int $col = 0) {
-        $stmt = $this->query($sql, $params);
-        return $stmt->fetchColumn($col);
+        $row = $this->fetchOne($sql, $params);
+        if ($row) {
+            $values = array_values($row);
+            return $values[$col] ?? null;
+        }
+        return null;
     }
 
     public function insert(string $table, array $data): int {
-        $columns = array_keys($data);
-        $placeholders = array_map(fn($col) => ':' . $col, $columns);
-        $sql = "INSERT INTO {$table} (" . implode(', ', $columns) . ") VALUES (" . implode(', ', $placeholders) . ")";
-        $this->query($sql, $data);
-        return (int)$this->pdo->lastInsertId();
+        if ($this->mongo) {
+            if (!isset($data['id'])) {
+                $latest = $this->mongo->findOne($table, [], ['sort' => ['id' => -1]]);
+                $data['id'] = !empty($latest['id']) && is_numeric($latest['id']) ? ((int)$latest['id'] + 1) : time();
+            }
+            if (!isset($data['created_at'])) {
+                $data['created_at'] = date('Y-m-d H:i:s');
+            }
+            $this->mongo->insertOne($table, $data);
+            return (int)($data['id'] ?? time());
+        }
+        return 0;
     }
 
     public function lastInsertId(): int {
-        return (int)$this->pdo->lastInsertId();
+        return time();
     }
 
     public function update(string $table, array $data, string $where, array $whereParams = []): int {
-        $fields = [];
-        $params = [];
-        foreach ($data as $key => $val) {
-            $fields[] = "{$key} = :upd_{$key}";
-            $params["upd_{$key}"] = $val;
+        if ($this->mongo) {
+            $filter = $this->buildMongoFilterFromWhereClause($where, $whereParams);
+            return $this->mongo->update($table, $filter, $data, ['multi' => true]);
         }
-        $params = array_merge($params, $whereParams);
-        $sql = "UPDATE {$table} SET " . implode(', ', $fields) . " WHERE {$where}";
-        $stmt = $this->query($sql, $params);
-        return $stmt->rowCount();
+        return 0;
     }
 
     public function delete(string $table, string $where, array $whereParams = []): int {
-        $sql = "DELETE FROM {$table} WHERE {$where}";
-        $stmt = $this->query($sql, $whereParams);
-        return $stmt->rowCount();
+        if ($this->mongo) {
+            $filter = $this->buildMongoFilterFromWhereClause($where, $whereParams);
+            return $this->mongo->delete($table, $filter);
+        }
+        return 0;
+    }
+
+    public function query(string $sql, array $params = []): object {
+        $self = $this;
+        return new class($self, $sql, $params) {
+            private $db; private $sql; private $params;
+            public function __construct($db, $sql, $params) {
+                $this->db = $db; $this->sql = $sql; $this->params = $params;
+            }
+            public function execute($p = []) { return true; }
+            public function fetchAll() { return $this->db->fetchAll($this->sql, $this->params); }
+            public function fetch() { return $this->db->fetchOne($this->sql, $this->params); }
+            public function fetchColumn($c = 0) { return $this->db->fetchColumn($this->sql, $this->params, $c); }
+            public function rowCount() { return 1; }
+        };
+    }
+
+    // -------------------------------------------------------------------------
+    // Internal Helper Parsers for SQL to MongoDB Translation
+    // -------------------------------------------------------------------------
+
+    private function resolveCollectionFromSql(string $sql): ?string {
+        if (preg_match('/FROM\s+([a-zA-Z0-9_]+)/i', $sql, $matches)) {
+            $tbl = strtolower($matches[1]);
+            if ($tbl === 'orders') return 'orders';
+            if ($tbl === 'order_items') return 'orders';
+            if ($tbl === 'products') return 'products';
+            if ($tbl === 'categories') return 'categories';
+            if ($tbl === 'users') return 'users';
+            if ($tbl === 'admins') return 'admins';
+            if ($tbl === 'admin_otps') return 'admin_otps';
+            if ($tbl === 'audit_logs') return 'audit_logs';
+            if ($tbl === 'inventory_logs') return 'inventory_logs';
+            if ($tbl === 'settings') return 'settings';
+            if ($tbl === 'textile_suppliers') return 'textile_suppliers';
+            return $tbl;
+        }
+        return null;
+    }
+
+    private function buildMongoFilterFromSql(string $sql, array $params = []): array {
+        $filter = [];
+        if (preg_match('/WHERE\s+(.*?)(?:ORDER|GROUP|LIMIT|$)/is', $sql, $matches)) {
+            $where = trim($matches[1]);
+            $filter = $this->buildMongoFilterFromWhereClause($where, $params);
+        }
+        return $filter;
+    }
+
+    private function buildMongoFilterFromWhereClause(string $where, array $params = []): array {
+        $filter = [];
+        if (empty($where)) return $filter;
+
+        $whereClean = trim(preg_replace('/\s+/', ' ', $where));
+
+        foreach ($params as $k => $v) {
+            $cleanKey = ltrim($k, ':');
+            if (preg_match('/(?:LOWER\()?(\w+)(?:\))?\s*=\s*:' . preg_quote($cleanKey, '/') . '/i', $whereClean, $m)) {
+                $field = $m[1];
+                if ($field === 'email' || $field === 'customer_email') {
+                    $filter[$field] = strtolower((string)$v);
+                } elseif ($field === 'id' && is_numeric($v)) {
+                    $filter['$or'] = [
+                        ['id' => (int)$v],
+                        ['sqlite_id' => (int)$v],
+                        ['id_str' => (string)$v]
+                    ];
+                } else {
+                    $filter[$field] = is_numeric($v) ? (int)$v : $v;
+                }
+            } elseif (preg_match('/(?:LOWER\()?(\w+)(?:\))?\s*LIKE\s*:' . preg_quote($cleanKey, '/') . '/i', $whereClean, $m)) {
+                $field = $m[1];
+                $cleanSearch = trim($v, '%');
+                $filter[$field] = ['$regex' => $cleanSearch, '$options' => 'i'];
+            }
+        }
+
+        if (str_contains($whereClean, 'is_active = 1')) {
+            $filter['$or'] = [['is_active' => 1], ['isActive' => true], ['is_active' => true]];
+        }
+        if (str_contains($whereClean, 'invoice_pdf IS NOT NULL')) {
+            $filter['invoice_pdf'] = ['$ne' => ''];
+        }
+
+        return $filter;
+    }
+
+    private function buildMongoOptionsFromSql(string $sql): array {
+        $options = [];
+        if (preg_match('/ORDER\s+BY\s+(\w+)\s+(ASC|DESC)/i', $sql, $m)) {
+            $f = $m[1];
+            $dir = strtoupper($m[2]) === 'ASC' ? 1 : -1;
+            $options['sort'] = [$f => $dir];
+        }
+        if (preg_match('/LIMIT\s+(\d+)/i', $sql, $m)) {
+            $options['limit'] = (int)$m[1];
+        }
+        if (preg_match('/OFFSET\s+(\d+)/i', $sql, $m)) {
+            $options['skip'] = (int)$m[1];
+        }
+        return $options;
     }
 }

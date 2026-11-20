@@ -915,28 +915,32 @@ $total = $subtotal + $shipping;
             </div>
         </form>
 
-        <!-- Celebration Modal -->
-        <div id="orderSuccessCelebrationModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); z-index: 100000; align-items: center; justify-content: center; padding: 20px;">
-            <div style="background: #FFFDF9; border: 2px solid #C59B27; border-radius: 24px; padding: 3rem 2.5rem; max-width: 540px; width: 100%; text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.3); animation: scaleUp 0.35s ease;">
-                <div style="width: 80px; height: 80px; border-radius: 50%; background: rgba(16, 185, 129, 0.15); color: #10B981; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; margin: 0 auto 1.5rem;">
-                    <i class="fas fa-check-circle"></i>
-                </div>
-                <h2 style="font-family: 'Playfair Display', serif; font-size: 1.9rem; color: #1A120B; margin-bottom: 0.5rem;">Order Successfully Placed!</h2>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #B68620; margin-bottom: 1.25rem;" id="successOrderNum">ORD-20261103</div>
+        <!-- Celebration Modal with Lottie Animation -->
+        <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+        <div id="orderSuccessCelebrationModal" style="display: none; position: fixed; inset: 0; background: rgba(18, 12, 8, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 100000; align-items: center; justify-content: center; padding: 20px;">
+            <div style="background: #FFFFFF; border: 2px solid #C5A059; border-radius: 28px; padding: 2.75rem 2.25rem; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,0.45); animation: scaleUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);">
                 
-                <p style="color: #4A3B2C; font-size: 1rem; line-height: 1.6; margin-bottom: 1.5rem;">
-                    <strong>Your order will be delivered within 1 or 2 days arrival!</strong><br>
-                    Official Tax Invoice has been generated and dispatched to your email and admin panel.
+                <!-- Pure Lottie Checkmark / Celebration Animation -->
+                <div style="width: 140px; height: 140px; margin: 0 auto 0.5rem; display: flex; align-items: center; justify-content: center;">
+                    <lottie-player src="https://assets10.lottiefiles.com/packages/lf20_s2lryxtd.json" background="transparent" speed="1" style="width: 140px; height: 140px;" autoplay></lottie-player>
+                </div>
+
+                <h2 style="font-family: 'Playfair Display', serif; font-size: 1.85rem; color: #1A120B; margin: 0 0 0.4rem 0;">Order Successfully Placed!</h2>
+                <div style="font-size: 1.15rem; font-weight: 800; color: #B68620; margin-bottom: 1rem;" id="successOrderNum">ORD-20261103</div>
+                
+                <p style="color: #4A3B2C; font-size: 0.95rem; line-height: 1.6; margin-bottom: 1.5rem;">
+                    <strong>Your bespoke attire order will arrive within 1 or 2 business days!</strong><br>
+                    Official Tax Invoice PDF has been generated and securely attached to your personal profile.
                 </p>
 
-                <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-                    <a id="successInvoiceLink" href="#" target="_blank" style="padding: 12px 24px; border-radius: 12px; background: #1A120B; color: #FFFFFF; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
-                        <i class="fas fa-file-pdf" style="color: #C59B27;"></i> Download Invoice PDF
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <a id="successInvoiceLink" href="#" target="_blank" style="padding: 12px 22px; border-radius: 50px; background: #1A120B; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+                        <i class="fas fa-file-pdf" style="color: #C5A059;"></i> Download Invoice PDF
                     </a>
-                    <a href="<?= base_url('client/orders.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: #FAF5EE; color: #1A120B; border: 1.5px solid #C59B27; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
-                        <i class="fas fa-box-open" style="color: #B68620;"></i> View My Orders
+                    <a href="<?= base_url('client/profile.php') ?>" style="padding: 12px 22px; border-radius: 50px; background: #FAF5EE; color: #1A120B; border: 1.5px solid #C5A059; text-decoration: none; font-weight: 700; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px;">
+                        <i class="fas fa-user-circle" style="color: #B68620;"></i> View in Profile
                     </a>
-                    <a href="<?= base_url('client/index.php') ?>" style="padding: 12px 24px; border-radius: 12px; background: linear-gradient(135deg, #B68620, #C59B27); color: #FFFFFF; text-decoration: none; font-weight: 700;">
+                    <a href="<?= base_url('client/index.php') ?>" style="padding: 12px 22px; border-radius: 50px; background: linear-gradient(135deg, #B68620, #C59B27); color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 0.88rem;">
                         Continue Shopping
                     </a>
                 </div>
@@ -1389,7 +1393,7 @@ function renderCheckoutItems() {
     listEl.innerHTML = '';
     let subtotal = 0;
 
-    ACTIVE_CHECKOUT_ITEMS.forEach(item => {
+    ACTIVE_CHECKOUT_ITEMS.forEach((item, index) => {
         const qty = parseInt(item.quantity) || 1;
         const price = parseFloat(item.price) || 0;
         const rowTotal = qty * price;
@@ -1410,14 +1414,22 @@ function renderCheckoutItems() {
             <img src="${itemImg}" alt="${item.name}" class="preview-thumb">
             <div class="preview-meta">
                 <div class="preview-name">${item.name}</div>
-                <div class="preview-sub">
-                    <span style="background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 1px 6px; border-radius: 4px; font-weight: 800; font-size: 0.75rem;">
-                        ${itemSize} &times; ${qty}
+                <div class="preview-sub" style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+                    <span style="background: rgba(182, 134, 32, 0.12); color: #B68620; padding: 2px 7px; border-radius: 4px; font-weight: 800; font-size: 0.75rem;">
+                        ${itemSize}
                     </span>
-                    <span>&#8377;${price.toLocaleString('en-IN', {minimumFractionDigits: 2})} each</span>
+                    <div style="display:inline-flex; align-items:center; border:1px solid #D6AC63; border-radius:4px; overflow:hidden; background:#FFFDF9;">
+                        <button type="button" onclick="updateCheckoutQty(${index}, -1)" style="border:none; background:transparent; padding:0 6px; font-weight:bold; cursor:pointer; color:#8C6A29;">&minus;</button>
+                        <span style="padding:0 6px; font-size:0.8rem; font-weight:bold; color:#1A120B;">${qty}</span>
+                        <button type="button" onclick="updateCheckoutQty(${index}, 1)" style="border:none; background:transparent; padding:0 6px; font-weight:bold; cursor:pointer; color:#8C6A29;">&#43;</button>
+                    </div>
+                    <span>&#8377;${price.toLocaleString('en-IN', {minimumFractionDigits: 2})}</span>
                 </div>
             </div>
-            <div class="preview-price">&#8377;${rowTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+            <div style="text-align:right;">
+                <div class="preview-price">&#8377;${rowTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+                <button type="button" onclick="removeCheckoutItem(${index})" style="background:none; border:none; color:#DC2626; font-size:0.75rem; cursor:pointer; margin-top:4px; text-decoration:underline;">Remove</button>
+            </div>
         `;
         listEl.appendChild(row);
     });
@@ -1439,6 +1451,30 @@ function renderCheckoutItems() {
 
     const totalEl = document.getElementById('checkoutGrandTotalText');
     if (totalEl) totalEl.innerHTML = '&#8377;' + grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
+}
+
+function updateCheckoutQty(index, delta) {
+    if (!ACTIVE_CHECKOUT_ITEMS || !ACTIVE_CHECKOUT_ITEMS[index]) return;
+    let curr = parseInt(ACTIVE_CHECKOUT_ITEMS[index].quantity) || 1;
+    curr += delta;
+    if (curr <= 0) {
+        removeCheckoutItem(index);
+        return;
+    }
+    ACTIVE_CHECKOUT_ITEMS[index].quantity = curr;
+    if (window.CartStore) {
+        window.CartStore.saveItems(ACTIVE_CHECKOUT_ITEMS);
+    }
+    renderCheckoutItems();
+}
+
+function removeCheckoutItem(index) {
+    if (!ACTIVE_CHECKOUT_ITEMS || !ACTIVE_CHECKOUT_ITEMS[index]) return;
+    ACTIVE_CHECKOUT_ITEMS.splice(index, 1);
+    if (window.CartStore) {
+        window.CartStore.saveItems(ACTIVE_CHECKOUT_ITEMS);
+    }
+    renderCheckoutItems();
 }
 
 function initLocationDropdowns() {
