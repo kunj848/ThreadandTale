@@ -327,6 +327,7 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         is_dark_accent = cv2.dilate(is_dark_accent.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))) > 0
 
     # 2. White inner placket / brand labels / collar tags:
+    # Only treat as contrast placket if the overall garment itself is NOT white!
     r_ch = bgr[:, :, 2].astype(np.int16)
     g_ch = bgr[:, :, 1].astype(np.int16)
     b_ch = bgr[:, :, 0].astype(np.int16)
@@ -335,7 +336,18 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     diff_rb = np.abs(r_ch - b_ch)
     max_channel_diff = np.maximum.reduce([diff_rg, diff_gb, diff_rb])
     min_channel_val = np.minimum.reduce([r_ch, g_ch, b_ch])
-    is_white_placket = (feathered_mask > 20) & (max_channel_diff <= 18) & (min_channel_val >= 190)
+    
+    # Calculate white pixel ratio inside the garment
+    garment_px_count = max(int(np.sum(feathered_mask > 20)), 1)
+    white_px_candidates = (feathered_mask > 20) & (max_channel_diff <= 20) & (min_channel_val >= 180)
+    white_ratio = float(np.sum(white_px_candidates)) / garment_px_count
+
+    # If > 35% of the garment is white, the garment itself is white (e.g. white dress, child frock, white kurti)
+    # Do NOT exclude white pixels as placket in white garments!
+    if white_ratio > 0.35:
+        is_white_placket = np.zeros((h_img, w_img), dtype=bool)
+    else:
+        is_white_placket = (feathered_mask > 20) & (max_channel_diff <= 18) & (min_channel_val >= 195)
 
     # 3. Model Scene Shoulder / Background Exclusion:
     is_bg_shoulder_spill = np.zeros((h_img, w_img), dtype=bool)
@@ -394,6 +406,7 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     vals = orig_L[is_recolor_area]
     med_L = float(np.median(vals)) if len(vals) > 0 else 100.0
     S = orig_L / max(med_L, 1.0)
+    is_light_base = med_L > 180.0
 
     if t_s < 25:
         # Grayscale / White / Black (#000000 / #111827 / #FFFFFF)
@@ -402,7 +415,11 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         new_b = np.full((h_img, w_img), 128.0, dtype=np.float32)
         if t_v < 50:
             # HD Luxury Jet Black (#000000): Preserves rich realistic fabric folds, highlights and texture
-            black_target_L = np.clip(38.0 * (S ** 1.15) + detail_L * 1.45, 12.0, 115.0)
+            if is_light_base:
+                norm_f = np.clip((orig_L - 150.0) / 95.0, 0.0, 1.25)
+                black_target_L = np.clip(32.0 + (norm_f - 0.70) * 22.0 + detail_L * 1.35, 12.0, 95.0)
+            else:
+                black_target_L = np.clip(38.0 * (S ** 1.15) + detail_L * 1.45, 12.0, 115.0)
             new_L = np.where(is_recolor_area, black_target_L, orig_L)
         elif t_v > 220:
             # Pure / Ivory White (#FFFFFF)
@@ -416,14 +433,19 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         recolored_bgr = cv2.cvtColor(recolored_lab, cv2.COLOR_LAB2BGR).astype(np.float32)
     else:
         # Chromatic colors (Purple, Crimson, Cyan Teal, Mustard, Royal Navy, etc.)
-        # 100% Target Color Lightness & Depth
-        new_L_smooth = t_L * (S ** 0.95)
-        new_L_fabric = np.clip(new_L_smooth + detail_L * 1.35, 10.0, 250.0)
-
-        # 100% Exact Target Color Chroma (Zero Color Mismatch):
-        chroma_scale = np.clip(S ** 0.25, 0.80, 1.05)
-        calc_a = 128.0 + (t_a - 128.0) * chroma_scale
-        calc_b = 128.0 + (t_b - 128.0) * chroma_scale
+        if is_light_base:
+            # On white/pastel garments: dye the fabric cleanly with target L* and preserve shadow folds
+            norm_fold = np.clip((orig_L - 160.0) / 95.0, 0.0, 1.25)
+            new_L_fabric = np.clip(t_L + (norm_fold - 0.70) * 35.0 + detail_L * 1.25, 15.0, 250.0)
+            calc_a = np.full((h_img, w_img), t_a, dtype=np.float32)
+            calc_b = np.full((h_img, w_img), t_b, dtype=np.float32)
+        else:
+            # On medium/dark garments: scaled brightness & chroma
+            new_L_smooth = t_L * (S ** 0.95)
+            new_L_fabric = np.clip(new_L_smooth + detail_L * 1.35, 10.0, 250.0)
+            chroma_scale = np.clip(S ** 0.25, 0.80, 1.05)
+            calc_a = 128.0 + (t_a - 128.0) * chroma_scale
+            calc_b = 128.0 + (t_b - 128.0) * chroma_scale
 
         new_L = np.where(is_recolor_area, new_L_fabric, orig_L)
         new_a = np.where(is_recolor_area, calc_a, lab_orig[:, :, 1])
