@@ -349,16 +349,8 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     else:
         is_white_placket = (feathered_mask > 20) & (max_channel_diff <= 18) & (min_channel_val >= 195)
 
-    # 3. Model Scene Shoulder / Background Exclusion:
-    is_bg_shoulder_spill = np.zeros((h_img, w_img), dtype=bool)
-    if not is_studio:
-        shoulder_zone = np.zeros((h_img, w_img), dtype=bool)
-        shoulder_zone[:int(h_img * 0.38), :int(w_img * 0.44)] = True
-        diff_br = np.abs(bgr[:, :, 0].astype(np.int16) - bgr[:, :, 2].astype(np.int16))
-        is_bg_shoulder_spill = shoulder_zone & (feathered_mask > 20) & (orig_s < 45) & (diff_br < 12)
-
     # Recolor area applies cleanly across the ENTIRE garment fabric:
-    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket) & (~is_bg_shoulder_spill)
+    is_recolor_area = (feathered_mask > 20) & (~is_dark_accent) & (~is_white_placket)
 
     # Clean crisp white placket: neutralize any dye tint so it remains pure clean white contrast
     crisp_white = bgr.copy().astype(np.float32)
