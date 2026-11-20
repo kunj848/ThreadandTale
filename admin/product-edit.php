@@ -782,12 +782,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $savedColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
                         }
                         if (!is_array($savedColors)) $savedColors = [];
-                        if (empty($savedColors)) {
-                            $savedColors = [
-                                ['name' => 'Royal Navy Blue', 'hex' => '#1E3A8A'],
-                                ['name' => 'Antique Gold', 'hex' => '#B68620']
-                            ];
-                        }
                     ?>
                     <div class="epi-card">
                         <div class="epi-section-head">

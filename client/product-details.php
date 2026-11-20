@@ -50,64 +50,71 @@ if (empty($gallery)) {
     $gallery = [$imgMain];
 }
 
-// Parse Dynamic Colors from DB with smart multi-variant image mapping
-$colors = [];
-if (!empty($product['colors'])) {
-    $parsedColors = is_string($product['colors']) ? json_decode($product['colors'], true) : $product['colors'];
-    if (is_array($parsedColors)) {
-        foreach ($parsedColors as $col) {
-            $cName = is_array($col) ? ($col['name'] ?? '') : '';
-            $cHex = is_array($col) ? ($col['hex'] ?? '') : (is_string($col) ? $col : '');
-            $cImage = is_array($col) && !empty($col['image']) ? asset($col['image']) : '';
+// ==============================================================================
+// 1. DYNAMIC PRODUCT VARIANTS FROM MONGODB ATLAS (Strict Image-First Architecture)
+// STRICT REQUIREMENT: NO STATIC COLORS, NO STATIC IMAGES, NO HARDCODED VARIANTS.
+// ==============================================================================
+$variants = [];
+$rawVariantsData = !empty($product['colors']) ? $product['colors'] : (!empty($product['color_variants']) ? $product['color_variants'] : []);
+if (!empty($rawVariantsData)) {
+    $parsedVariants = is_string($rawVariantsData) ? json_decode($rawVariantsData, true) : $rawVariantsData;
+    if (is_array($parsedVariants)) {
+        foreach ($parsedVariants as $vItem) {
+            $vItem = (array)$vItem;
+            $vName = trim($vItem['name'] ?? '');
+            $vHex = trim($vItem['hex'] ?? ($vItem['color'] ?? ''));
+            $vRawImg = trim($vItem['image'] ?? ($vItem['image_url'] ?? ''));
+            $vImg = !empty($vRawImg) ? asset($vRawImg) : '';
 
-            $cGallery = [];
-            if (is_array($col) && !empty($col['gallery'])) {
-                $rawGal = is_array($col['gallery']) ? $col['gallery'] : json_decode($col['gallery'], true);
+            $vGallery = [];
+            if (!empty($vItem['gallery'])) {
+                $rawGal = is_array($vItem['gallery']) ? $vItem['gallery'] : json_decode($vItem['gallery'], true);
                 if (is_array($rawGal)) {
                     foreach ($rawGal as $gItem) {
-                        if (!empty($gItem)) {
-                            $cGallery[] = asset($gItem);
+                        $gPath = is_array($gItem) ? ($gItem['secure_url'] ?? ($gItem['url'] ?? ($gItem['image'] ?? ''))) : (is_string($gItem) ? $gItem : '');
+                        if (!empty($gPath)) {
+                            $vGallery[] = asset($gPath);
                         }
                     }
                 }
             }
-            if (empty($cGallery) && !empty($cImage)) {
-                $cGallery = [$cImage];
+            if (empty($vGallery) && !empty($vImg)) {
+                $vGallery = [$vImg];
             }
 
-            // Smart color variant image resolution if empty
-            if (empty($cImage)) {
-                $lowerCol = strtolower($cName . ' ' . $cHex);
-                if (strpos($lowerCol, 'violet') !== false || strpos($lowerCol, 'purple') !== false || strpos($lowerCol, '#b626c9') !== false || strpos($lowerCol, '#cf00eb') !== false) {
-                    $cImage = asset('assets/uploads/products/prod_43e329201c95453e_purple.webp');
-                } elseif (strpos($lowerCol, 'green') !== false || strpos($lowerCol, 'mint') !== false || strpos($lowerCol, 'sage') !== false || strpos($lowerCol, '#1bda64') !== false) {
-                    $cImage = asset('assets/uploads/products/prod_43e329201c95453e_green.webp');
-                } elseif (strpos($lowerCol, 'red') !== false || strpos($lowerCol, 'crimson') !== false || strpos($lowerCol, '#df1f11') !== false) {
-                    $cImage = $imgMain;
-                }
-                if (empty($cGallery) && !empty($cImage)) {
-                    $cGallery = [$cImage];
-                }
-            }
+            $vSizes = !empty($vItem['sizes']) ? (is_array($vItem['sizes']) ? $vItem['sizes'] : json_decode($vItem['sizes'], true)) : null;
 
-            if (!empty($cHex)) {
-                $colors[] = [
-                    'hex' => $cHex,
-                    'name' => $cName ?: 'Imperial Finish',
-                    'image' => $cImage,
-                    'gallery' => $cGallery
+            // EXACT PRIORITY LOGIC:
+            // IF variant.image EXISTS AND IS VALID:
+            //     CASE A / CASE C: DISPLAY ACTUAL UPLOADED IMAGE, HIDE COLOR CIRCLE
+            // ELSE IF variant.color EXISTS AND IS VALID:
+            //     CASE B: DISPLAY ACTUAL DATABASE COLOR SWATCH
+            // ELSE:
+            //     CASE D: DO NOT DISPLAY A FAKE SELECTOR
+            if (!empty($vImg)) {
+                $variants[] = [
+                    'type'    => 'image',
+                    'name'    => $vName ?: 'Edition ' . (count($variants) + 1),
+                    'hex'     => $vHex, // preserved as metadata
+                    'image'   => $vImg,
+                    'gallery' => $vGallery,
+                    'sizes'   => $vSizes
+                ];
+            } elseif (!empty($vHex) && preg_match('/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/', $vHex)) {
+                $variants[] = [
+                    'type'    => 'color',
+                    'name'    => $vName ?: $vHex,
+                    'hex'     => $vHex,
+                    'image'   => '',
+                    'gallery' => $vGallery,
+                    'sizes'   => $vSizes
                 ];
             }
         }
     }
 }
-if (empty($colors)) {
-    $colors = [
-        ['hex' => '#df1f11', 'name' => 'Crimson Red', 'image' => $imgMain],
-        ['hex' => '#b626c9', 'name' => 'Lavender Violet', 'image' => asset('assets/uploads/products/prod_43e329201c95453e_purple.webp')],
-        ['hex' => '#1bda64', 'name' => 'Sage Mint', 'image' => asset('assets/uploads/products/prod_43e329201c95453e_green.webp')]
-    ];
-}
+// Legacy alias for any internal reference
+$colors = $variants;
 
 // Parse Product Highlights from database ($product['highlights'])
 $highlights = [];
@@ -117,27 +124,19 @@ if (!empty($product['highlights'])) {
         $highlights = array_filter(array_map('trim', $parsedHighlights));
     }
 }
-if (empty($highlights)) {
-    // Elegant luxury default highlights if not yet populated
-    $highlights = [
-        '100% Premium Pure Cotton & Breathable Weave',
-        'Tailored Regular Fit with Reinforced Seams',
-        'Vibrant Royal Contrast Shade & Fade-Resistant Dyes',
-        'Smart Ribbed Collar & Placket Finish',
-        'Easy Machine & Gentle Hand Wash Care'
-    ];
+
+// Parse Dynamic Variants List and Sizes from database
+$variantsList = [];
+if (!empty($product['variants'])) {
+    $variantsList = is_string($product['variants']) ? json_decode($product['variants'], true) : $product['variants'];
 }
 
-// Parse Dynamic Sizes and Size-specific pricing
 $sizes = [];
 if (!empty($product['sizes'])) {
     $parsedSizes = is_string($product['sizes']) ? json_decode($product['sizes'], true) : $product['sizes'];
     if (is_array($parsedSizes)) {
         $sizes = $parsedSizes;
     }
-}
-if (empty($sizes)) {
-    $sizes = ['S', 'M', 'L', 'XL'];
 }
 
 // Compute dynamic stock per size (Disable size if stock < 5)
@@ -157,11 +156,6 @@ $sizePriceMap = [];
 $dbSizePrices = [];
 if (!empty($product['size_prices'])) {
     $dbSizePrices = is_string($product['size_prices']) ? json_decode($product['size_prices'], true) : (array)$product['size_prices'];
-}
-
-$variantsList = [];
-if (!empty($product['variants'])) {
-    $variantsList = is_string($product['variants']) ? json_decode($product['variants'], true) : $product['variants'];
 }
 
 $standardIncrements = [
@@ -208,9 +202,14 @@ foreach ($sizes as $idx => $s) {
     $sizePriceMap[$s] = round($basePrice + $inc, 2);
 }
 
-// Initial active size defaults to 'S' if present, otherwise first size
-$initialSelectedSize = in_array('S', $sizes) ? 'S' : ($sizes[0] ?? 'M');
-$activePrice = $sizePriceMap[$initialSelectedSize] ?? $basePrice;
+// Initial active size defaults to 'S' if present, otherwise first available size
+$initialSelectedSize = !empty($sizes) ? (in_array('S', $sizes) ? 'S' : $sizes[0]) : '';
+$activePrice = (!empty($initialSelectedSize) && isset($sizePriceMap[$initialSelectedSize])) ? $sizePriceMap[$initialSelectedSize] : $basePrice;
+
+// Initial active variant defaults
+$initialVariant = !empty($variants) ? $variants[0] : null;
+$initialVariantName = $initialVariant ? $initialVariant['name'] : 'Standard Edition';
+$initialVariantImage = ($initialVariant && !empty($initialVariant['image'])) ? $initialVariant['image'] : $imgMain;
 
 // Related / Complete The Golden Look Creations
 $relatedCatalog = ProductService::getProducts(['status' => 'active'], 1, 6);
@@ -563,14 +562,72 @@ body {
     border-color: var(--detail-gold);
 }
 
-/* Color Swatches Palette */
-.atelier-swatches-section {
+/* Dynamic Image-Based Variant Selectors & Color Swatches */
+.atelier-swatches-section, .atelier-variants-section {
     margin-bottom: 1.75rem;
 }
-.swatches-flex {
+.swatches-flex, .variants-selector-flex {
     display: flex;
     gap: 12px;
     align-items: center;
+    flex-wrap: wrap;
+}
+.atelier-variant-thumb {
+    width: 62px;
+    height: 76px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1.5px solid var(--detail-border);
+    background: var(--detail-card-inner);
+    cursor: pointer;
+    padding: 0;
+    margin: 0;
+    transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    opacity: 0.82;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.atelier-variant-thumb:hover {
+    opacity: 1;
+    border-color: var(--detail-gold);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.atelier-variant-thumb.active {
+    opacity: 1;
+    border: 2px solid var(--detail-gold-light);
+    box-shadow: 0 0 16px rgba(197, 160, 89, 0.45);
+    transform: translateY(-2px) scale(1.02);
+}
+.variant-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.variant-thumb-name-tooltip {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(14, 9, 6, 0.95);
+    color: var(--detail-text-gold);
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--detail-border);
+    pointer-events: none;
+    z-index: 10;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+.atelier-variant-thumb:hover .variant-thumb-name-tooltip {
+    display: block;
 }
 .atelier-color-dot {
     width: 34px;
@@ -581,6 +638,8 @@ body {
     outline: 1.5px solid rgba(197, 160, 89, 0.35);
     transition: all 0.25s ease;
     position: relative;
+    padding: 0;
+    margin: 0;
 }
 .atelier-color-dot.active, .atelier-color-dot:hover {
     outline-color: var(--detail-gold-light);
@@ -1217,7 +1276,8 @@ body {
                     </div>
                 </div>
 
-                <!-- Product Highlights Section (Replacing Silhouette Department / Handcrafted Heritage) -->
+                <!-- Product Highlights Section -->
+                <?php if (!empty($highlights)): ?>
                 <div class="atelier-highlights-section" style="margin-bottom: 1.75rem;">
                     <div class="section-mini-heading">
                         <span>Product Highlights &amp; Key Features</span>
@@ -1235,29 +1295,62 @@ body {
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <?php endif; ?>
 
-                <!-- Color Palette -->
-                <div class="atelier-swatches-section">
+                <!-- Dynamic Image-First Product Variant Selector from MongoDB Atlas -->
+                <?php if (!empty($variants)): 
+                    $hasImageVariants = false;
+                    foreach ($variants as $v) {
+                        if ($v['type'] === 'image') {
+                            $hasImageVariants = true;
+                            break;
+                        }
+                    }
+                ?>
+                <div class="atelier-variants-section">
                     <div class="section-mini-heading">
-                        <span>Palette &amp; Finishes</span>
-                        <span id="selectedColorLabel" style="color: var(--detail-text-gold);"><?= e($colors[0]['name'] ?: 'Imperial Finish') ?></span>
+                        <span><?= $hasImageVariants ? 'Select Variant / Edition' : 'Palette &amp; Finishes' ?></span>
+                        <span id="selectedVariantLabel" style="color: var(--detail-text-gold); font-weight: 600;"><?= e($initialVariantName) ?></span>
                     </div>
-                    <div class="swatches-flex">
-                        <?php foreach ($colors as $idx => $c): ?>
-                            <div class="atelier-color-dot <?= $idx === 0 ? 'active' : '' ?>" 
-                                 style="background: <?= e($c['hex']) ?>;" 
-                                 title="<?= e($c['name'] ?: $c['hex']) ?>"
-                                 data-color-name="<?= e($c['name'] ?: $c['hex']) ?>"
-                                 data-color-hex="<?= e($c['hex']) ?>"
-                                 data-color-img="<?= e($c['image']) ?>"
-                                 data-color-gallery="<?= htmlspecialchars(json_encode($c['gallery'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
-                                 onclick="selectAtelierColor(this)">
-                            </div>
+                    <div class="variants-selector-flex">
+                        <?php foreach ($variants as $idx => $v): ?>
+                            <?php if ($v['type'] === 'image'): ?>
+                                <!-- CASE A & CASE C: Actual Uploaded Variant Image Thumbnail -->
+                                <button type="button" 
+                                        class="atelier-variant-thumb <?= $idx === 0 ? 'active' : '' ?>"
+                                        title="<?= e($v['name']) ?>"
+                                        data-variant-idx="<?= $idx ?>"
+                                        data-variant-name="<?= e($v['name']) ?>"
+                                        data-variant-img="<?= e($v['image']) ?>"
+                                        data-variant-hex="<?= e($v['hex']) ?>"
+                                        data-variant-gallery="<?= htmlspecialchars(json_encode($v['gallery'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
+                                        data-variant-sizes="<?= htmlspecialchars(json_encode($v['sizes'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
+                                        onclick="selectProductVariant(this)">
+                                    <img src="<?= e($v['image']) ?>" alt="<?= e($v['name']) ?>" class="variant-thumb-img" loading="lazy">
+                                    <span class="variant-thumb-name-tooltip"><?= e($v['name']) ?></span>
+                                </button>
+                            <?php elseif ($v['type'] === 'color'): ?>
+                                <!-- CASE B: Database Color Swatch -->
+                                <button type="button" 
+                                        class="atelier-color-dot <?= $idx === 0 ? 'active' : '' ?>" 
+                                        style="background: <?= e($v['hex']) ?>;" 
+                                        title="<?= e($v['name'] ?: $v['hex']) ?>"
+                                        data-variant-idx="<?= $idx ?>"
+                                        data-variant-name="<?= e($v['name'] ?: $v['hex']) ?>"
+                                        data-variant-img=""
+                                        data-variant-hex="<?= e($v['hex']) ?>"
+                                        data-variant-gallery="<?= htmlspecialchars(json_encode($v['gallery'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
+                                        data-variant-sizes="<?= htmlspecialchars(json_encode($v['sizes'] ?? []), ENT_QUOTES, 'UTF-8') ?>"
+                                        onclick="selectProductVariant(this)">
+                                </button>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Size Selection -->
+                <?php if (!empty($sizes)): ?>
                 <div class="atelier-sizes-section">
                     <div class="section-mini-heading">
                         <span>Select Size (Salon Guide)</span>
@@ -1287,6 +1380,7 @@ body {
                         <?php endforeach; ?>
                     </div>
                 </div>
+                <?php endif; ?>
 
                 <!-- Interactive Luxury Quantity Selector -->
                 <div class="atelier-qty-section" style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; background: var(--detail-card-inner); padding: 12px 18px; border-radius: 14px; border: 1px solid var(--detail-border-subtle);">
@@ -1444,8 +1538,8 @@ body {
 // Global State for active size, color and price
 let currentSelectedPrice = <?= (float)$activePrice ?>;
 let currentSelectedSize = '<?= addslashes($initialSelectedSize) ?>';
-let currentSelectedColor = '<?= addslashes($colors[0]['name'] ?? 'Imperial Finish') ?>';
-let currentMainImgUrl = '<?= e($imgMain) ?>';
+let currentSelectedColor = '<?= addslashes($initialVariantName) ?>';
+let currentMainImgUrl = '<?= e($initialVariantImage) ?>';
 
 // Switch Stage Image when clicking thumbnails
 function switchStageImage(src, btn) {
@@ -1462,104 +1556,143 @@ function switchStageImage(src, btn) {
     currentMainImgUrl = src;
 }
 
-// Select Palette Color with Dynamic Image Switch & AI Garment Recoloring
-function selectAtelierColor(dot) {
-    document.querySelectorAll('.atelier-color-dot').forEach(function(d) { d.classList.remove('active'); });
-    dot.classList.add('active');
+// Dynamic Image-Based Variant Selection System
+function selectProductVariant(elem) {
+    // 1. Manage Active Class across all variant buttons
+    document.querySelectorAll('.atelier-variant-thumb, .atelier-color-dot').forEach(function(el) {
+        el.classList.remove('active');
+    });
+    elem.classList.add('active');
 
-    const colorName = dot.getAttribute('data-color-name') || 'Imperial Finish';
-    const colorImg = (dot.getAttribute('data-color-img') || '').trim();
-    const colorHex = (dot.getAttribute('data-color-hex') || '').trim();
+    // 2. Extract Variant Metadata
+    var vName = elem.getAttribute('data-variant-name') || 'Standard Edition';
+    var vImg = (elem.getAttribute('data-variant-img') || '').trim();
+    var vHex = (elem.getAttribute('data-variant-hex') || '').trim();
+    var vGalleryRaw = elem.getAttribute('data-variant-gallery') || '';
+    var vSizesRaw = elem.getAttribute('data-variant-sizes') || '';
 
-    currentSelectedColor = colorName;
-    const label = document.getElementById('selectedColorLabel');
-    if (label) label.innerText = colorName;
+    currentSelectedColor = vName;
+    var label = document.getElementById('selectedVariantLabel') || document.getElementById('selectedColorLabel');
+    if (label) label.innerText = vName;
 
-    // Multi-View Gallery update for this specific color variant
-    const galRaw = dot.getAttribute('data-color-gallery');
-    let galImgs = [];
+    // 3. Multi-View Gallery update if variant has gallery
+    var galImgs = [];
     try {
-        if (galRaw) galImgs = JSON.parse(galRaw);
+        if (vGalleryRaw) galImgs = JSON.parse(vGalleryRaw);
     } catch(e) {}
 
     if (Array.isArray(galImgs) && galImgs.length > 0) {
-        const strip = document.querySelector('.thumbnail-strip');
+        var strip = document.querySelector('.thumbnail-strip');
         if (strip) {
             strip.innerHTML = '';
             galImgs.forEach(function(gUrl, gIdx) {
-                const btn = document.createElement('button');
+                var btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'thumb-btn' + (gIdx === 0 ? ' active' : '');
                 btn.onclick = function() { switchStageImage(gUrl, btn); };
-                btn.innerHTML = `<img src="${gUrl}" alt="${colorName} View ${gIdx + 1}">`;
+                btn.innerHTML = '<img src="' + gUrl + '" alt="' + vName + ' View ' + (gIdx + 1) + '">';
                 strip.appendChild(btn);
             });
         }
     }
 
-    const main = document.getElementById('mainStageImg');
-    if (!main) return;
+    // 4. Update Main Stage Image
+    var main = document.getElementById('mainStageImg');
+    if (main) {
+        main.style.transition = 'opacity 0.2s ease, filter 0.25s ease';
+        main.style.opacity = '0.5';
 
-    main.style.transition = 'opacity 0.2s ease, filter 0.25s ease';
-    main.style.opacity = '0.5';
-
-    if (colorImg && colorImg !== '') {
-        // High priority: Test if the color image loads properly before swapping
-        var testImg = new Image();
-        testImg.onload = function() {
-            main.style.filter = 'none';
-            main.src = colorImg;
-            main.style.opacity = '1';
-            currentMainImgUrl = colorImg;
-        };
-        testImg.onerror = function() {
-            // Remote image not accessible (e.g. 404/403 or deployment in-progress):
-            // Fallback immediately to high-fidelity instant CSS dye on the existing base image
-            main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
-            fallbackCssRecolor(main, colorHex);
-        };
-        testImg.src = colorImg;
-    } else if (colorHex) {
-        // Secondary priority: Dynamic AI Recoloring
-        const pSlug = '<?= e($slug ?? '') ?>';
-        const pId = '<?= e($product['id'] ?? '') ?>';
-        
-        fetch('<?= base_url("api/products/recolor.php") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams({
-                slug: pSlug,
-                product_id: pId,
-                target_hex: colorHex,
-                color_name: colorName
-            })
-        })
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-            if (data && data.success && data.image_url) {
-                const recoloredUrl = '<?= base_url() ?>/' + data.image_url.replace(/^\.\.\//, '').replace(/^\//, '');
-                var tImg = new Image();
-                tImg.onload = function() {
-                    main.style.filter = 'none';
-                    main.src = recoloredUrl;
-                    main.style.opacity = '1';
-                    currentMainImgUrl = recoloredUrl;
-                };
-                tImg.onerror = function() {
-                    main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
-                    fallbackCssRecolor(main, colorHex);
-                };
-                tImg.src = recoloredUrl;
-            } else {
+        if (vImg && vImg !== '') {
+            // CASE A & CASE C: Actual Uploaded Variant Image
+            var testImg = new Image();
+            testImg.onload = function() {
+                main.style.filter = 'none';
+                main.src = vImg;
+                main.style.opacity = '1';
+                currentMainImgUrl = vImg;
+            };
+            testImg.onerror = function() {
                 main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
-                fallbackCssRecolor(main, colorHex);
-            }
-        })
-        .catch(function(err) {
-            main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
-            fallbackCssRecolor(main, colorHex);
-        });
+                main.style.opacity = '1';
+                if (vHex) fallbackCssRecolor(main, vHex);
+            };
+            testImg.src = vImg;
+        } else if (vHex) {
+            // CASE B: Dynamic AI Recoloring for saved color swatch
+            const pSlug = '<?= e($slug ?? "") ?>';
+            const pId = '<?= e($product["id"] ?? "") ?>';
+            
+            fetch('<?= base_url("api/products/recolor.php") ?>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({
+                    slug: pSlug,
+                    product_id: pId,
+                    target_hex: vHex,
+                    color_name: vName
+                })
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data && data.success && data.image_url) {
+                    const recoloredUrl = '<?= base_url() ?>/' + data.image_url.replace(/^\.\.\//, '').replace(/^\//, '');
+                    var tImg = new Image();
+                    tImg.onload = function() {
+                        main.style.filter = 'none';
+                        main.src = recoloredUrl;
+                        main.style.opacity = '1';
+                        currentMainImgUrl = recoloredUrl;
+                    };
+                    tImg.onerror = function() {
+                        main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
+                        main.style.opacity = '1';
+                        fallbackCssRecolor(main, vHex);
+                    };
+                    tImg.src = recoloredUrl;
+                } else {
+                    main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
+                    main.style.opacity = '1';
+                    fallbackCssRecolor(main, vHex);
+                }
+            })
+            .catch(function(err) {
+                main.src = currentMainImgUrl || '<?= e($imgMain) ?>';
+                main.style.opacity = '1';
+                fallbackCssRecolor(main, vHex);
+            });
+        }
     }
+
+    // 5. Update Variant-Specific Sizes & Stock if defined
+    if (vSizesRaw) {
+        try {
+            var vSizes = JSON.parse(vSizesRaw);
+            if (vSizes && typeof vSizes === 'object' && Object.keys(vSizes).length > 0) {
+                document.querySelectorAll('.atelier-size-pill').forEach(function(pill) {
+                    var sVal = pill.getAttribute('data-size');
+                    if (sVal) {
+                        var upperS = sVal.toUpperCase();
+                        var hasSize = vSizes.hasOwnProperty(upperS) || vSizes.hasOwnProperty(sVal);
+                        var stockVal = hasSize ? parseInt(vSizes[upperS] || vSizes[sVal] || 0) : 0;
+                        if (!hasSize || stockVal < 5) {
+                            pill.classList.add('disabled-low-stock');
+                            pill.disabled = true;
+                            pill.title = 'Size ' + sVal + ' is out of stock in this variant';
+                        } else {
+                            pill.classList.remove('disabled-low-stock');
+                            pill.disabled = false;
+                            pill.removeAttribute('title');
+                        }
+                    }
+                });
+            }
+        } catch(e) {}
+    }
+}
+
+// Backward-compatible alias
+function selectAtelierColor(dot) {
+    selectProductVariant(dot);
 }
 
 function fallbackCssRecolor(main, colorHex) {
