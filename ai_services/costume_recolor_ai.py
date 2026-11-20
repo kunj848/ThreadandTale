@@ -208,7 +208,8 @@ def segment_garment_ai(raw_img):
             )
             pred_seg = upsampled.argmax(dim=1)[0].numpy()
 
-            # Face, Arms, Legs, Pants, and Shoes
+            # Background, Face, Arms, Legs, Pants, and Shoes
+            bg_mask = (pred_seg == 0)
             face_mask = (pred_seg == 11)
             arm_segments = (pred_seg == 14) | (pred_seg == 15)
             pants_mask = (pred_seg == 6) | (pred_seg == 5)
@@ -238,23 +239,24 @@ def segment_garment_ai(raw_img):
             if np.sum(garment_classes) < (h_img * w_img * 0.02):
                 garment_classes = (pred_seg == 5) | (pred_seg == 6)
 
-            # Fabric color model in LAB space for occlusion & hem recovery
+            # Strict preservation: Background (~bg_mask) MUST be fully protected
             lab_img = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
             if np.sum(garment_classes) > 100:
                 med_L = np.median(lab_img[garment_classes, 0])
                 med_a = np.median(lab_img[garment_classes, 1])
                 med_b = np.median(lab_img[garment_classes, 2])
                 chroma_dist = np.sqrt((lab_img[:, :, 1] - med_a)**2 + (lab_img[:, :, 2] - med_b)**2)
-                candidate_fabric = (chroma_dist < 20.0) & (lab_img[:, :, 0] > (med_L * 0.40)) & (~pants_mask) & (~arm_skin) & (~face_mask) & (~shoes_mask) & (~exposed_chest_skin)
-                dilated_core = cv2.dilate(garment_classes.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))) > 0
-                final_garment = (garment_classes | (candidate_fabric & dilated_core)) & (~face_mask) & (~arm_skin) & (~pants_mask) & (~shoes_mask) & (~exposed_chest_skin)
+                candidate_fabric = (chroma_dist < 18.0) & (lab_img[:, :, 0] > (med_L * 0.45)) & (~pants_mask) & (~arm_skin) & (~face_mask) & (~shoes_mask) & (~exposed_chest_skin) & (~bg_mask)
+                dilated_core = cv2.dilate(garment_classes.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))) > 0
+                final_garment = (garment_classes | (candidate_fabric & dilated_core)) & (~face_mask) & (~arm_skin) & (~pants_mask) & (~shoes_mask) & (~exposed_chest_skin) & (~bg_mask)
             else:
-                final_garment = garment_classes & (~face_mask) & (~arm_skin) & (~pants_mask) & (~shoes_mask) & (~exposed_chest_skin)
+                final_garment = garment_classes & (~face_mask) & (~arm_skin) & (~pants_mask) & (~shoes_mask) & (~exposed_chest_skin) & (~bg_mask)
 
             mask_u8 = final_garment.astype(np.uint8) * 255
             mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
             mask_u8 = cv2.morphologyEx(mask_u8, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
             feathered = cv2.GaussianBlur(mask_u8, (3, 3), 0.8)
+            feathered[bg_mask] = 0
             feathered[exposed_chest_skin] = 0
             feathered[arm_skin] = 0
             feathered[pants_mask] = 0
@@ -465,13 +467,12 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
         blended = final_garment_bgr * alpha_weight + blend_bg_f * (1.0 - alpha_weight)
         blended_u8 = np.clip(blended, 0, 255).astype(np.uint8)
     else:
-        solid_mask = (feathered_mask >= 128).astype(np.float32)[:, :, None]
-        sub_alpha = (feathered_mask.astype(np.float32) / 128.0)[:, :, None]
-        sub_alpha = np.clip(sub_alpha, 0.0, 1.0)
-        pure_recolored = final_garment_bgr
-        boundary_blend = pure_recolored * sub_alpha + bgr.astype(np.float32) * (1.0 - sub_alpha)
-        blended = np.where(solid_mask > 0, pure_recolored, boundary_blend)
-        blended_u8 = np.clip(blended, 0, 255).astype(np.uint8)
+        # Strict preservation for Real Model Scenes:
+        # Outside mask (feathered_mask == 0), output MUST BE 100% BIT-FOR-BIT IDENTICAL TO ORIGINAL BGR!
+        # Anti-halo edge blending only within the thin transition boundary (0 < feathered_mask < 255)
+        alpha_f = (feathered_mask.astype(np.float32) / 255.0)[:, :, None]
+        blended = final_garment_bgr * alpha_f + bgr.astype(np.float32) * (1.0 - alpha_f)
+        blended_u8 = np.where(feathered_mask[:, :, None] == 0, bgr, np.clip(blended, 0, 255).astype(np.uint8))
 
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
 
