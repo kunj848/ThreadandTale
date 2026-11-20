@@ -921,6 +921,138 @@ Please restock immediately in Thread & Tale Admin Portal.";
 HTML;
     }
 
+    /**
+     * Send Customer Contact Us Enquiry email directly to threadtale280@gmail.com
+     */
+    public static function sendContactEnquiry(
+        string $customerName, 
+        string $customerEmail, 
+        string $customerPhone, 
+        string $subject, 
+        string $message
+    ): array {
+        $toEmail = 'threadtale280@gmail.com';
+        $toName = 'Thread & Tale Concierge';
+        $dateTime = date('d M Y, h:i A T');
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+        $cleanSubject = trim($subject) !== '' ? trim($subject) : 'General Inquiry';
+        $emailSubject = "Thread & Tale – New Contact Enquiry: " . $cleanSubject;
+
+        $htmlBody = self::buildContactEmailHtml($customerName, $customerEmail, $customerPhone, $cleanSubject, $message, $dateTime, $ip);
+        $plainText = "Thread & Tale – New Contact Enquiry\n\n" .
+                     "Customer Name: {$customerName}\n" .
+                     "Customer Email: {$customerEmail}\n" .
+                     (!empty($customerPhone) ? "Phone Number: {$customerPhone}\n" : "") .
+                     "Subject: {$cleanSubject}\n" .
+                     "Location: Sihor, Bhavnagar, Gujarat\n" .
+                     "Submission Date/Time: {$dateTime}\n" .
+                     "IP Address: {$ip}\n\n" .
+                     "Message:\n{$message}\n";
+
+        return self::sendMail($toEmail, $toName, $emailSubject, $htmlBody, $plainText);
+    }
+
+    /**
+     * Build rich HTML template for Customer Contact Us Enquiry Email
+     * Sent to threadandtale280@gmail.com
+     */
+    public static function buildContactEmailHtml(
+        string $customerName, 
+        string $customerEmail, 
+        string $customerPhone, 
+        string $subject, 
+        string $message, 
+        string $dateTime, 
+        string $ip
+    ): string {
+        $cName = htmlspecialchars($customerName);
+        $cEmail = htmlspecialchars($customerEmail);
+        $cPhone = htmlspecialchars($customerPhone);
+        $cSub = htmlspecialchars($subject);
+        $cMsg = nl2br(htmlspecialchars($message));
+        $cDate = htmlspecialchars($dateTime);
+        $cIp = htmlspecialchars($ip);
+
+        return <<<HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thread &amp; Tale – New Contact Enquiry</title>
+</head>
+<body style="margin:0; padding:0; background-color:#05080F; font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#E2E8F0;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#05080F; min-height:100vh; padding:30px 12px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px; background:linear-gradient(165deg, #0C1322 0%, #070B14 100%); border:1px solid rgba(212, 175, 55, 0.4); border-radius:18px; box-shadow:0 20px 50px rgba(0,0,0,0.65), 0 0 35px rgba(212,175,55,0.18); overflow:hidden;">
+                    <!-- Header with Real Brand Logo -->
+                    <tr>
+                        <td align="center" style="padding:32px 25px 20px; background:radial-gradient(circle at 50% 0%, rgba(212,175,55,0.22) 0%, transparent 70%); border-bottom:1px solid rgba(212,175,55,0.2);">
+                            <div style="margin:0 auto 12px; width:72px; height:72px; border-radius:50%; border:2px solid #D4AF37; box-shadow:0 0 20px rgba(212,175,55,0.45); overflow:hidden; background:#070B14;">
+                                <img src="cid:threadtale_logo" alt="Thread &amp; Tale" width="72" height="72" style="display:block; width:72px; height:72px; border-radius:50%; object-fit:cover;">
+                            </div>
+                            <h1 style="margin:0 0 4px; font-size:22px; font-weight:700; color:#F3E5AB; letter-spacing:3px; text-transform:uppercase;">Thread &amp; Tale</h1>
+                            <p style="margin:0; font-size:11px; letter-spacing:3px; color:#D4AF37; text-transform:uppercase; font-weight:500;">Haute Couture Concierge</p>
+                        </td>
+                    </tr>
+
+                    <!-- Body Content -->
+                    <tr>
+                        <td style="padding:28px 26px 24px;">
+                            <div style="display:inline-block; padding:4px 14px; background:rgba(212,175,55,0.12); border:1px solid rgba(212,175,55,0.4); border-radius:20px; font-size:11px; font-weight:700; color:#F3E5AB; letter-spacing:1px; text-transform:uppercase; margin-bottom:14px;">
+                                ✉️ New Patron Inquiry
+                            </div>
+                            <h2 style="margin:0 0 16px; font-size:19px; font-weight:600; color:#FFFFFF;">Customer Contact Submission</h2>
+
+                            <!-- Contact Meta Table -->
+                            <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#080C16; border:1px solid rgba(212,175,55,0.3); border-radius:12px; margin-bottom:20px; border-collapse:collapse;">
+                                <tr>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#94A3B8; font-size:12px; width:130px; text-transform:uppercase; letter-spacing:0.5px;">Customer Name</td>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#FFFFFF; font-size:14px; font-weight:600;">{$cName}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#94A3B8; font-size:12px; text-transform:uppercase; letter-spacing:0.5px;">Email Address</td>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); font-size:14px; font-weight:600;"><a href="mailto:{$cEmail}" style="color:#ECC880; text-decoration:none;">{$cEmail}</a></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#94A3B8; font-size:12px; text-transform:uppercase; letter-spacing:0.5px;">Phone Number</td>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); font-size:14px; font-weight:600;"><a href="tel:{$cPhone}" style="color:#ECC880; text-decoration:none;">{$cPhone}</a></td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#94A3B8; font-size:12px; text-transform:uppercase; letter-spacing:0.5px;">Subject / Reason</td>
+                                    <td style="padding:12px 16px; border-bottom:1px solid rgba(212,175,55,0.15); color:#F3E5AB; font-size:14px; font-weight:700;">{$cSub}</td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 16px; color:#94A3B8; font-size:12px; text-transform:uppercase; letter-spacing:0.5px;">Date &amp; Time</td>
+                                    <td style="padding:12px 16px; color:#CBD5E1; font-size:13px;">{$cDate} (IP: {$cIp})</td>
+                                </tr>
+                            </table>
+
+                            <!-- Complete Message Box -->
+                            <div style="background:#080C16; border-left:3px solid #D4AF37; border-radius:0 12px 12px 0; padding:16px 18px; margin-bottom:20px;">
+                                <div style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#D4AF37; font-weight:700; margin-bottom:8px;">Customer Message:</div>
+                                <div style="font-size:14px; line-height:1.7; color:#F1F5F9;">{$cMsg}</div>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" style="padding:16px 25px; background:#04070D; border-top:1px solid rgba(212,175,55,0.15); font-size:11px; color:#475569;">
+                            <div style="color:#D4AF37; margin-bottom:4px; font-size:11.5px; letter-spacing:1px;">&copy; 2026 Thread &amp; Tale Haute Couture Concierge &bull; Sihor, Bhavnagar</div>
+                            <div>Recipient: threadtale280@gmail.com</div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
+HTML;
+    }
+
     private static function logMailActivity(string $recipient, string $subject, string $status, string $message): void {
         $logLine = sprintf(
             "[%s] [%s] TO: %s | SUBJ: %s | MSG: %s\n",

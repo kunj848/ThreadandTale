@@ -125,6 +125,11 @@ $categories = ProductService::getCategories(true);
                             <li style="border-top: 1px solid rgba(212,175,55,0.2); margin-top: 6px; padding-top: 6px;"><a href="<?= base_url('client/products.php') ?>" style="display: flex; align-items: center; gap: 10px; padding: 8px 18px; color: #ECC880; text-decoration: none; font-size: 0.82rem; font-weight: 700;"><i class="fas fa-th-large" style="width: 16px;"></i> View All Collections</a></li>
                         </ul>
                     </li>
+                    <li>
+                        <a href="<?= base_url('client/contact.php') ?>" class="nav-item-link <?= $activeNav === 'contact' ? 'active' : '' ?>" style="color: <?= $activeNav === 'contact' ? '#ECC880' : '#D4C7B8' ?>; text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: var(--tt-radius-full); background: <?= $activeNav === 'contact' ? 'rgba(197, 160, 89, 0.25)' : 'transparent' ?>; border: 1px solid <?= $activeNav === 'contact' ? '#C5A059' : 'transparent' ?>;">
+                            <i class="far fa-envelope" style="font-size: 0.85rem;"></i> Contact Us
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
@@ -425,6 +430,11 @@ document.addEventListener('DOMContentLoaded', function() {
             <li>
                 <a href="<?= base_url('client/profile.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
                     <i class="fas fa-user" style="width: 18px;"></i> My Profile
+                </a>
+            </li>
+            <li>
+                <a href="<?= base_url('client/contact.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
+                    <i class="fas fa-envelope" style="width: 18px; color: #ECC880;"></i> Contact Concierge
                 </a>
             </li>
         </ul>

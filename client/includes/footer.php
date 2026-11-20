@@ -12,41 +12,106 @@ $social = $clientConfig['social'] ?? [];
      ============================================================================== -->
 <footer class="tt-master-footer">
     <div class="tt-footer-wrap">
-        <div class="tt-footer-main-grid" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 2rem;">
+        <div class="tt-footer-main-grid">
             
-            <!-- Brand Column -->
-            <div class="tt-fcol tt-fcol-brand" style="max-width: 580px;">
+            <!-- Column 1: Brand Identity & Social Channels -->
+            <div class="tt-fcol tt-fcol-brand">
                 <div class="tt-fbrand-header">
                     <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread &amp; Tale" class="tt-fbrand-logo">
                     <div>
                         <div class="tt-fbrand-name">Thread &amp; Tale</div>
-                        <div class="tt-fbrand-sub">Haute Couture</div>
+                        <div class="tt-fbrand-sub">Haute Couture &bull; Heritage 2026</div>
                     </div>
                 </div>
                 <p class="tt-fbrand-desc">
-                    Artisanal heritage Indian luxury fashion. Handcrafted contemporary blazers, regal festive kurtis, pure zari weaves and bespoke menswear.
+                    Artisanal Indian luxury fashion, royal Patola silk weaves, bespoke blazers, and festive couture. Preserving centuries of handloom heritage for the discerning patron.
                 </p>
                 <div class="tt-fsocial-row">
                     <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
                     <a href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
                     <a href="https://twitter.com" target="_blank" rel="noopener" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
                     <a href="https://pinterest.com" target="_blank" rel="noopener" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>
+                    <a href="https://wa.me/919876543210" target="_blank" rel="noopener" aria-label="WhatsApp Concierge"><i class="fab fa-whatsapp"></i></a>
                 </div>
             </div>
 
-            <!-- Quick Legal & Navigation Links -->
-            <div class="tt-flegal-links" style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;">
-                <a href="<?= base_url('client/privacy.php') ?>" style="color: #ECC880; text-decoration: none; font-size: 0.88rem; font-weight: 500;">Privacy Policy</a>
-                <span class="tt-fdot" style="color: rgba(212,175,55,0.4);">&bull;</span>
-                <a href="<?= base_url('client/terms.php') ?>" style="color: #ECC880; text-decoration: none; font-size: 0.88rem; font-weight: 500;">Terms of Service</a>
+            <!-- Column 2: Quick Links & Heritage Navigation -->
+            <div class="tt-fcol tt-fcol-links">
+                <h4 class="tt-fcol-heading">Atelier Curation</h4>
+                <ul class="tt-flinks-list">
+                    <li><a href="<?= base_url('client/index.php') ?>"><i class="fas fa-chevron-right"></i> Home Atelier</a></li>
+                    <li><a href="<?= base_url('client/about.php') ?>"><i class="fas fa-chevron-right"></i> Our Brand Story</a></li>
+                    <li><a href="<?= base_url('client/products.php') ?>"><i class="fas fa-chevron-right"></i> All Collections</a></li>
+                    <li><a href="<?= base_url('client/contact.php') ?>" class="tt-highlight-link"><i class="fas fa-envelope-open-text"></i> Contact Us (Concierge)</a></li>
+                    <li><a href="<?= base_url('client/cart.php') ?>"><i class="fas fa-chevron-right"></i> Shopping Bag</a></li>
+                    <li><a href="<?= base_url('client/profile.php') ?>"><i class="fas fa-chevron-right"></i> Patron Account</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Haute Categories -->
+            <div class="tt-fcol tt-fcol-categories">
+                <h4 class="tt-fcol-heading">Haute Departments</h4>
+                <ul class="tt-flinks-list">
+                    <li><a href="<?= base_url('client/category.php?slug=men') ?>"><i class="fas fa-chevron-right"></i> Men's Formal Suits</a></li>
+                    <li><a href="<?= base_url('client/category.php?slug=women') ?>"><i class="fas fa-chevron-right"></i> Women's Traditional Wear</a></li>
+                    <li><a href="<?= base_url('client/category.php?slug=child') ?>"><i class="fas fa-chevron-right"></i> Child &amp; Kids Festive Wear</a></li>
+                    <li><a href="<?= base_url('client/products.php?filter=trending') ?>"><i class="fas fa-chevron-right"></i> Trending Masterpieces</a></li>
+                    <li><a href="<?= base_url('client/products.php?filter=new') ?>"><i class="fas fa-chevron-right"></i> Autumn / Winter 2026</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 4: Client Services & Legal -->
+            <div class="tt-fcol tt-fcol-support">
+                <h4 class="tt-fcol-heading">Client Services</h4>
+                <ul class="tt-flinks-list">
+                    <li><a href="<?= base_url('client/contact.php') ?>"><i class="fas fa-concierge-bell"></i> Bespoke Consultation</a></li>
+                    <li><a href="<?= base_url('client/size-guide.php') ?>"><i class="fas fa-chevron-right"></i> Bespoke Size Guide</a></li>
+                    <li><a href="<?= base_url('client/shipping-returns.php') ?>"><i class="fas fa-chevron-right"></i> Insured Delivery &amp; Returns</a></li>
+                    <li><a href="<?= base_url('client/track-order.php') ?>"><i class="fas fa-chevron-right"></i> Track Your Order</a></li>
+                    <li><a href="<?= base_url('client/privacy.php') ?>"><i class="fas fa-chevron-right"></i> Privacy Policy</a></li>
+                    <li><a href="<?= base_url('client/terms.php') ?>"><i class="fas fa-chevron-right"></i> Terms &amp; Conditions</a></li>
+                </ul>
+            </div>
+
+            <!-- Column 5: Direct Contact & Newsletter Subscription -->
+            <div class="tt-fcol tt-fcol-contact">
+                <h4 class="tt-fcol-heading">Contact Concierge</h4>
+                <div class="tt-contact-entries">
+                    <div class="tt-contact-line">
+                        <i class="fas fa-envelope"></i>
+                        <a href="mailto:threadtale280@gmail.com">threadtale280@gmail.com</a>
+                    </div>
+                    <div class="tt-contact-line">
+                        <i class="fas fa-phone-alt"></i>
+                        <a href="tel:+919876543210">+91 (02846) 222-000</a>
+                    </div>
+                    <div class="tt-contact-line">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Heritage Atelier &bull; Sihor, Bhavnagar, Gujarat</span>
+                    </div>
+                </div>
+
+                <div class="tt-fnewsletter-box">
+                    <div class="tt-newsletter-desc">Subscribe to receive private salon invitations and runway previews.</div>
+                    <form class="tt-newsletter-form" onsubmit="event.preventDefault(); alert('✨ Welcome to the Thread & Tale Royal Circle! Your private salon invitation will arrive shortly.'); this.reset();">
+                        <input type="email" placeholder="Enter patron email address..." required aria-label="Patron email">
+                        <button type="submit" aria-label="Join Royal Circle"><i class="fas fa-arrow-right"></i></button>
+                    </form>
+                </div>
             </div>
 
         </div>
 
         <!-- Footer Bottom Bar -->
-        <div class="tt-footer-bottom-row" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(214, 172, 99, 0.2); padding-top: 1.5rem; margin-top: 2rem;">
+        <div class="tt-footer-bottom-row">
             <div class="tt-copyright-text">
-                &copy; <?= date('Y') ?> Thread &amp; Tale Haute Couture. All rights reserved.
+                &copy; <?= date('Y') ?> Thread &amp; Tale Haute Couture. All rights reserved. &bull; Authentic Heritage Textiles
+            </div>
+            <div class="tt-payment-badges">
+                <i class="fab fa-cc-visa" title="Visa"></i>
+                <i class="fab fa-cc-mastercard" title="Mastercard"></i>
+                <i class="fab fa-cc-amex" title="American Express"></i>
+                <i class="fas fa-shield-alt" style="font-size: 1.1rem; color: #ECC880;" title="256-Bit SSL Insured"></i>
             </div>
             <div class="tt-powered-by">
                 Powered by &mdash; <strong class="tt-kunj-credit">kunjKhatri</strong>
@@ -81,10 +146,48 @@ $social = $clientConfig['social'] ?? [];
 
 .tt-footer-main-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1.2fr 1.4fr;
-    gap: 3.5rem;
+    grid-template-columns: 1.4fr 1fr 1.1fr 1.1fr 1.4fr;
+    gap: 2.5rem;
     margin-bottom: 3rem;
     align-items: start;
+}
+
+/* Links Lists */
+.tt-flinks-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.tt-flinks-list li a {
+    color: #B5A595;
+    text-decoration: none;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.tt-flinks-list li a i {
+    font-size: 0.65rem;
+    color: #C5A059;
+    transition: transform 0.2s;
+}
+.tt-flinks-list li a:hover {
+    color: #ECC880;
+    transform: translateX(3px);
+}
+.tt-flinks-list li a:hover i {
+    transform: translateX(2px);
+}
+.tt-flinks-list li a.tt-highlight-link {
+    color: #ECC880;
+    font-weight: 700;
+}
+.tt-flinks-list li a.tt-highlight-link i {
+    font-size: 0.85rem;
 }
 
 /* Brand */
@@ -289,10 +392,31 @@ $social = $clientConfig['social'] ?? [];
 }
 
 /* Footer Media Queries */
-@media (max-width: 991px) {
+@media (max-width: 1200px) {
+    .tt-footer-main-grid {
+        grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+        gap: 2rem;
+    }
+    .tt-fcol-categories {
+        display: none;
+    }
+}
+@media (max-width: 900px) {
+    .tt-footer-main-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+    }
+    .tt-fcol-brand, .tt-fcol-contact {
+        grid-column: span 2;
+    }
+}
+@media (max-width: 576px) {
     .tt-footer-main-grid {
         grid-template-columns: 1fr;
-        gap: 2.25rem;
+        gap: 2rem;
+    }
+    .tt-fcol-brand, .tt-fcol-contact {
+        grid-column: span 1;
     }
     .tt-footer-bottom-row {
         flex-direction: column;
