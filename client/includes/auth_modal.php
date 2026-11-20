@@ -780,23 +780,77 @@
     text-align: center;
 }
 
-/* Responsive Modal */
+/* Responsive Modal — Mobile & Tablet Perfection */
 @media (max-width: 860px) {
+    .atelier-auth-overlay {
+        padding: 0.75rem !important;
+        align-items: center;
+        justify-content: flex-start;
+    }
     .atelier-auth-card {
         flex-direction: column;
-        max-width: 480px;
+        max-width: 440px;
+        width: 100%;
+        margin: auto;
+        border-radius: 22px;
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.95), 0 0 30px rgba(212, 175, 55, 0.25);
     }
     .tt-gold-wave-curve {
         display: none;
     }
     .atelier-brand-panel {
-        padding: 2rem 1.5rem;
+        display: none !important;
     }
     .atelier-form-panel {
-        padding: 2rem 1.5rem;
+        padding: 2.25rem 1.35rem 1.75rem 1.35rem;
     }
-    .tt-brand-tagline {
-        font-size: 2.15rem;
+    .tt-nav-pill-switcher {
+        margin-bottom: 1.25rem;
+    }
+    .tt-nav-pill-btn {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.84rem;
+    }
+    .atelier-auth-card .tt-pill-input,
+    .atelier-auth-card input.tt-pill-input,
+    .atelier-auth-card input[type="text"].tt-pill-input,
+    .atelier-auth-card input[type="email"].tt-pill-input,
+    .atelier-auth-card input[type="tel"].tt-pill-input,
+    .atelier-auth-card input[type="password"].tt-pill-input {
+        height: 46px !important;
+        font-size: 0.86rem !important;
+        padding-left: 2.75rem !important;
+    }
+    .tt-gold-submit-btn {
+        height: 46px;
+        font-size: 0.9rem;
+    }
+    .tt-google-auth-btn {
+        height: 44px;
+        font-size: 0.84rem;
+    }
+    .atelier-auth-close-btn {
+        top: 0.85rem;
+        right: 0.85rem;
+        width: 30px;
+        height: 30px;
+        background: rgba(255, 255, 255, 0.12);
+    }
+}
+
+@media (max-width: 480px) {
+    .atelier-auth-overlay {
+        padding: 0.5rem !important;
+    }
+    .atelier-auth-card {
+        max-width: 100%;
+        border-radius: 18px;
+    }
+    .atelier-form-panel {
+        padding: 2rem 1.15rem 1.5rem 1.15rem;
+    }
+    .tt-checkbox-wrap span, .tt-forgot-link {
+        font-size: 0.76rem;
     }
 }
 </style>
