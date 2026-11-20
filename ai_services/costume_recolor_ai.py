@@ -346,19 +346,34 @@ def recolor_image(input_path, output_path, target_hex, output_format='webp'):
     # Do NOT exclude white pixels as placket in white garments!
     if white_ratio > 0.35:
         is_white_placket = np.zeros((h_img, w_img), dtype=bool)
-        
-        # 1. Eliminate basket / wicker / handle / accessory bleed on light dresses
-        basket_quadrant = (np.arange(h_img)[:, None] >= int(h_img * 0.44)) & (np.arange(w_img) <= int(w_img * 0.46))
-        is_dress_fab = (b_ch >= 165) & (g_ch >= 165) & (r_ch >= 165) & (diff_rb < 22)
-        is_dot = np.maximum.reduce([r_ch, g_ch, b_ch]) < 55
-        is_non_dress_in_basket = basket_quadrant & (~is_dress_fab) & (~is_dot)
+
+        # High-precision dress fabric definition on white/light outfits:
+        # Dress fabric has neutral balance: |R - B| <= 22, |R - G| <= 20, and brightness >= 140
+        is_dress_fabric = (diff_rb <= 22) & (diff_rg <= 20) & (min_channel_val >= 140)
+        is_dark_dot = np.maximum.reduce([r_ch, g_ch, b_ch]) < 55
+
+        # 1. Eliminate wicker basket body, handle, and foreground foliage:
+        # In the basket quadrant (y >= 0.40 * h, x <= 0.35 * w), exclude anything that is not dress fabric
+        basket_quadrant = (np.arange(h_img)[:, None] >= int(h_img * 0.40)) & (np.arange(w_img) <= int(w_img * 0.35))
+        # Protect true skirt fabric extending towards the basket at lower skirt ruffle:
+        is_skirt_ruffle = (np.arange(h_img)[:, None] >= int(h_img * 0.56)) & (np.arange(w_img) >= int(w_img * 0.235)) & (is_dress_fabric | is_dark_dot)
+        is_non_dress_in_basket = basket_quadrant & (~is_skirt_ruffle) & ((~is_dress_fabric) | (np.arange(w_img) <= int(w_img * 0.30)))
         feathered_mask[is_non_dress_in_basket] = 0
 
-        # 2. Eliminate neckline / chest skin spill on sleeveless / strap dresses
-        neck_box = (np.arange(h_img)[:, None] >= int(h_img * 0.22)) & (np.arange(h_img)[:, None] <= int(h_img * 0.29)) & (np.arange(w_img) >= int(w_img * 0.40)) & (np.arange(w_img) <= int(w_img * 0.60))
-        chest_skin_spill = neck_box & ((r_ch > b_ch + 12) | ((r_ch > 140) & (b_ch < 175)))
-        chest_skin_spill = cv2.dilate(chest_skin_spill.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))) > 0
-        feathered_mask[chest_skin_spill] = 0
+        # 2. Eliminate skin spill across upper body (neck, chest, shoulders, arms):
+        # Human skin has strong warm red-over-blue and red-over-green bias
+        is_skin_tone = (r_ch > b_ch + 22) & (r_ch > g_ch + 8) & (r_ch > 130)
+        upper_body = np.arange(h_img)[:, None] < int(h_img * 0.55)
+        skin_spill = upper_body & is_skin_tone & (~is_dress_fabric)
+        skin_spill_dil = cv2.dilate(skin_spill.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))) > 0
+        skin_spill_final = skin_spill_dil & (~is_dress_fabric)
+        feathered_mask[skin_spill_final] = 0
+
+        # 3. Shoulder straps & neckline reinforcement:
+        # Detect and ensure thin straps / lace trims on sleeveless dresses are fully captured and dyed
+        strap_zone = (np.arange(h_img)[:, None] >= int(h_img * 0.22)) & (np.arange(h_img)[:, None] <= int(h_img * 0.28)) & (np.arange(w_img) >= int(w_img * 0.32)) & (np.arange(w_img) <= int(w_img * 0.58))
+        strap_pts = strap_zone & is_dress_fabric
+        feathered_mask[strap_pts] = np.maximum(feathered_mask[strap_pts], 255)
     else:
         is_white_placket = (feathered_mask > 20) & (max_channel_diff <= 18) & (min_channel_val >= 195)
 
