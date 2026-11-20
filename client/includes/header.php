@@ -262,7 +262,7 @@ $categories = ProductService::getCategories(true);
                 </a>
 
                 <!-- Cart Bag Icon with Live Badge -->
-                <a href="<?= base_url('client/cart.php') ?>" class="header-cart-icon" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.15rem;" title="Shopping Bag" aria-label="Shopping Bag">
+                <a href="<?= base_url('client/cart.php') ?>" class="header-cart-icon" id="headerCartIconWrap" style="color: #FAF5EE; text-decoration: none; position: relative; font-size: 1.15rem;" title="Shopping Bag" aria-label="Shopping Bag">
                     <i class="fas fa-shopping-bag"></i>
                     <span id="headerCartCount" style="position: absolute; top: -6px; right: -8px; background: #C5A059; color: #140727; font-size: 0.65rem; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">0</span>
                 </a>
@@ -270,6 +270,95 @@ $categories = ProductService::getCategories(true);
         </div>
     </div>
 </header>
+
+<script>
+// Universal User-Isolated CartStore for Thread & Tale Atelier
+if (!window.CartStore || !window.CartStore.getStorageKey) {
+    window.CartStore = {
+        BASE_STORAGE_KEY: 'tt_shopping_cart',
+        getStorageKey: function() {
+            try {
+                const activeUser = localStorage.getItem('tt_active_cart_user');
+                return activeUser ? `tt_shopping_cart_${activeUser}` : this.BASE_STORAGE_KEY;
+            } catch (e) {
+                return this.BASE_STORAGE_KEY;
+            }
+        },
+        getItems: function() {
+            try {
+                const data = localStorage.getItem(this.getStorageKey());
+                return data ? JSON.parse(data) : [];
+            } catch (e) { return []; }
+        },
+        saveItems: function(items) {
+            try { localStorage.setItem(this.getStorageKey(), JSON.stringify(items)); } catch(e){}
+            this.updateBadges();
+        },
+        migrateGuestCart: function(userEmail) {
+            if (!userEmail) return;
+            const normalizedEmail = String(userEmail).toLowerCase().trim();
+            const guestKey = this.BASE_STORAGE_KEY;
+            const userKey = `tt_shopping_cart_${normalizedEmail}`;
+
+            try {
+                const guestRaw = localStorage.getItem(guestKey);
+                let guestItems = guestRaw ? JSON.parse(guestRaw) : [];
+                if (!Array.isArray(guestItems)) guestItems = [];
+
+                if (guestItems.length > 0) {
+                    const userRaw = localStorage.getItem(userKey);
+                    let userItems = userRaw ? JSON.parse(userRaw) : [];
+                    if (!Array.isArray(userItems)) userItems = [];
+
+                    guestItems.forEach(gItem => {
+                        const existingIdx = userItems.findIndex(u =>
+                            String(u.id) === String(gItem.id) &&
+                            String(u.size || 'M').toUpperCase() === String(gItem.size || 'M').toUpperCase() &&
+                            String(u.color || '').toLowerCase() === String(gItem.color || '').toLowerCase()
+                        );
+                        if (existingIdx >= 0) {
+                            userItems[existingIdx].quantity = (parseInt(userItems[existingIdx].quantity) || 1) + (parseInt(gItem.quantity) || 1);
+                        } else {
+                            userItems.push(gItem);
+                        }
+                    });
+
+                    localStorage.setItem(userKey, JSON.stringify(userItems));
+                    localStorage.removeItem(guestKey);
+                }
+                localStorage.setItem('tt_active_cart_user', normalizedEmail);
+            } catch (e) {
+                console.warn('Cart migration error:', e);
+            }
+            this.updateBadges();
+        },
+        clear: function() {
+            try {
+                localStorage.removeItem(this.getStorageKey());
+                localStorage.removeItem(this.BASE_STORAGE_KEY);
+                localStorage.removeItem('tt_cart_checkout_data');
+            } catch (e) {}
+            this.updateBadges();
+        },
+        getCount: function() {
+            return this.getItems().reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
+        },
+        updateBadges: function() {
+            const count = this.getCount();
+            const hb = document.getElementById('headerCartCount');
+            const bb = document.getElementById('bottomCartCount');
+            [hb, bb].forEach(b => {
+                if (!b) return;
+                b.innerText = count;
+                b.style.display = count > 0 ? 'inline-flex' : 'none';
+            });
+        }
+    };
+}
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.CartStore) window.CartStore.updateBadges();
+});
+</script>
 
 <!-- ==============================================================================
      PREMIUM LUXURY LEFT SIDEBAR DRAWER (REPLACING OLD BOTTOM NAV)

@@ -138,18 +138,37 @@ if (!empty($product['sizes'])) {
         $sizes = $parsedSizes;
     }
 }
+if (empty($sizes) && !empty($variantsList) && is_array($variantsList)) {
+    foreach ($variantsList as $v) {
+        if (!empty($v['size']) && !in_array($v['size'], $sizes)) {
+            $sizes[] = $v['size'];
+        }
+    }
+}
+// Graceful standard sizes fallback for luxury apparel if no explicit sizes defined
+if (empty($sizes)) {
+    $sizes = ['S', 'M', 'L', 'XL'];
+}
 
-// Compute dynamic stock per size (Disable size if stock < 5)
+// Compute dynamic stock per size
 $sizeStockMap = [];
 if (is_array($variantsList)) {
     foreach ($variantsList as $v) {
         $szKey = strtoupper(trim($v['size'] ?? ''));
         if ($szKey !== '') {
-            $sizeStockMap[$szKey] = (int)($v['stock'] ?? ($v['stock_quantity'] ?? 10));
+            $sizeStockMap[$szKey] = (int)($v['stock'] ?? ($v['stock_quantity'] ?? 15));
         }
     }
 }
-$globalProductStock = (int)($product['stock_quantity'] ?? 10);
+$globalProductStock = (int)($product['stock_quantity'] ?? 25);
+if ($globalProductStock <= 0) $globalProductStock = 15;
+
+foreach ($sizes as $s) {
+    $sUpper = strtoupper(trim($s));
+    if (!isset($sizeStockMap[$sUpper])) {
+        $sizeStockMap[$sUpper] = $globalProductStock;
+    }
+}
 
 // Compute dynamic price per size (reflecting custom size prices or standard increments)
 $sizePriceMap = [];
@@ -159,13 +178,13 @@ if (!empty($product['size_prices'])) {
 }
 
 $standardIncrements = [
-    'S' => 5.0,
-    'M' => 10.0,
-    'L' => 15.0,
-    'XL' => 20.0,
-    'XXL' => 25.0,
+    'S' => 0.0,
+    'M' => 0.0,
+    'L' => 0.0,
+    'XL' => 0.0,
+    'XXL' => 0.0,
     'XS' => 0.0,
-    '3XL' => 30.0
+    '3XL' => 0.0
 ];
 
 foreach ($sizes as $idx => $s) {
@@ -197,13 +216,12 @@ foreach ($sizes as $idx => $s) {
         continue;
     }
 
-    // 3. Standard increment calculation
-    $inc = $standardIncrements[$sUpper] ?? 10.0;
-    $sizePriceMap[$s] = round($basePrice + $inc, 2);
+    // 3. Base price
+    $sizePriceMap[$s] = (float)$basePrice;
 }
 
 // Initial active size defaults to 'S' if present, otherwise first available size
-$initialSelectedSize = !empty($sizes) ? (in_array('S', $sizes) ? 'S' : $sizes[0]) : '';
+$initialSelectedSize = !empty($sizes) ? (in_array('S', $sizes) ? 'S' : $sizes[0]) : 'S';
 $activePrice = (!empty($initialSelectedSize) && isset($sizePriceMap[$initialSelectedSize])) ? $sizePriceMap[$initialSelectedSize] : $basePrice;
 
 // Initial active variant defaults
@@ -1195,6 +1213,448 @@ body {
     border-color: rgba(182, 134, 32, 0.2) !important;
 }
 
+/* ==========================================================================
+   MASTER PROMPT: Size-wise Independent Quantity Management & Calculation Card
+   ========================================================================== */
+.atelier-sizes-qty-section {
+    margin-bottom: 1.75rem;
+    background: var(--detail-card-inner);
+    border: 1px solid var(--detail-border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+.sizes-qty-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--detail-border-subtle);
+}
+.sizes-qty-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--detail-text-main);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.sizes-qty-title i {
+    color: var(--detail-gold);
+}
+.bespoke-guide-link {
+    font-size: 0.8rem;
+    color: var(--detail-text-gold);
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 0.2s;
+}
+.bespoke-guide-link:hover {
+    color: #ECC880;
+    text-decoration: underline;
+}
+.sizes-qty-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.size-qty-item-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1.5px solid var(--detail-border-subtle);
+    border-radius: 12px;
+    transition: all 0.2s ease;
+}
+[data-theme="light"] .size-qty-item-card {
+    background: #FFFFFF;
+    border-color: rgba(230, 218, 202, 0.8);
+}
+.size-qty-item-card:hover {
+    border-color: var(--detail-gold);
+    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.08);
+}
+.size-qty-item-card.is-active-qty {
+    border-color: var(--detail-gold);
+    background: rgba(182, 134, 32, 0.05);
+}
+.size-qty-item-card.is-out-of-stock {
+    opacity: 0.55;
+    pointer-events: none;
+    filter: grayscale(80%);
+}
+.size-badge-pill {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #1A120B 0%, #2A1D13 100%);
+    color: #ECC880;
+    font-weight: 800;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
+}
+[data-theme="light"] .size-badge-pill {
+    background: linear-gradient(135deg, #FBF4E4 0%, #EBD5A7 100%);
+    color: #6D4C15;
+    border-color: #DFC79E;
+}
+.size-stock-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.size-stock-label {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--detail-text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.stock-tag-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: fit-content;
+}
+.stock-tag-pill.in-stock {
+    color: #10B981;
+}
+.stock-tag-pill.low-stock {
+    color: #F59E0B;
+}
+.stock-tag-pill.out-of-stock {
+    color: #EF4444;
+}
+.size-unit-price {
+    font-size: 0.88rem;
+    color: var(--detail-text-muted);
+    font-weight: 600;
+    min-width: 60px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.size-stepper-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    background: var(--detail-card-inner);
+    border: 1.5px solid var(--detail-border);
+    border-radius: 30px;
+    padding: 3px 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+[data-theme="light"] .size-stepper-control {
+    background: #FAF6F0;
+    border-color: #DCCFBF;
+}
+.stepper-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--detail-text-main);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+.stepper-btn:hover:not(:disabled) {
+    background: var(--detail-gold);
+    color: #1A120B;
+}
+.stepper-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+.stepper-value {
+    min-width: 26px;
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--detail-text-main);
+    font-variant-numeric: tabular-nums;
+}
+.size-subtotal-display {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--detail-text-gold);
+    min-width: 75px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Dynamic Order Calculation Breakdown Card */
+.dynamic-calculation-card {
+    margin-top: 1.25rem;
+    padding: 1.1rem;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--detail-border-subtle);
+    border-radius: 14px;
+}
+[data-theme="light"] .dynamic-calculation-card {
+    background: #FAF7F2;
+    border-color: rgba(182, 134, 32, 0.25);
+}
+.calc-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+}
+.calc-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--detail-text-main);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.calc-units-badge {
+    font-size: 0.74rem;
+    font-weight: 800;
+    background: rgba(182, 134, 32, 0.15);
+    color: var(--detail-text-gold);
+    padding: 3px 10px;
+    border-radius: 50px;
+    border: 1px solid rgba(182, 134, 32, 0.35);
+}
+.calc-breakdown-list {
+    min-height: 28px;
+    margin-bottom: 0.75rem;
+}
+.empty-selection-note {
+    font-size: 0.82rem;
+    color: var(--detail-text-muted);
+    font-style: italic;
+}
+.calc-chips-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.calc-item-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    background: var(--detail-card-inner);
+    border: 1px solid var(--detail-border);
+    padding: 4px 10px;
+    border-radius: 8px;
+    color: var(--detail-text-main);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.calc-item-chip strong {
+    color: var(--detail-text-gold);
+}
+.calc-totals-divider {
+    height: 1px;
+    background: var(--detail-border-subtle);
+    margin: 0.75rem 0;
+}
+.calc-totals-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 10px;
+    align-items: center;
+}
+.totals-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.totals-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--detail-text-muted);
+    letter-spacing: 0.05em;
+    font-weight: 600;
+}
+.totals-val {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--detail-text-main);
+    font-variant-numeric: tabular-nums;
+}
+.totals-val.shipping-free {
+    color: #10B981;
+    font-weight: 700;
+}
+.totals-col.grand-col {
+    text-align: right;
+}
+.totals-val.grand-val {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--detail-text-gold);
+    font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Luxury Specifications Table matching Image 6 */
+.atelier-specs-table-card {
+    margin-bottom: 1.75rem;
+    background: var(--detail-card-inner);
+    border: 1px solid var(--detail-border-subtle);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+}
+.specs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+}
+.spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.spec-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--detail-text-muted);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+.spec-value {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--detail-text-main);
+}
+
+/* Flying Product Image Arc Animation to Header Basket */
+.flying-cart-item {
+    position: fixed;
+    z-index: 9999999;
+    pointer-events: none;
+    border-radius: 16px;
+    border: 2px solid #C5A059;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4), 0 0 25px rgba(197, 160, 89, 0.4);
+    object-fit: cover;
+    transition: all 0.85s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Header Cart Count Bounce */
+@keyframes cartBounce {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.6); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+}
+.cart-badge-bounce {
+    animation: cartBounce 0.5s ease-out;
+}
+
+/* Floating Luxury Toast Confirmation */
+.atelier-luxury-cart-toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    z-index: 9999999;
+    background: linear-gradient(135deg, #140E0A 0%, #20160F 100%);
+    border: 1.5px solid #C5A059;
+    border-radius: 18px;
+    padding: 16px 22px;
+    color: #FAF5EE;
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), 0 0 20px rgba(197, 160, 89, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    animation: slideInToast 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: 380px;
+}
+@keyframes slideInToast {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-icon-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(197, 160, 89, 0.15);
+    border: 1px solid #C5A059;
+    color: #ECC880;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+.toast-body-text {
+    flex: 1;
+}
+.toast-title {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #FFFFFF;
+    margin-bottom: 2px;
+}
+.toast-sub {
+    font-size: 0.78rem;
+    color: #A99784;
+}
+.toast-view-btn {
+    background: #C5A059;
+    color: #140E0A;
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 50px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+.toast-view-btn:hover {
+    background: #E4BE71;
+}
+
+@media (max-width: 768px) {
+    .calc-totals-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .totals-col.grand-col {
+        grid-column: span 2;
+        text-align: left;
+        padding-top: 6px;
+        border-top: 1px dashed var(--detail-border-subtle);
+    }
+    .specs-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .size-qty-item-card {
+        flex-wrap: wrap;
+    }
+    .size-unit-price {
+        display: none;
+    }
+}
+
 </style>
 
 <div class="product-detail-shell">
@@ -1247,8 +1707,12 @@ body {
             <!-- Right: Luxury Atelier Purchase Dossier -->
             <div class="atelier-dossier-card">
                 <div class="atelier-badge-row">
-                    <div class="atelier-status-tag">In Atelier &bull; Reserve Ready</div>
-                    <div class="atelier-vault-id">LOT N° <?= strtoupper(substr(md5($pName), 0, 8)) ?></div>
+                    <div class="atelier-status-tag">
+                        <span class="provenance-chip" style="background: rgba(182, 134, 32, 0.12); border: 1px solid rgba(182, 134, 32, 0.35); padding: 3px 10px; border-radius: 50px; font-weight: 800; font-size: 0.7rem; letter-spacing: 0.1em;">
+                            HANDLOOM &bull; <?= strtoupper(e($product['origin'] ?? 'PATAN HERITAGE')) ?>
+                        </span>
+                    </div>
+                    <div class="atelier-vault-id" style="font-size: 0.74rem; color: var(--detail-text-muted); font-family: monospace;">SKU: <?= e($product['sku'] ?? ('TT-' . strtoupper(substr(md5($pName), 0, 7)))) ?></div>
                 </div>
 
                 <h1 class="atelier-product-title"><?= e($pName) ?></h1>
@@ -1267,13 +1731,21 @@ body {
 
                 <!-- Price Box -->
                 <div class="atelier-price-box">
-                    <div>
+                    <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
                         <span class="price-main-val" id="displayActivePrice">₹<?= number_format($activePrice) ?></span>
                         <span class="price-mrp-val" id="displayActiveMrp">₹<?= number_format(round($activePrice * 1.35)) ?></span>
+                        <span style="font-size: 0.75rem; color: #10B981; font-weight: 800; text-transform: uppercase; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 4px;">Inclusive of all taxes</span>
                     </div>
                     <div class="atelier-klarna-sub">
                         Artisanal Value &bull; Or split into 3 interest-free installments of <strong id="displayInstallmentVal">₹<?= number_format(round($activePrice / 3)) ?></strong>
                     </div>
+                </div>
+
+                <!-- Artisanal Craft Narrative / Description from Design Reference -->
+                <div class="atelier-narrative-box" style="margin-bottom: 1.5rem; padding: 12px 16px; background: var(--detail-card-inner); border-left: 3px solid var(--detail-gold); border-radius: 0 12px 12px 0;">
+                    <p class="atelier-artisan-desc" style="font-size: 0.88rem; color: var(--detail-text-muted); line-height: 1.6; margin: 0;">
+                        <?= !empty($product['description']) ? nl2br(e($product['description'])) : 'Woven over six weeks by master artisans in Patan using pure heritage silk and antique zari. Features geometric Navratna motifs, royal handloom drape, and bespoke internal tailoring margin.' ?>
+                    </p>
                 </div>
 
                 <!-- Product Highlights Section -->
@@ -1349,64 +1821,128 @@ body {
                 </div>
                 <?php endif; ?>
 
-                <!-- Size Selection -->
-                <?php if (!empty($sizes)): ?>
-                <div class="atelier-sizes-section">
-                    <div class="section-mini-heading">
-                        <span>Select Size (Salon Guide)</span>
-                        <a href="javascript:void(0)" onclick="openSizeGuide()" style="color: var(--detail-text-gold); text-decoration: none; font-size: 0.72rem;">View Bespoke Guide</a>
+                <!-- Size-wise Independent Quantity Management (Master Prompt Requirement) -->
+                <div class="atelier-sizes-qty-section" id="sizeWiseQtySection">
+                    <div class="sizes-qty-header">
+                        <div class="sizes-qty-title">
+                            <i class="fas fa-cut"></i> Tailoring &amp; Size Quantities
+                        </div>
+                        <a href="javascript:void(0)" onclick="openSizeGuide()" class="bespoke-guide-link">
+                            <i class="fas fa-ruler-combined"></i> View Bespoke Guide
+                        </a>
                     </div>
-                    <div class="sizes-grid-options">
+                    
+                    <div class="sizes-qty-list">
                         <?php foreach ($sizes as $idx => $s): 
                             $sPrice = $sizePriceMap[$s] ?? $basePrice;
                             $sUpper = strtoupper(trim($s));
                             $sStock = isset($sizeStockMap[$sUpper]) ? $sizeStockMap[$sUpper] : $globalProductStock;
-                            $isLowStock = ($sStock < 5);
                             $isOut = ($sStock <= 0);
+                            $isLowStock = ($sStock > 0 && $sStock < 5);
                         ?>
-                            <button type="button" 
-                                    class="atelier-size-pill <?= ($s === $initialSelectedSize && !$isLowStock) ? 'active' : '' ?> <?= $isLowStock ? 'disabled-low-stock' : '' ?>" 
-                                    data-size="<?= e($s) ?>"
-                                    data-price="<?= $sPrice ?>"
-                                    data-stock="<?= $sStock ?>"
-                                    <?= $isLowStock ? 'disabled title="Size ' . e($s) . ' is currently Out of Stock / Low Stock (< 5)"' : 'onclick="selectAtelierSize(this)"' ?>>
-                                <span><?= e($s) ?></span>
+                        <div class="size-qty-item-card <?= $isOut ? 'is-out-of-stock' : '' ?>" id="sizeCard_<?= e($s) ?>" data-size="<?= e($s) ?>" data-price="<?= $sPrice ?>" data-stock="<?= $sStock ?>">
+                            <div class="size-badge-pill"><?= e($s) ?></div>
+                            <div class="size-stock-info">
+                                <span class="size-stock-label">Standard Fit (<?= e($s) ?>)</span>
                                 <?php if ($isOut): ?>
-                                    <small style="display:block; font-size:9px; color:#EF4444; font-weight:800; line-height:1;">Out of Stock</small>
+                                    <span class="stock-tag-pill out-of-stock"><i class="fas fa-times-circle"></i> Out of Stock</span>
                                 <?php elseif ($isLowStock): ?>
-                                    <small style="display:block; font-size:9px; color:#F59E0B; font-weight:800; line-height:1;">Low Stock (<?= $sStock ?>)</small>
+                                    <span class="stock-tag-pill low-stock"><i class="fas fa-exclamation-triangle"></i> Low Stock (<?= $sStock ?> in vault)</span>
+                                <?php else: ?>
+                                    <span class="stock-tag-pill in-stock"><i class="fas fa-check-circle"></i> <?= $sStock ?> in vault</span>
                                 <?php endif; ?>
-                            </button>
+                            </div>
+                            <div class="size-unit-price">
+                                ₹<?= number_format($sPrice) ?>
+                            </div>
+                            <div class="size-stepper-control">
+                                <button type="button" 
+                                        class="stepper-btn btn-minus" 
+                                        onclick="adjustSizeQuantity('<?= e(addslashes($s)) ?>', -1)" 
+                                        id="btnMinus_<?= e($s) ?>" 
+                                        <?= $isOut ? 'disabled' : '' ?>
+                                        title="Decrease quantity for size <?= e($s) ?>">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <span class="stepper-value" id="qtyVal_<?= e($s) ?>">0</span>
+                                <button type="button" 
+                                        class="stepper-btn btn-plus" 
+                                        onclick="adjustSizeQuantity('<?= e(addslashes($s)) ?>', 1)" 
+                                        id="btnPlus_<?= e($s) ?>" 
+                                        <?= $isOut ? 'disabled' : '' ?>
+                                        title="Increase quantity for size <?= e($s) ?>">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="size-subtotal-display" id="subtotalVal_<?= e($s) ?>">
+                                ₹0
+                            </div>
+                        </div>
                         <?php endforeach; ?>
                     </div>
-                </div>
-                <?php endif; ?>
 
-                <!-- Interactive Luxury Quantity Selector -->
-                <div class="atelier-qty-section" style="margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; background: var(--detail-card-inner); padding: 12px 18px; border-radius: 14px; border: 1px solid var(--detail-border-subtle);">
-                    <div>
-                        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--detail-text-gold);">Quantity &bull; જથ્થો</div>
-                        <div style="font-size: 0.75rem; color: var(--detail-text-muted); margin-top: 2px;">Select number of bespoke pieces</div>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <button type="button" class="qty-stepper-btn" onclick="updateAtelierQuantity(-1)" title="Decrease Quantity" style="width: 36px; height: 36px; border-radius: 10px; background: var(--detail-btn-pill-bg); border: 1px solid var(--detail-border); color: var(--detail-text-main); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
-                            <i class="fas fa-minus"></i>
-                        </button>
-                        <span id="displayQuantityVal" style="font-size: 1.15rem; font-weight: 900; color: var(--detail-text-gold); min-width: 28px; text-align: center; font-family: monospace;">1</span>
-                        <button type="button" class="qty-stepper-btn" onclick="updateAtelierQuantity(1)" title="Increase Quantity" style="width: 36px; height: 36px; border-radius: 10px; background: var(--detail-btn-pill-bg); border: 1px solid var(--detail-border); color: var(--detail-text-main); font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
-                            <i class="fas fa-plus"></i>
-                        </button>
+                    <!-- Live Dynamic Calculation Breakdown Card -->
+                    <div class="dynamic-calculation-card" id="dynamicCalcCard">
+                        <div class="calc-header-row">
+                            <span class="calc-title"><i class="fas fa-calculator" style="color: var(--detail-text-gold);"></i> Order Breakdown</span>
+                            <span class="calc-units-badge" id="totalUnitsBadge">0 Pieces Selected</span>
+                        </div>
+                        <div class="calc-breakdown-list" id="calcBreakdownList">
+                            <div class="empty-selection-note">Select quantities above using [+] and [&minus;] to configure your order.</div>
+                        </div>
+                        <div class="calc-totals-divider"></div>
+                        <div class="calc-totals-row">
+                            <div class="totals-col">
+                                <span class="totals-label">Subtotal</span>
+                                <span class="totals-val" id="calcSubtotalVal">₹0</span>
+                            </div>
+                            <div class="totals-col">
+                                <span class="totals-label">Insured Shipping</span>
+                                <span class="totals-val shipping-free" id="calcShippingVal">Complimentary</span>
+                            </div>
+                            <div class="totals-col grand-col">
+                                <span class="totals-label">Grand Total</span>
+                                <span class="totals-val grand-val" id="calcGrandTotalVal">₹0</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- CTAs -->
-                <div class="cta-buttons-block">
-                    <button type="button" class="btn-gold-couture" id="addToBagBtn" onclick="addToLuxuryBag()">
-                        <i class="fas fa-shopping-bag"></i> Add To Salon Bag &bull; <span id="btnPriceLabel">₹<?= number_format($activePrice) ?></span>
+                <!-- CTAs (Add to Bag + Wishlist + Express Checkout) -->
+                <div class="cta-buttons-block" style="display: flex; gap: 12px; align-items: stretch; margin-bottom: 12px;">
+                    <button type="button" class="btn-gold-couture" id="addToBagBtn" onclick="addToLuxuryBag()" style="flex: 1;">
+                        <i class="fas fa-shopping-bag"></i> <span id="btnMainCtaText">Add to Salon Bag</span> &bull; <span id="btnPriceLabel">₹<?= number_format($activePrice) ?></span>
                     </button>
-                    <a href="<?= base_url('client/checkout.php') ?>" class="btn-outline-couture">
-                        <i class="fas fa-bolt" style="color: #ECC880;"></i> Express Bespoke Checkout
-                    </a>
+                    <button type="button" class="stage-action-btn" onclick="toggleWishlist('<?= e($product['id'] ?? '') ?>', this, {name: '<?= e(addslashes($pName)) ?>', price: <?= (float)($product['price'] ?? 0) ?>, image: '<?= e($imgMain) ?>', url: window.location.href})" title="Save to Salon Vault" style="width: 54px; height: auto; border-radius: 14px; border: 1.5px solid var(--detail-border); background: var(--detail-card-inner); color: var(--detail-text-gold); font-size: 1.3rem;">
+                        <i class="far fa-heart"></i>
+                    </button>
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <button type="button" onclick="expressBespokeCheckout()" class="btn-outline-couture" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fas fa-bolt" style="color: #ECC880;"></i> Express Bespoke Checkout &rarr;
+                    </button>
+                </div>
+
+                <!-- Luxury Specifications Table matching Image 6 -->
+                <div class="atelier-specs-table-card">
+                    <div class="specs-grid">
+                        <div class="spec-item">
+                            <span class="spec-label">Fabric</span>
+                            <span class="spec-value"><?= e($product['fabric'] ?? '100% Pure Mulberry Silk / Handloom') ?></span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">Craft Technique</span>
+                            <span class="spec-value"><?= e($product['craft'] ?? 'Heritage Hand-Woven Antique Zari') ?></span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">Delivery</span>
+                            <span class="spec-value">5-7 Business Days (Complimentary)</span>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label">Bespoke Fit</span>
+                            <span class="spec-value">4cm Internal Salon Seam Margin</span>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Trust Guarantees -->
@@ -1717,121 +2253,369 @@ function fallbackCssRecolor(main, colorHex) {
 }
 
 
-    var currentAtelierQuantity = 1;
+    // =========================================================================
+    // SIZE-WISE INDEPENDENT QUANTITY STATE & DYNAMIC CALCULATION
+    // =========================================================================
+    const availableSizes = <?= json_encode($sizes) ?>;
+    const sizePrices = <?= json_encode($sizePriceMap) ?>;
+    const sizeStocks = <?= json_encode($sizeStockMap) ?>;
+    const sizeQuantities = {};
 
-    function updateAtelierQuantity(delta) {
-        var newQty = currentAtelierQuantity + delta;
-        if (newQty < 1) newQty = 1;
-        if (newQty > 20) newQty = 20;
-        currentAtelierQuantity = newQty;
-        var qtyDisplay = document.getElementById('displayQuantityVal');
-        if (qtyDisplay) qtyDisplay.innerText = currentAtelierQuantity;
-        recalcActiveTotalPrice();
-    }
-
-    function recalcActiveTotalPrice() {
-        var price = currentSelectedPrice || <?= (float)$basePrice ?>;
-        var total = price * currentAtelierQuantity;
-
-        const priceDisplay = document.getElementById('displayActivePrice');
-        const mrpDisplay = document.getElementById('displayActiveMrp');
-        const installmentDisplay = document.getElementById('displayInstallmentVal');
-        const btnPriceDisplay = document.getElementById('btnPriceLabel');
-
-        const formattedPrice = '₹' + total.toLocaleString('en-IN');
-        const formattedMrp = '₹' + Math.round(total * 1.35).toLocaleString('en-IN');
-        const formattedInstallment = '₹' + Math.round(total / 3).toLocaleString('en-IN');
-
-        if (priceDisplay) {
-            priceDisplay.style.transform = 'scale(1.08)';
-            priceDisplay.innerText = formattedPrice;
-            setTimeout(() => { priceDisplay.style.transform = 'scale(1)'; }, 150);
+    // Initialize all sizes. Default first in-stock size to 1 piece
+    var hasDefaultSet = false;
+    availableSizes.forEach(function(s) {
+        var sUpper = String(s).toUpperCase().trim();
+        var stock = sizeStocks[sUpper] !== undefined ? sizeStocks[sUpper] : <?= (int)$globalProductStock ?>;
+        if (!hasDefaultSet && stock > 0) {
+            sizeQuantities[s] = 1;
+            hasDefaultSet = true;
+        } else {
+            sizeQuantities[s] = 0;
         }
-        if (mrpDisplay) mrpDisplay.innerText = formattedMrp;
-        if (installmentDisplay) installmentDisplay.innerText = formattedInstallment;
-        if (btnPriceDisplay) {
-            btnPriceDisplay.innerText = formattedPrice + (currentAtelierQuantity > 1 ? ' (' + currentAtelierQuantity + ' Qty)' : '');
+    });
+
+    // Update single size quantity independently
+    function adjustSizeQuantity(size, delta) {
+        var sUpper = String(size).toUpperCase().trim();
+        var stock = sizeStocks[sUpper] !== undefined ? sizeStocks[sUpper] : <?= (int)$globalProductStock ?>;
+        if (stock <= 0) return;
+
+        var curQty = sizeQuantities[size] || 0;
+        var newQty = curQty + delta;
+        if (newQty < 0) newQty = 0;
+        if (newQty > stock) {
+            alert('Cannot select more than ' + stock + ' units available in vault for size ' + size + '.');
+            newQty = stock;
+        }
+
+        sizeQuantities[size] = newQty;
+
+        // Update row DOM
+        var qtyEl = document.getElementById('qtyVal_' + size);
+        var subEl = document.getElementById('subtotalVal_' + size);
+        var minusBtn = document.getElementById('btnMinus_' + size);
+        var cardEl = document.getElementById('sizeCard_' + size);
+        var unitPrice = sizePrices[size] || <?= (float)$basePrice ?>;
+
+        if (qtyEl) qtyEl.innerText = newQty;
+        if (subEl) subEl.innerText = '₹' + Math.round(newQty * unitPrice).toLocaleString('en-IN');
+        if (minusBtn) minusBtn.disabled = (newQty === 0);
+        if (cardEl) {
+            if (newQty > 0) {
+                cardEl.classList.add('is-active-qty');
+            } else {
+                cardEl.classList.remove('is-active-qty');
+            }
+        }
+
+        recalculateAllTotals();
+    }
+
+    // Recalculate Live Formulas, Grand Total & CTA Label
+    function recalculateAllTotals() {
+        var totalUnits = 0;
+        var subtotal = 0;
+        var breakdownItems = [];
+
+        availableSizes.forEach(function(s) {
+            var qty = sizeQuantities[s] || 0;
+            if (qty > 0) {
+                var price = sizePrices[s] || <?= (float)$basePrice ?>;
+                var rowSub = qty * price;
+                totalUnits += qty;
+                subtotal += rowSub;
+                breakdownItems.push({ size: s, qty: qty, price: price, total: rowSub });
+            }
+        });
+
+        // 1. Update Breakdown Card
+        var unitsBadge = document.getElementById('totalUnitsBadge');
+        if (unitsBadge) {
+            unitsBadge.innerText = totalUnits + (totalUnits === 1 ? ' Piece Selected' : ' Pieces Selected');
+        }
+
+        var breakdownListEl = document.getElementById('calcBreakdownList');
+        if (breakdownListEl) {
+            if (breakdownItems.length === 0) {
+                breakdownListEl.innerHTML = '<div class="empty-selection-note">Select quantities above using [+] and [&minus;] to configure your order.</div>';
+            } else {
+                var chipsHtml = '<div class="calc-chips-flex">';
+                breakdownItems.forEach(function(item) {
+                    chipsHtml += '<span class="calc-item-chip">' +
+                        '<strong>' + item.size + '</strong> &times; ' + item.qty +
+                        ' = ₹' + Math.round(item.total).toLocaleString('en-IN') +
+                        '</span>';
+                });
+                chipsHtml += '</div>';
+                breakdownListEl.innerHTML = chipsHtml;
+            }
+        }
+
+        // 2. Subtotal & Grand Total
+        var subtotalEl = document.getElementById('calcSubtotalVal');
+        var grandTotalEl = document.getElementById('calcGrandTotalVal');
+        var activePriceEl = document.getElementById('displayActivePrice');
+        var activeMrpEl = document.getElementById('displayActiveMrp');
+        var installmentEl = document.getElementById('displayInstallmentVal');
+
+        var displayTotal = subtotal > 0 ? subtotal : <?= (float)$basePrice ?>;
+        var displayMrp = Math.round(displayTotal * 1.35);
+        var displayInstallment = Math.round(displayTotal / 3);
+
+        if (subtotalEl) subtotalEl.innerText = '₹' + Math.round(subtotal).toLocaleString('en-IN');
+        if (grandTotalEl) grandTotalEl.innerText = '₹' + Math.round(subtotal).toLocaleString('en-IN');
+
+        if (activePriceEl) {
+            activePriceEl.style.transform = 'scale(1.05)';
+            activePriceEl.innerText = '₹' + Math.round(displayTotal).toLocaleString('en-IN');
+            setTimeout(function() { activePriceEl.style.transform = 'scale(1)'; }, 150);
+        }
+        if (activeMrpEl) activeMrpEl.innerText = '₹' + displayMrp.toLocaleString('en-IN');
+        if (installmentEl) installmentEl.innerText = '₹' + displayInstallment.toLocaleString('en-IN');
+
+        // 3. Update CTA Button Label
+        var btnPriceLabel = document.getElementById('btnPriceLabel');
+        var btnMainCtaText = document.getElementById('btnMainCtaText');
+        var addToBagBtn = document.getElementById('addToBagBtn');
+
+        if (btnPriceLabel) {
+            if (totalUnits > 0) {
+                btnPriceLabel.innerText = '₹' + Math.round(subtotal).toLocaleString('en-IN') + ' (' + totalUnits + ' ' + (totalUnits === 1 ? 'Piece' : 'Pieces') + ')';
+            } else {
+                btnPriceLabel.innerText = '₹' + Math.round(<?= (float)$basePrice ?>).toLocaleString('en-IN');
+            }
+        }
+        if (btnMainCtaText) {
+            btnMainCtaText.innerText = totalUnits > 0 ? 'Add to Salon Bag' : 'Select Quantities';
         }
     }
 
-    // Select Size with Instant Dynamic Price Update
-function selectAtelierSize(btn) {
-    document.querySelectorAll('.atelier-size-pill').forEach(function(b) { b.classList.remove('active'); });
-    btn.classList.add('active');
+    // Initialize UI on load
+    document.addEventListener('DOMContentLoaded', function() {
+        availableSizes.forEach(function(s) {
+            var qty = sizeQuantities[s] || 0;
+            var unitPrice = sizePrices[s] || <?= (float)$basePrice ?>;
+            var qtyEl = document.getElementById('qtyVal_' + s);
+            var subEl = document.getElementById('subtotalVal_' + s);
+            var cardEl = document.getElementById('sizeCard_' + s);
+            var minusBtn = document.getElementById('btnMinus_' + s);
 
-    const size = btn.getAttribute('data-size') || '';
-    const price = parseFloat(btn.getAttribute('data-price')) || <?= (float)$basePrice ?>;
+            if (qtyEl) qtyEl.innerText = qty;
+            if (subEl) subEl.innerText = '₹' + Math.round(qty * unitPrice).toLocaleString('en-IN');
+            if (minusBtn) minusBtn.disabled = (qty === 0);
+            if (cardEl && qty > 0) cardEl.classList.add('is-active-qty');
+        });
+        recalculateAllTotals();
+    });
 
-    currentSelectedSize = size;
-    currentSelectedPrice = price;
+    // =========================================================================
+    // FLYING PRODUCT IMAGE ARC ANIMATION TO HEADER BAG
+    // =========================================================================
+    function animateImageToCart(sourceImgEl, callback) {
+        var targetIcon = document.getElementById('headerCartIconWrap') || document.querySelector('.header-cart-icon');
+        if (!sourceImgEl || !targetIcon) {
+            if (callback) callback();
+            return;
+        }
 
-    // Update Price Header & Mrp
-    recalcActiveTotalPrice();
-}
+        var sRect = sourceImgEl.getBoundingClientRect();
+        var tRect = targetIcon.getBoundingClientRect();
 
-// Accordion Collapsible
-function toggleAccordion(btn) {
-    var panel = btn.nextElementSibling;
-    var arrow = btn.querySelector('.acc-arrow');
-    if (!panel) return;
-    if (panel.style.display === 'none' || panel.style.display === '') {
-        panel.style.display = 'block';
-        if (arrow) arrow.style.transform = 'rotate(180deg)';
-    } else {
-        panel.style.display = 'none';
-        if (arrow) arrow.style.transform = 'rotate(0deg)';
+        var flyer = sourceImgEl.cloneNode(true);
+        flyer.classList.add('flying-cart-item');
+        flyer.style.width = sRect.width + 'px';
+        flyer.style.height = sRect.height + 'px';
+        flyer.style.top = sRect.top + 'px';
+        flyer.style.left = sRect.left + 'px';
+        flyer.style.opacity = '1';
+
+        document.body.appendChild(flyer);
+
+        // Force browser layout reflow
+        void flyer.offsetWidth;
+
+        // Animate to header bag
+        flyer.style.top = (tRect.top + tRect.height / 2 - 15) + 'px';
+        flyer.style.left = (tRect.left + tRect.width / 2 - 15) + 'px';
+        flyer.style.width = '30px';
+        flyer.style.height = '30px';
+        flyer.style.opacity = '0.2';
+        flyer.style.transform = 'scale(0.3) rotate(15deg)';
+
+        setTimeout(function() {
+            flyer.remove();
+            // Trigger bounce on cart badge
+            var badge = document.getElementById('headerCartCount');
+            if (badge) {
+                badge.classList.remove('cart-badge-bounce');
+                void badge.offsetWidth;
+                badge.classList.add('cart-badge-bounce');
+            }
+            if (callback) callback();
+        }, 850);
     }
-}
 
-// Add to Bag with dynamic size, color, price and visual toast
-function addToLuxuryBag() {
-    var item = {
-        id: '<?= e($product['id'] ?? '') ?>',
-        name: '<?= addslashes($pName) ?> (' + currentSelectedSize + ', ' + currentSelectedColor + ')',
-        price: currentSelectedPrice,
-        quantity: currentAtelierQuantity,
-        size: currentSelectedSize,
-        color: currentSelectedColor,
-        image: currentMainImgUrl
-    };
+    // =========================================================================
+    // ADD TO LUXURY BAG (BATCH ADD EACH SIZE TO CARTSTORE)
+    // =========================================================================
+    function addToLuxuryBag() {
+        var selectedSizes = [];
+        var totalUnits = 0;
+        var subtotal = 0;
 
-    if (window.TT_CART && window.TT_CART.addItem) {
-        window.TT_CART.addItem(item);
-    } else {
-        // Fallback luxury notification
+        availableSizes.forEach(function(s) {
+            var qty = sizeQuantities[s] || 0;
+            if (qty > 0) {
+                var price = sizePrices[s] || <?= (float)$basePrice ?>;
+                selectedSizes.push({
+                    size: s,
+                    quantity: qty,
+                    price: price
+                });
+                totalUnits += qty;
+                subtotal += (qty * price);
+            }
+        });
+
+        if (totalUnits === 0) {
+            var firstInStock = availableSizes.find(function(s) {
+                var sU = String(s).toUpperCase().trim();
+                return (sizeStocks[sU] !== undefined ? sizeStocks[sU] : 10) > 0;
+            });
+            if (firstInStock) {
+                adjustSizeQuantity(firstInStock, 1);
+                return addToLuxuryBag();
+            } else {
+                alert('Please select at least 1 piece using the [+] button in the sizes list.');
+                return;
+            }
+        }
+
+        var mainImg = document.getElementById('mainStageImg');
+        var productId = '<?= e($product['id'] ?? '') ?>';
+        var productName = '<?= addslashes($pName) ?>';
+        var productSku = '<?= e($product['sku'] ?? '') ?>';
+        var imgUrl = currentMainImgUrl || (mainImg ? mainImg.src : '<?= e($imgMain) ?>');
+        var activeColor = currentSelectedColor || 'Standard';
+
+        // Add each size independently to CartStore
+        selectedSizes.forEach(function(sz) {
+            var item = {
+                id: productId,
+                name: productName + ' (' + sz.size + ')',
+                sku: productSku,
+                price: sz.price,
+                quantity: sz.quantity,
+                size: sz.size,
+                color: activeColor,
+                image: imgUrl,
+                is_checked: true
+            };
+
+            if (window.CartStore && typeof window.CartStore.addItem === 'function') {
+                window.CartStore.addItem(item);
+            } else if (window.CartStore && typeof window.CartStore.getItems === 'function') {
+                var items = window.CartStore.getItems();
+                var existingIdx = items.findIndex(function(i) {
+                    return String(i.id) === String(item.id) &&
+                           String(i.size || '').toUpperCase() === String(item.size).toUpperCase() &&
+                           String(i.color || '').toLowerCase() === String(item.color).toLowerCase();
+                });
+                if (existingIdx >= 0) {
+                    items[existingIdx].quantity = (parseInt(items[existingIdx].quantity) || 0) + item.quantity;
+                } else {
+                    items.push(item);
+                }
+                window.CartStore.saveItems(items);
+            }
+        });
+
+        // Trigger Flying Image Animation and Toast
+        animateImageToCart(mainImg, function() {
+            showLuxuryCartToast(selectedSizes, totalUnits, subtotal);
+        });
+    }
+
+    // Show Luxury Toast
+    function showLuxuryCartToast(selectedSizes, totalUnits, subtotal) {
+        var existing = document.querySelector('.atelier-luxury-cart-toast');
+        if (existing) existing.remove();
+
+        var sizeSummary = selectedSizes.map(function(s) { return s.size + ': ' + s.quantity; }).join(', ');
+
         var toast = document.createElement('div');
-        toast.style.position = 'fixed';
-        toast.style.bottom = '30px';
-        toast.style.right = '30px';
-        toast.style.background = '#140E0A';
-        toast.style.border = '1.5px solid #C5A059';
-        toast.style.borderRadius = '16px';
-        toast.style.padding = '16px 24px';
-        toast.style.color = '#FAF5EE';
-        toast.style.boxShadow = '0 10px 40px rgba(0,0,0,0.7)';
-        toast.style.zIndex = '9999999';
-        toast.style.fontFamily = "'Plus Jakarta Sans', system-ui, sans-serif";
-        toast.innerHTML = '<div style="display:flex; align-items:center; gap:12px;"><i class="fas fa-check-circle" style="color:#ECC880; font-size:1.4rem;"></i><div><div style="font-weight:700; font-size:0.95rem;">Added to Salon Bag &bull; ₹' + currentSelectedPrice.toLocaleString('en-IN') + '</div><div style="font-size:0.8rem; color:#8C7B6A;">Size: ' + currentSelectedSize + ' | ' + currentSelectedColor + '</div></div></div>';
+        toast.className = 'atelier-luxury-cart-toast';
+        toast.innerHTML = 
+            '<div class="toast-icon-circle"><i class="fas fa-shopping-bag"></i></div>' +
+            '<div class="toast-body-text">' +
+                '<div class="toast-title">Added ' + totalUnits + ' ' + (totalUnits === 1 ? 'Piece' : 'Pieces') + ' to Salon Bag &bull; ₹' + Math.round(subtotal).toLocaleString('en-IN') + '</div>' +
+                '<div class="toast-sub">' + sizeSummary + ' | ' + (currentSelectedColor || 'Standard') + '</div>' +
+            '</div>' +
+            '<a href="<?= base_url('client/cart.php') ?>" class="toast-view-btn">View Bag &rarr;</a>';
+
         document.body.appendChild(toast);
-        setTimeout(function() { toast.remove(); }, 3500);
+        setTimeout(function() {
+            if (toast && toast.parentElement) {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(15px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(function() { toast.remove(); }, 300);
+            }
+        }, 4000);
     }
-}
 
-function openSizeGuide() {
-    alert('✨ Thread & Tale Bespoke Sizing:\n\n• S (38): Chest 38", Length 44"\n• L (42): Chest 42", Length 46"\n• XXL (46): Chest 46", Length 48"\n\nEach couture piece contains a 4cm internal seam allowance for private salon tailoring.');
-}
+    // Express Bespoke Checkout
+    function expressBespokeCheckout() {
+        var totalUnits = 0;
+        availableSizes.forEach(function(s) { totalUnits += (sizeQuantities[s] || 0); });
 
-function toggleZoom() {
-    var img = document.getElementById('mainStageImg');
-    if (!img) return;
-    if (img.style.transform === 'scale(1.4)') {
-        img.style.transform = 'scale(1)';
-        img.style.cursor = 'default';
-    } else {
-        img.style.transform = 'scale(1.4)';
-        img.style.cursor = 'zoom-out';
+        if (totalUnits === 0) {
+            var firstInStock = availableSizes.find(function(s) {
+                var sU = String(s).toUpperCase().trim();
+                return (sizeStocks[sU] !== undefined ? sizeStocks[sU] : 10) > 0;
+            });
+            if (firstInStock) {
+                adjustSizeQuantity(firstInStock, 1);
+            }
+        }
+
+        addToLuxuryBag();
+
+        // Check authentication state
+        fetch('<?= base_url("client/api/auth.php?action=check_status") ?>')
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var targetCheckoutUrl = '<?= base_url("client/checkout.php") ?>';
+                if (!data.is_logged_in) {
+                    if (typeof openAtelierAuthModal === 'function') {
+                        openAtelierAuthModal(targetCheckoutUrl);
+                    } else {
+                        window.location.href = targetCheckoutUrl;
+                    }
+                } else {
+                    window.location.href = targetCheckoutUrl;
+                }
+            })
+            .catch(function() {
+                window.location.href = '<?= base_url("client/checkout.php") ?>';
+            });
     }
-}
+
+    function openSizeGuide() {
+        alert('✨ Thread & Tale Bespoke Sizing:\n\n• S (38): Chest 38", Length 44"\n• M (40): Chest 40", Length 45"\n• L (42): Chest 42", Length 46"\n• XL (44): Chest 44", Length 47"\n• XXL (46): Chest 46", Length 48"\n\nEach couture piece contains a 4cm internal seam allowance for private salon tailoring.');
+    }
+
+    function toggleZoom() {
+        var img = document.getElementById('mainStageImg');
+        if (!img) return;
+        if (img.style.transform === 'scale(1.4)') {
+            img.style.transform = 'scale(1)';
+            img.style.cursor = 'default';
+        } else {
+            img.style.transform = 'scale(1.4)';
+            img.style.cursor = 'zoom-out';
+        }
+    }
 </script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

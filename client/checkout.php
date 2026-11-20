@@ -674,6 +674,23 @@ $total = $subtotal + $shipping;
         <!-- 2. Main Two Column Grid Form -->
         <form id="bespokeCheckoutForm">
             <?= csrf_field() ?>
+
+            <?php if (!$currentUser): ?>
+            <div class="checkout-guest-prompt-banner" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(182, 134, 32, 0.12) 0%, rgba(20, 14, 10, 0.05) 100%); border: 1.5px solid #C5A059; border-radius: 16px; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 16px rgba(182, 134, 32, 0.08);">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #140E0A; color: #ECC880; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; border: 1px solid #C5A059;">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 0.94rem; color: #1A120B;">Already a Royal Patron?</div>
+                        <div style="font-size: 0.82rem; color: #796856;">Sign in with OTP or Google to auto-fill saved addresses and bespoke royal privileges.</div>
+                    </div>
+                </div>
+                <button type="button" onclick="if(typeof openAtelierAuthModal==='function'){openAtelierAuthModal(window.location.href);}else{window.location.href='<?= base_url('client/login.php?redirect=' . urlencode($_SERVER['REQUEST_URI'])) ?>';}" style="background: linear-gradient(135deg, #1A120B 0%, #2A1D13 100%); color: #ECC880; border: 1px solid #C5A059; border-radius: 50px; padding: 8px 20px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                    <i class="fas fa-sign-in-alt"></i> Sign In / Register
+                </button>
+            </div>
+            <?php endif; ?>
             <div class="checkout-grid-layout">
                 
                 <!-- Left: Full Buyer Details, Addresses & Cash on Delivery Option -->
