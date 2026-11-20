@@ -3713,8 +3713,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 </div>
                 <input type="hidden" name="colors[${idx}][image]" value="${imgUrl}">
                 <input type="hidden" name="colors[${idx}][gallery]" value="${galleryJson}">
-                <input type="hidden" name="colors[${idx}][gallery]" value="${galleryJson}">
- 
+            </div>
+
+            ${sizeStockHtml}
+
+            <div class="color-action-pill-group">
+                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `;
+        container.appendChild(div);
+    }
+
+    function setPrimaryImage(idx) {
+        document.getElementById('primaryImageIndex').value = idx;
+        var allBadges = document.querySelectorAll('.padd-gallery-preview-grid .padd-thumb-main-badge');
+        allBadges.forEach(function(badge) {
+            badge.textContent = 'Gallery';
+            badge.style.background = 'rgba(0,0,0,0.6)';
+        });
+        var activeBadge = document.getElementById('badge_' + idx);
+        if (activeBadge) {
+            activeBadge.textContent = 'Main';
+            activeBadge.style.background = '#1c140e';
+        }
+        var allBoxes = document.querySelectorAll('.padd-gallery-preview-grid .padd-gallery-thumb-box');
+        allBoxes.forEach(function(b) { b.classList.remove('is-primary'); });
+        var targetBox = document.getElementById('thumb_box_' + idx);
+        if (targetBox) targetBox.classList.add('is-primary');
+    }
 
     function removeThumbBox(btn) {
         var box = btn.closest('.padd-gallery-thumb-box');
