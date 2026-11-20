@@ -236,7 +236,7 @@
 
                     <div class="tt-otp-meta-timer" style="margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem; color: #A3907C;">
                         <i class="fas fa-shield-alt" style="color: #D4AF37;"></i>
-                        <span>Security Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">10:00</strong></span>
+                        <span>Security Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">00:30</strong></span>
                     </div>
 
                     <button type="submit" id="modalOtpSubmitBtn" class="tt-gold-submit-btn">
@@ -1065,7 +1065,7 @@ async function handleModalRegister(e) {
                 successMsg += `<div style="margin-top:6px; display:flex; align-items:center; justify-content:center; gap:8px;"><span>Your Code: <strong style="letter-spacing:2px; font-size:1.1rem; color:#F5D77F;">${data.otp_demo}</strong></span> <button type="button" onclick="autoFillDigits('${data.otp_demo}')" style="background:#D4AF37; color:#0E0A06; border:none; padding:3px 10px; border-radius:50px; font-weight:800; cursor:pointer; font-size:0.75rem;">⚡ Auto-Fill</button></div>`;
             }
             showModalAlert(successMsg, 'success');
-            startOtpCountdown(600);
+            startOtpCountdown(30);
             setTimeout(() => {
                 const otpIn = document.getElementById('modalOtpInput');
                 if (otpIn) otpIn.focus();
@@ -1325,7 +1325,7 @@ async function processGoogleAccountVerification(email, name) {
                 if (otpInput) otpInput.value = data.otp_demo;
             }
             showModalAlert(alertHtml, 'success');
-            startOtpCountdown(600);
+            startOtpCountdown(30);
         } else {
             showModalAlert(data.message || 'Google verification initiation failed.');
         }

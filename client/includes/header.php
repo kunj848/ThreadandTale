@@ -145,14 +145,24 @@ $categories = ProductService::getCategories(true);
                 $headerUser = class_exists('UserAuthService') ? UserAuthService::user() : null;
                 $isHeaderLoggedIn = !empty($headerUser);
                 if ($isHeaderLoggedIn): 
+                    // If user logged in using client id (UID) or username, display UID/username; otherwise display email
+                    $loginType = $headerUser['login_type'] ?? 'email';
+                    if ($loginType === 'username' && !empty($headerUser['customer_uid'])) {
+                        $displayUserLabel = $headerUser['customer_uid'];
+                    } elseif ($loginType === 'username' && !empty($headerUser['username'])) {
+                        $displayUserLabel = $headerUser['username'];
+                    } else {
+                        $displayUserLabel = $headerUser['email'];
+                    }
+                    $userInitial = strtoupper(substr($displayUserLabel ?: 'U', 0, 1));
                 ?>
                     <div class="user-profile-dropdown-wrapper" style="position: relative;">
-                        <button type="button" class="user-pill-btn" style="border-radius: 50px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 700; transition: all 0.25s;" title="Atelier Account: <?= e($headerUser['email']) ?>">
+                        <button type="button" class="user-pill-btn" style="border-radius: 50px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 700; transition: all 0.25s;" title="Atelier Account: <?= e($displayUserLabel) ?>">
                             <span class="user-avatar-badge" style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 100%); color: #120C08; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
-                                <?= strtoupper(substr($headerUser['username'] ?: ($headerUser['email'] ?: 'U'), 0, 1)) ?>
+                                <?= $userInitial ?>
                             </span>
                             <span class="user-pill-email" style="max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">
-                                <?= e($headerUser['email'] ?? $headerUser['username']) ?>
+                                <?= e($displayUserLabel) ?>
                             </span>
                             <i class="fas fa-chevron-down" style="font-size: 0.65rem; color: #ECC880; transition: transform 0.2s;"></i>
                         </button>
@@ -161,7 +171,10 @@ $categories = ProductService::getCategories(true);
                         <div class="user-profile-menu">
                             <div style="padding: 10px 16px 8px; border-bottom: 1px solid rgba(212,175,55,0.2); margin-bottom: 4px;">
                                 <div class="dropdown-signed-label" style="font-size: 0.72rem; color: #ECC880; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Signed in as</div>
-                                <div class="dropdown-user-email" style="font-size: 0.86rem; color: #FAF5EE; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= e($headerUser['email']) ?></div>
+                                <div class="dropdown-user-email" style="font-size: 0.86rem; color: #FAF5EE; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= e($displayUserLabel) ?></div>
+                                <?php if (!empty($headerUser['customer_uid']) && $displayUserLabel !== $headerUser['customer_uid']): ?>
+                                    <div style="font-size: 0.72rem; color: #ECC880; margin-top: 3px; font-weight: 600;">ID: <?= e($headerUser['customer_uid']) ?></div>
+                                <?php endif; ?>
                             </div>
                             
                             <a href="<?= base_url('client/profile.php') ?>" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600; transition: background 0.15s;">

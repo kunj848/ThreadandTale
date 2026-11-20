@@ -48,6 +48,7 @@ class UserAuthService {
             'username' => $_SESSION['user_username'] ?? '',
             'email' => $_SESSION['user_email'] ?? '',
             'customer_uid' => $_SESSION['customer_uid'] ?? '',
+            'login_type' => $_SESSION['user_login_type'] ?? 'email',
             'is_verified' => $_SESSION['user_verified'] ?? 1
         ];
     }
@@ -158,7 +159,7 @@ class UserAuthService {
         // 6. Generate Unique Customer ID and 6-Digit Email OTP
         $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 600); // 10 mins validity
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30); // 30 seconds validity per user request
 
         $db->insert('users', [
             'username' => $username,
@@ -334,7 +335,7 @@ class UserAuthService {
         }
 
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 600);
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30); // 30 seconds validity per user request
 
         $db->update('users', [
             'email_otp' => $otp,
@@ -345,6 +346,7 @@ class UserAuthService {
         $mailBody = "
             <div style='font-family: Arial, sans-serif; background: #FAF5EE; padding: 30px; border-radius: 12px;'>
                 <h3 style='color: #B68620;'>Your New Verification Code</h3>
+                <p>This verification code is valid for <strong>30 seconds</strong>:</p>
                 <div style='font-size: 26px; font-weight: bold; letter-spacing: 4px; padding: 15px;'>{$otp}</div>
             </div>
         ";
@@ -353,7 +355,7 @@ class UserAuthService {
             @SmsService::sendOtpSms($user['phone'], $otp);
         }
 
-        return ['success' => true, 'otp_demo' => $otp, 'message' => 'A fresh verification code has been dispatched to your email.'];
+        return ['success' => true, 'otp_demo' => $otp, 'message' => 'A fresh verification code has been dispatched to your email (valid for 30s).'];
     }
 
     /**
@@ -496,8 +498,13 @@ class UserAuthService {
             error_log("[UserAuth Login Mongo Update Error] " . $mEx->getMessage());
         }
 
+        // Determine login type for display in header / profile
+        // If logged in via customer_uid or username, display customer_uid or username
+        $isUidOrUsername = (!filter_var($rawIdentifier, FILTER_VALIDATE_EMAIL));
+        $loginType = $isUidOrUsername ? 'username' : 'email';
+
         // 4. Establish Session with Anti-Hijacking ID Regeneration
-        self::establishSession($user);
+        self::establishSession($user, $loginType);
 
         // 5. Secure Remember Me Token
         if ($rememberMe) {
@@ -580,7 +587,7 @@ class UserAuthService {
     /**
      * Establish clean secure session with regeneration
      */
-    private static function establishSession(array $user): void {
+    private static function establishSession(array $user, string $loginType = 'email'): void {
         if (session_status() === PHP_SESSION_NONE) {
             @session_start();
         }
@@ -591,6 +598,7 @@ class UserAuthService {
         $_SESSION['user_username'] = $user['username'];
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['customer_uid'] = $user['customer_uid'] ?? '';
+        $_SESSION['user_login_type'] = $loginType;
         $_SESSION['user_verified'] = (int)($user['is_verified'] ?? 1);
         $_SESSION['user_agent_fingerprint'] = hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . ($_SERVER['REMOTE_ADDR'] ?? ''));
         $_SESSION['user_last_active'] = time();
@@ -663,9 +671,9 @@ class UserAuthService {
         // Check if user already exists
         $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
 
-        // Generate 6-digit OTP for this Google sign-in
+        // Generate 6-digit OTP for this Google sign-in (30 seconds expiry)
         $otp = (string)random_int(100000, 999999);
-        $otpExpiry = date('Y-m-d H:i:s', time() + 600);
+        $otpExpiry = date('Y-m-d H:i:s', time() + 30);
 
         // Auto-generate Unique Customer ID & Temporary Password if new
         $uniqueCustId = 'TT-USER-' . strtoupper(substr(md5(uniqid($email, true)), 0, 6));
