@@ -88,7 +88,7 @@ class MailService {
     }
 
     /**
-     * Generic sendEmail alias with background async execution support
+     * Generic sendEmail: delivers email directly and synchronously via Gmail SMTP
      */
     public static function sendEmail(
         string $toEmail,
@@ -96,7 +96,7 @@ class MailService {
         string $subject,
         string $htmlBody,
         string $textBody = '',
-        bool $async = true
+        bool $async = false
     ): array {
         if ($async) {
             self::sendEmailAsync($toEmail, $toName, $subject, $htmlBody, $textBody);
