@@ -1099,6 +1099,12 @@ async function handleModalLogin(e) {
 
         if (data.success) {
             const userKey = (data.user && data.user.email ? data.user.email : email).toLowerCase().trim();
+            try {
+                localStorage.setItem('tt_user_email', userKey);
+                if (data.user && data.user.customer_uid) {
+                    localStorage.setItem('tt_user_uid', data.user.customer_uid);
+                }
+            } catch(e){}
             if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
                 window.CartStore.migrateGuestCart(userKey);
             } else {
@@ -1223,6 +1229,12 @@ async function handleModalOtpVerify(e) {
         if (data.success) {
             const verifiedEmail = (modalAuthTargetEmail || '').toLowerCase().trim();
             if (verifiedEmail) {
+                try {
+                    localStorage.setItem('tt_user_email', verifiedEmail);
+                    if (data.customer_uid) {
+                        localStorage.setItem('tt_user_uid', data.customer_uid);
+                    }
+                } catch(e){}
                 if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
                     window.CartStore.migrateGuestCart(verifiedEmail);
                 } else {

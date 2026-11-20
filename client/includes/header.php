@@ -2,6 +2,7 @@
 // Central Client Header — Preserves original Thread & Tale Logo and Navigation Structure
 require_once dirname(__DIR__, 2) . '/config/app.php';
 require_once dirname(__DIR__, 2) . '/services/ProductService.php';
+require_once dirname(__DIR__, 2) . '/services/UserAuthService.php';
 
 $activeNav = $activeNav ?? 'home';
 $categories = ProductService::getCategories(true);
@@ -29,9 +30,12 @@ $categories = ProductService::getCategories(true);
     <!-- Google Identity Services (GIS) Library -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-    <!-- Base URL for Dynamic Scripts -->
+    <!-- Base URL & Global Client Authentication Context for Dynamic Scripts -->
     <script>
         window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";
+        window.IS_USER_LOGGED_IN = <?= !empty($headerUser) ? 'true' : 'false' ?>;
+        window.LOGGED_IN_USER_EMAIL = <?= !empty($headerUser['email']) ? json_encode($headerUser['email']) : 'null' ?>;
+        window.LOGGED_IN_USER_UID = <?= !empty($headerUser['customer_uid']) ? json_encode($headerUser['customer_uid']) : 'null' ?>;
     </script>
 
     <!-- Theme & Accessibility Loader (No Flash) -->
@@ -145,14 +149,15 @@ $categories = ProductService::getCategories(true);
                 $headerUser = class_exists('UserAuthService') ? UserAuthService::user() : null;
                 $isHeaderLoggedIn = !empty($headerUser);
                 if ($isHeaderLoggedIn): 
-                    // If user logged in using client id (UID) or username, display UID/username; otherwise display email
-                    $loginType = $headerUser['login_type'] ?? 'email';
-                    if ($loginType === 'username' && !empty($headerUser['customer_uid'])) {
-                        $displayUserLabel = $headerUser['customer_uid'];
-                    } elseif ($loginType === 'username' && !empty($headerUser['username'])) {
-                        $displayUserLabel = $headerUser['username'];
-                    } else {
+                    // Always prioritize showing the user's registered Email Address in the header pill
+                    if (!empty($headerUser['email'])) {
                         $displayUserLabel = $headerUser['email'];
+                    } elseif (!empty($headerUser['username'])) {
+                        $displayUserLabel = $headerUser['username'];
+                    } elseif (!empty($headerUser['customer_uid'])) {
+                        $displayUserLabel = $headerUser['customer_uid'];
+                    } else {
+                        $displayUserLabel = 'Patron';
                     }
                     $userInitial = strtoupper(substr($displayUserLabel ?: 'U', 0, 1));
                 ?>
@@ -197,10 +202,57 @@ $categories = ProductService::getCategories(true);
                         </div>
                     </div>
                 <?php else: ?>
-                    <a href="<?= base_url('client/profile.php') ?>" onclick="if(typeof openAtelierAuthModal === 'function' && !window.IS_USER_LOGGED_IN){ openAtelierAuthModal(); return false; }" class="client-auth-trigger-btn" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;" title="User Profile / Sign In" aria-label="User Profile">
-                        <i class="far fa-user"></i>
-                        <span style="font-size: 0.82rem; font-weight: 600; color: #D4C7B8; display: none;" class="profile-label">Profile</span>
-                    </a>
+                    <!-- Guest Profile Icon with Dynamic Client Fallback -->
+                    <div id="headerGuestProfileWrap" style="display: inline-flex; align-items: center;">
+                        <a href="<?= base_url('client/profile.php') ?>" onclick="if(typeof openAtelierAuthModal === 'function' && !window.IS_USER_LOGGED_IN){ openAtelierAuthModal(); return false; }" class="client-auth-trigger-btn" style="color: #FAF5EE; text-decoration: none; font-size: 1.1rem; display: flex; align-items: center; gap: 6px;" title="User Profile / Sign In" aria-label="User Profile">
+                            <i class="far fa-user"></i>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #D4C7B8; display: none;" class="profile-label">Profile</span>
+                        </a>
+                    </div>
+                    <!-- Instant Client-Side Fallback Pill if Session Cookie was Restored -->
+                    <script>
+                        (function() {
+                            try {
+                                const activeUser = localStorage.getItem('tt_user_email') || localStorage.getItem('tt_active_cart_user');
+                                if (activeUser && activeUser.includes('@') && !window.IS_USER_LOGGED_IN) {
+                                    const guestWrap = document.getElementById('headerGuestProfileWrap');
+                                    if (guestWrap) {
+                                        const initial = activeUser.charAt(0).toUpperCase();
+                                        const cleanEmail = activeUser.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                        guestWrap.innerHTML = `
+                                            <div class="user-profile-dropdown-wrapper" style="position: relative;">
+                                                <button type="button" class="user-pill-btn" style="border-radius: 50px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-family: inherit; font-size: 0.88rem; font-weight: 700; transition: all 0.25s;" title="Atelier Account: ${cleanEmail}">
+                                                    <span class="user-avatar-badge" style="width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 100%); color: #120C08; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,0.3);">
+                                                        ${initial}
+                                                    </span>
+                                                    <span class="user-pill-email" style="max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;">
+                                                        ${cleanEmail}
+                                                    </span>
+                                                    <i class="fas fa-chevron-down" style="font-size: 0.65rem; color: #ECC880; transition: transform 0.2s;"></i>
+                                                </button>
+                                                <div class="user-profile-menu">
+                                                    <div style="padding: 10px 16px 8px; border-bottom: 1px solid rgba(212,175,55,0.2); margin-bottom: 4px;">
+                                                        <div class="dropdown-signed-label" style="font-size: 0.72rem; color: #ECC880; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">Signed in as</div>
+                                                        <div class="dropdown-user-email" style="font-size: 0.86rem; color: #FAF5EE; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${cleanEmail}</div>
+                                                    </div>
+                                                    <a href="${window.BASE_URL}/client/profile.php" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600;">
+                                                        <i class="fas fa-user-circle" style="color: #ECC880; width: 16px; font-size: 1rem;"></i> My Profile
+                                                    </a>
+                                                    <a href="${window.BASE_URL}/client/profile.php#orders" class="user-menu-link" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #FAF5EE; text-decoration: none; font-size: 0.88rem; font-weight: 600;">
+                                                        <i class="fas fa-shopping-bag" style="color: #ECC880; width: 16px; font-size: 1rem;"></i> My Orders
+                                                    </a>
+                                                    <div style="border-top: 1px solid rgba(212,175,55,0.2); margin: 6px 0;"></div>
+                                                    <a href="javascript:void(0)" onclick="confirmAtelierLogout()" class="user-menu-logout" style="display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #EF4444; text-decoration: none; font-size: 0.88rem; font-weight: 700;">
+                                                        <i class="fas fa-sign-out-alt" style="color: #EF4444; width: 16px; font-size: 1rem;"></i> Sign Out
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+                                }
+                            } catch(e) {}
+                        })();
+                    </script>
                 <?php endif; ?>
 
                 <!-- Checkout / Shopping Bag Option -->

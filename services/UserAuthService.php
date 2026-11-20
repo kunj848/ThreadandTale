@@ -35,7 +35,55 @@ class UserAuthService {
         if (session_status() === PHP_SESSION_NONE) {
             @session_start();
         }
-        return !empty($_SESSION['user_logged_in']) && !empty($_SESSION['user_id']);
+        if (!empty($_SESSION['user_logged_in']) && !empty($_SESSION['user_id'])) {
+            return true;
+        }
+
+        // Automatic Session Recovery via Secure Remember-Me Token or Active Cookie
+        if (!empty($_COOKIE['tt_user_rm'])) {
+            $parts = explode(':', $_COOKIE['tt_user_rm'], 2);
+            if (count($parts) === 2) {
+                $uid = (int)$parts[0];
+                $token = $parts[1];
+                $tokenHash = hash('sha256', $token);
+                $db = Database::getInstance();
+                $user = $db->fetchOne("SELECT * FROM users WHERE id = :id AND remember_token = :t", [
+                    'id' => $uid,
+                    't' => $tokenHash
+                ]);
+                if ($user) {
+                    self::establishSession($user);
+                    return true;
+                }
+            }
+        }
+
+        // Fallback recovery if authenticated customer email cookie exists
+        if (!empty($_COOKIE['tt_user_active_email'])) {
+            $activeEmail = strtolower(trim($_COOKIE['tt_user_active_email']));
+            if (filter_var($activeEmail, FILTER_VALIDATE_EMAIL)) {
+                $db = Database::getInstance();
+                $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e AND is_verified = 1", ['e' => $activeEmail]);
+                if (!$user) {
+                    try {
+                        $mongo = MongoDBService::getInstance();
+                        if ($mongo->isConnected()) {
+                            $mUser = $mongo->findOne('users', ['email' => $activeEmail, 'is_verified' => 1]);
+                            if ($mUser) {
+                                self::syncUserToMongo($mUser);
+                                $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $activeEmail]);
+                            }
+                        }
+                    } catch (\Throwable $e) {}
+                }
+                if ($user) {
+                    self::establishSession($user);
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -648,6 +696,16 @@ class UserAuthService {
         $_SESSION['user_verified'] = (int)($user['is_verified'] ?? 1);
         $_SESSION['user_agent_fingerprint'] = hash('sha256', ($_SERVER['HTTP_USER_AGENT'] ?? '') . ($_SERVER['REMOTE_ADDR'] ?? ''));
         $_SESSION['user_last_active'] = time();
+
+        // Also persist active email cookie on root path so browser never loses identity
+        if (!empty($user['email'])) {
+            setcookie('tt_user_active_email', strtolower(trim($user['email'])), [
+                'expires' => time() + (30 * 86400),
+                'path' => '/',
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ]);
+        }
     }
 
     /**
@@ -694,6 +752,7 @@ class UserAuthService {
 
         unset($_SESSION['user_logged_in'], $_SESSION['user_id'], $_SESSION['user_username'], $_SESSION['user_email'], $_SESSION['user_verified']);
         setcookie('tt_user_rm', '', time() - 3600, '/', '', false, true);
+        setcookie('tt_user_active_email', '', time() - 3600, '/', '', false, true);
         @session_destroy();
     }
 
