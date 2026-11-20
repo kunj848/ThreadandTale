@@ -26,6 +26,9 @@ $categories = ProductService::getCategories(true);
     <link rel="stylesheet" href="<?= asset('assets/css/stylekart.css') ?>">
     <link rel="stylesheet" href="<?= asset('assets/css/animations.css') ?>">
 
+    <!-- Google Identity Services (GIS) Library -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
     <!-- Base URL for Dynamic Scripts -->
     <script>
         window.BASE_URL = "<?= rtrim(base_url(), '/') ?>";

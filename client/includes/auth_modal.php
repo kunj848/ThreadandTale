@@ -1216,8 +1216,42 @@ function loadGoogleGsiScript(callback) {
 function handleContinueWithGoogle() {
     hideModalAlert();
 
-    // Standard RFC-Compliant OAuth 2.0 Authorization Code Flow with prompt=select_account
-    // Directly opens Google's Official Account Chooser screen
+    // 1. If Google Identity Services (GIS) library is loaded, launch native popup account chooser!
+    // This immediately pops up Google's account selection popup without full page redirect_uri mismatch
+    if (window.google && google.accounts && google.accounts.oauth2) {
+        try {
+            const tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: 'email profile openid',
+                prompt: 'select_account',
+                callback: (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        showModalAlert('<i class="fas fa-spinner fa-spin"></i> Retrieving Google account profile...', 'success');
+                        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                            headers: { 'Authorization': `Bearer ${tokenResponse.access_token}` }
+                        })
+                        .then(r => r.json())
+                        .then(profile => {
+                            if (profile && profile.email) {
+                                processGoogleAccountVerification(profile.email, profile.name || 'Atelier Client');
+                            } else {
+                                showModalAlert('Could not retrieve email from selected Google account.');
+                            }
+                        })
+                        .catch(() => {
+                            showModalAlert('Network error while verifying Google account.');
+                        });
+                    }
+                }
+            });
+            tokenClient.requestAccessToken({ prompt: 'select_account' });
+            return;
+        } catch (err) {
+            console.warn('GIS TokenClient fallback to redirect:', err);
+        }
+    }
+
+    // 2. Standard OAuth 2.0 Authorization Code Flow
     const redirectAuthUrl = window.BASE_URL + '/client/api/google_auth_redirect.php';
     window.location.href = redirectAuthUrl;
 }
