@@ -86,7 +86,9 @@ function base_url($path = '') {
     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     $projectDirName = basename(ROOT_PATH);
     
-    if (strpos($scriptDir, '/' . $projectDirName) !== false || strpos($requestUri, '/' . $projectDirName) !== false) {
+    if (strpos($scriptDir, '/s_website') !== false || strpos($requestUri, '/s_website') !== false) {
+        $base = $protocol . $host . '/s_website';
+    } elseif (strpos($scriptDir, '/' . $projectDirName) !== false || strpos($requestUri, '/' . $projectDirName) !== false) {
         $base = $protocol . $host . '/' . $projectDirName;
     } else {
         $base = $protocol . $host;
