@@ -89,7 +89,7 @@ $categories = ProductService::getCategories(true);
             
             <div style="display: flex; align-items: center; gap: 1rem;">
                 <!-- Left Sidebar Toggle Hamburger Button (Mobile & Responsive) -->
-                <button type="button" class="mobile-menu-btn" onclick="openLeftSidebarMenu()" style="cursor: pointer;" title="Open Menu" aria-label="Open Left Navigation Menu">
+                <button type="button" class="mobile-menu-btn" onclick="toggleLeftSidebarMenu()" style="cursor: pointer;" title="Toggle Menu" aria-label="Toggle Left Navigation Menu" aria-expanded="false">
                     <i class="fas fa-bars"></i>
                 </button>
 
@@ -366,84 +366,112 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <!-- ==============================================================================
-     PREMIUM LUXURY LEFT SIDEBAR DRAWER (REPLACING OLD BOTTOM NAV)
+     PREMIUM LUXURY LEFT SIDEBAR DRAWER (RESPONSIVE NAVIGATION SYSTEM)
      ============================================================================== -->
-<div id="leftSidebarBackdrop" onclick="closeLeftSidebarMenu()" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 99998; opacity: 0; transition: opacity 0.3s ease;"></div>
+<?php
+$currentSlug = $_GET['slug'] ?? '';
+$isCategoryPage = strpos($_SERVER['REQUEST_URI'] ?? '', 'category.php') !== false;
+$isProductsPage = strpos($_SERVER['REQUEST_URI'] ?? '', 'products.php') !== false;
+$isHome = ($activeNav === 'home');
+$isAbout = ($activeNav === 'about');
+$isMen = ($isCategoryPage && $currentSlug === 'men');
+$isWomen = ($isCategoryPage && $currentSlug === 'women');
+$isChild = ($isCategoryPage && $currentSlug === 'child');
+$isAllCollections = ($isProductsPage || ($isCategoryPage && empty($currentSlug)) || ($activeNav === 'collections' && empty($currentSlug)));
+$isCart = ($activeNav === 'cart');
+$isProfile = ($activeNav === 'profile');
+$isContact = ($activeNav === 'contact');
+?>
+<div id="leftSidebarBackdrop" class="tt-sidebar-backdrop" onclick="closeLeftSidebarMenu()" aria-hidden="true"></div>
 
-<aside id="leftSidebarMenu" style="position: fixed; top: 0; left: -320px; width: 300px; height: 100vh; background: #140E0A; border-right: 1.5px solid rgba(212, 175, 55, 0.4); box-shadow: 10px 0 40px rgba(0,0,0,0.8); z-index: 99999; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1);">
-    <div>
-        <!-- Sidebar Header with Brand & Prominent Close Button -->
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(212,175,55,0.25); padding-bottom: 16px; margin-bottom: 24px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Logo" style="width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid #C5A059; object-fit: cover;">
-                <div>
-                    <div style="font-family: var(--tt-font-heading); font-size: 1.15rem; font-weight: 700; color: #FAF5EE;">Thread &amp; Tale</div>
-                    <div style="font-size: 0.62rem; color: #C5A059; letter-spacing: 0.15em; text-transform: uppercase;">Haute Couture</div>
-                </div>
+<aside id="leftSidebarMenu" class="tt-left-sidebar" role="dialog" aria-modal="true" aria-label="Haute Navigation Menu">
+    <!-- 1. Header with Brand & Close Button -->
+    <div class="tt-sidebar-header">
+        <div class="tt-sidebar-brand">
+            <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale Logo" class="tt-sidebar-logo-img">
+            <div class="tt-sidebar-brand-text">
+                <div class="tt-sidebar-brand-name">Thread &amp; Tale</div>
+                <div class="tt-sidebar-brand-tag">Haute Couture</div>
             </div>
-            <button type="button" onclick="closeLeftSidebarMenu()" class="sidebar-close-btn" style="width: 40px; height: 40px; border-radius: 50%; background: rgba(212,175,55,0.18); border: 1.5px solid #ECC880; color: #ECC880; font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.25s ease;" title="Close Menu" aria-label="Close Left Navigation Menu">
-                <i class="fas fa-times"></i>
-            </button>
         </div>
+        <button type="button" onclick="closeLeftSidebarMenu()" class="sidebar-close-btn" title="Close Menu" aria-label="Close Left Navigation Menu">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
 
-        <!-- Navigation Links -->
-        <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px;">
-            <li>
-                <a href="<?= base_url('client/index.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; background: rgba(212,175,55,0.12); color: #ECC880; font-weight: 600; text-decoration: none;">
-                    <i class="fas fa-home" style="width: 18px;"></i> Home
+    <!-- 2. Scrollable Navigation Body -->
+    <div class="tt-sidebar-body">
+        <ul class="tt-sidebar-nav-list" role="menu">
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/index.php') ?>" class="sidebar-nav-link <?= $isHome ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-home sidebar-nav-icon"></i>
+                    <span>Home</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/about.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-info-circle" style="width: 18px;"></i> About Us
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/about.php') ?>" class="sidebar-nav-link <?= $isAbout ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-info-circle sidebar-nav-icon"></i>
+                    <span>About Us</span>
                 </a>
             </li>
-            <li style="border-top: 1px solid rgba(212,175,55,0.15); margin-top: 8px; padding-top: 8px;">
-                <div style="font-size: 0.72rem; letter-spacing: 0.15em; color: #ECC880; text-transform: uppercase; font-weight: 700; padding: 4px 16px 8px;">COLLECTIONS</div>
+
+            <li class="tt-sidebar-divider" role="separator">
+                <div class="tt-sidebar-section-title">COLLECTIONS</div>
             </li>
-            <li>
-                <a href="<?= base_url('client/category.php?slug=men') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-male" style="width: 18px; color: #ECC880;"></i> Men (Formal Suits)
+
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/category.php?slug=men') ?>" class="sidebar-nav-link <?= $isMen ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-male sidebar-nav-icon"></i>
+                    <span>Men (Formal Suits)</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/category.php?slug=women') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-female" style="width: 18px; color: #ECC880;"></i> Women (Traditional)
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/category.php?slug=women') ?>" class="sidebar-nav-link <?= $isWomen ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-female sidebar-nav-icon"></i>
+                    <span>Women (Traditional)</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/category.php?slug=child') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-child" style="width: 18px; color: #ECC880;"></i> Child (Kids Clothes)
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/category.php?slug=child') ?>" class="sidebar-nav-link <?= $isChild ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-child sidebar-nav-icon"></i>
+                    <span>Child (Kids Clothes)</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/products.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-th-large" style="width: 18px; color: #ECC880;"></i> All Collections
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/products.php') ?>" class="sidebar-nav-link <?= $isAllCollections ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-th-large sidebar-nav-icon"></i>
+                    <span>All Collections</span>
                 </a>
             </li>
-            <li style="border-top: 1px solid rgba(212,175,55,0.15); margin-top: 8px; padding-top: 8px;"></li>
-            <li>
-                <a href="<?= base_url('client/cart.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-shopping-bag" style="width: 18px;"></i> Shopping Cart
+
+            <li class="tt-sidebar-divider" role="separator"></li>
+
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/cart.php') ?>" class="sidebar-nav-link <?= $isCart ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-shopping-bag sidebar-nav-icon"></i>
+                    <span>Shopping Cart</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/profile.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-user" style="width: 18px;"></i> My Profile
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/profile.php') ?>" class="sidebar-nav-link <?= $isProfile ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-user sidebar-nav-icon"></i>
+                    <span>My Profile</span>
                 </a>
             </li>
-            <li>
-                <a href="<?= base_url('client/contact.php') ?>" style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 12px; color: #D4C7B8; font-weight: 500; text-decoration: none;">
-                    <i class="fas fa-envelope" style="width: 18px; color: #ECC880;"></i> Contact Concierge
+            <li class="tt-sidebar-item" role="none">
+                <a href="<?= base_url('client/contact.php') ?>" class="sidebar-nav-link <?= $isContact ? 'active' : '' ?>" role="menuitem">
+                    <i class="fas fa-envelope sidebar-nav-icon"></i>
+                    <span>Contact Concierge</span>
                 </a>
             </li>
         </ul>
     </div>
 
-    <!-- Sidebar Bottom Footer CTA -->
-    <div>
-        <a href="<?= base_url('client/checkout.php') ?>" style="display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 50px; background: #E5B869; color: #120A05; font-weight: 700; text-decoration: none; width: 100%; box-shadow: 0 6px 20px rgba(229,184,105,0.35);">
-            <i class="fas fa-credit-card"></i> Proceed to Checkout
+    <!-- 3. Sidebar Bottom Footer CTA -->
+    <div class="tt-sidebar-footer">
+        <a href="<?= base_url('client/checkout.php') ?>" class="sidebar-checkout-cta" role="button">
+            <i class="fas fa-credit-card"></i>
+            <span>Proceed to Checkout</span>
         </a>
     </div>
 </aside>
@@ -452,23 +480,58 @@ document.addEventListener('DOMContentLoaded', function() {
 function openLeftSidebarMenu() {
     var sidebar = document.getElementById('leftSidebarMenu');
     var backdrop = document.getElementById('leftSidebarBackdrop');
-    if (sidebar && backdrop) {
-        backdrop.style.display = 'block';
-        setTimeout(function() {
-            backdrop.style.opacity = '1';
-            sidebar.style.left = '0';
-        }, 10);
+    var toggleBtn = document.querySelector('.mobile-menu-btn');
+    if (!sidebar || !backdrop) return;
+    
+    backdrop.classList.add('is-open');
+    sidebar.classList.add('is-open');
+    if (toggleBtn) {
+        toggleBtn.classList.add('is-active');
+        toggleBtn.setAttribute('aria-expanded', 'true');
     }
+    document.body.classList.add('tt-sidebar-locked');
 }
+
 function closeLeftSidebarMenu() {
     var sidebar = document.getElementById('leftSidebarMenu');
     var backdrop = document.getElementById('leftSidebarBackdrop');
-    if (sidebar && backdrop) {
-        backdrop.style.opacity = '0';
-        sidebar.style.left = '-320px';
-        setTimeout(function() { backdrop.style.display = 'none'; }, 350);
+    var toggleBtn = document.querySelector('.mobile-menu-btn');
+    if (!sidebar || !backdrop) return;
+    
+    sidebar.classList.remove('is-open');
+    backdrop.classList.remove('is-open');
+    if (toggleBtn) {
+        toggleBtn.classList.remove('is-active');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+    document.body.classList.remove('tt-sidebar-locked');
+}
+
+function toggleLeftSidebarMenu() {
+    var sidebar = document.getElementById('leftSidebarMenu');
+    if (sidebar && sidebar.classList.contains('is-open')) {
+        closeLeftSidebarMenu();
+    } else {
+        openLeftSidebarMenu();
     }
 }
+
+// Close on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeLeftSidebarMenu();
+    }
+});
+
+// Auto-close on viewport resize to desktop (>991px)
+window.addEventListener('resize', function() {
+    if (window.innerWidth > 991) {
+        var sidebar = document.getElementById('leftSidebarMenu');
+        if (sidebar && sidebar.classList.contains('is-open')) {
+            closeLeftSidebarMenu();
+        }
+    }
+}, { passive: true });
 
 // Global Luxury Client Dark / Light Mode Switcher with Smooth Animation
 function toggleClientTheme() {

@@ -39,6 +39,8 @@ class MailService {
         return self::sendMail($recipientEmail, $recipientName, $subject, $htmlBody, $plainText);
     }
 
+
+
     /**
      * Dispatch email asynchronously in the background so the user's HTTP request responds in milliseconds!
      */

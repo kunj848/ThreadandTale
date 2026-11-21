@@ -2,8 +2,29 @@
     RewriteEngine On
     RewriteBase /
 
+    # Gracefully map legacy /s_website URLs if requested on production domain
+    RewriteRule ^s_website/(.*)$ $1 [R=301,L,QSA]
+
     # Prevent directory indexing
     Options -Indexes
+
+    # Block access to sensitive configuration, logs, git, and database files
+    <FilesMatch "^(\.env|\.env\..*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|.*\.sqlite|.*\.db|.*\.log|.*\.bak)$">
+        <IfModule mod_authz_core.c>
+            Require all denied
+        </IfModule>
+        <IfModule !mod_authz_core.c>
+            Order deny,allow
+            Deny from all
+        </IfModule>
+    </FilesMatch>
+
+    # Block direct HTTP access to internal storage logs and database directories
+    RewriteRule ^(storage/logs|database)/.*$ - [F,L]
+
+    # Block malicious query strings (SQLi / XSS / LFI probes)
+    RewriteCond %{QUERY_STRING} (eval\(|base64_decode|GLOBALS|_REQUEST|<script|proc/self/environ) [NC]
+    RewriteRule .* - [F,L]
 
     # Route /admin or /admin/ to Administrator Portal Login
     RewriteRule ^admin/?$ admin/login.php [L,QSA]
@@ -27,4 +48,23 @@
     # Automatically resolve extensionless .php URLs (e.g. /admin/dashboard -> /admin/dashboard.php)
     RewriteCond %{REQUEST_FILENAME}.php -f
     RewriteRule ^(.+?)/?$ $1.php [L,QSA]
+</IfModule>
+
+# Restrict unsupported HTTP methods
+<LimitExcept GET POST HEAD OPTIONS>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order deny,allow
+        Deny from all
+    </IfModule>
+</LimitExcept>
+
+# Security response headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>

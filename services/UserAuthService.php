@@ -418,6 +418,18 @@ class UserAuthService {
         }
 
         if (empty($user['email_otp']) || !hash_equals((string)$user['email_otp'], $otp)) {
+            $otpAttempts = ((int)($user['failed_otp_attempts'] ?? 0)) + 1;
+            $dbUpdates = ['failed_otp_attempts' => $otpAttempts];
+            if ($otpAttempts >= 5) {
+                // Invalidate OTP after 5 failed attempts to prevent brute forcing
+                $dbUpdates['email_otp'] = null;
+                $dbUpdates['otp_expires_at'] = null;
+                $dbUpdates['failed_otp_attempts'] = 0;
+                $db->update('users', $dbUpdates, 'id = :id', ['id' => $user['id']]);
+                self::logSecurity((int)$user['id'], $email, 'otp_verify_locked', 'failed', 'Max OTP attempts exceeded. Code invalidated.');
+                return ['success' => false, 'message' => 'Too many invalid attempts. This verification code has been invalidated. Please request a new one.'];
+            }
+            $db->update('users', $dbUpdates, 'id = :id', ['id' => $user['id']]);
             self::logSecurity((int)$user['id'], $email, 'otp_verify', 'failed', 'Invalid OTP supplied.');
             return ['success' => false, 'message' => 'Invalid verification passcode. Please try again.'];
         }
@@ -438,6 +450,7 @@ class UserAuthService {
             'is_verified' => 1,
             'email_otp' => null,
             'otp_expires_at' => null,
+            'failed_otp_attempts' => 0,
             'customer_uid' => $custId,
             'raw_temp_pass' => $tempPass,
             'last_login_at' => $now,
@@ -586,7 +599,13 @@ class UserAuthService {
         // 3. Check Lockout Status
         if (!empty($user['lockout_until']) && strtotime($user['lockout_until']) > time()) {
             $remaining = ceil((strtotime($user['lockout_until']) - time()) / 60);
-            return ['success' => false, 'message' => "Account locked due to multiple failed login attempts. Please retry in {$remaining} minutes."];
+            return ['success' => false, 'message' => "Account temporarily locked due to multiple failed login attempts. Please retry in {$remaining} minutes."];
+        }
+
+        // Progressive throttle for repeated failed attempts (anti automated credential stuffing)
+        if (!empty($user['failed_login_attempts']) && (int)$user['failed_login_attempts'] > 1) {
+            $delayMs = min(600, ((int)$user['failed_login_attempts']) * 120);
+            usleep($delayMs * 1000);
         }
 
         // 4. Verify Password (Supports Argon2id, Bcrypt, and raw_temp_pass fallback)
@@ -656,9 +675,13 @@ class UserAuthService {
             $token = bin2hex(random_bytes(32));
             $tokenHash = hash('sha256', $token);
             $db->update('users', ['remember_token' => $tokenHash], 'id = :id', ['id' => $user['id']]);
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+                || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
             setcookie('tt_user_rm', $user['id'] . ':' . $token, [
                 'expires' => time() + (30 * 86400),
                 'path' => '/',
+                'secure' => $isHttps,
                 'httponly' => true,
                 'samesite' => 'Lax'
             ]);
@@ -719,9 +742,13 @@ class UserAuthService {
 
         // Also persist active email cookie on root path so browser never loses identity
         if (!empty($user['email'])) {
+            $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+                || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
             setcookie('tt_user_active_email', strtolower(trim($user['email'])), [
                 'expires' => time() + (30 * 86400),
                 'path' => '/',
+                'secure' => $isHttps,
                 'httponly' => true,
                 'samesite' => 'Lax'
             ]);
@@ -738,6 +765,14 @@ class UserAuthService {
         $userId = $_SESSION['user_id'] ?? null;
         $userEmail = $_SESSION['user_email'] ?? '';
         $username = $_SESSION['user_username'] ?? 'Valued Client';
+
+        // Invalidate remember token in database
+        if ($userId) {
+            try {
+                $db = Database::getInstance();
+                $db->update('users', ['remember_token' => null], 'id = :id', ['id' => $userId]);
+            } catch (\Throwable $e) {}
+        }
 
         if (!empty($userEmail)) {
             // Send attractive logout confirmation email to registered email
@@ -770,6 +805,10 @@ class UserAuthService {
             self::logSecurity($userId ? (int)$userId : null, $userEmail, 'logout', 'success', 'User signed out securely; confirmation email dispatched.');
         }
 
+        $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+
         $_SESSION = [];
         if (ini_get("session.use_cookies")) {
             $params = session_get_cookie_params();
@@ -778,8 +817,20 @@ class UserAuthService {
                 $params["secure"], $params["httponly"]
             );
         }
-        setcookie('tt_user_rm', '', time() - 3600, '/', '', false, true);
-        setcookie('tt_user_active_email', '', time() - 3600, '/', '', false, true);
+        setcookie('tt_user_rm', '', [
+            'expires' => time() - 86400,
+            'path' => '/',
+            'secure' => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+        setcookie('tt_user_active_email', '', [
+            'expires' => time() - 86400,
+            'path' => '/',
+            'secure' => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
         @session_destroy();
     }
 
@@ -1009,6 +1060,15 @@ class UserAuthService {
                     'details' => $details,
                     'timestamp' => date('Y-m-d H:i:s')
                 ]);
+            }
+
+            // Sync with Central WAF Security Log
+            if (function_exists('tt_log_security')) {
+                tt_log_security($action, ($status === 'success' ? 'INFO' : 'WARNING'), [
+                    'email' => $email,
+                    'status' => $status,
+                    'details' => $details
+                ], $userId);
             }
         } catch (\Throwable $e) {}
     }

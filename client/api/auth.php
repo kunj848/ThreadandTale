@@ -8,26 +8,39 @@
 // - /client/api/auth.php?action=verify_otp
 // - /client/api/auth.php?action=resend_otp
 // - /client/api/auth.php?action=logout
+// - /client/api/auth.php?action=google_auth
+// - /client/api/auth.php?action=verify_google_otp
+// - /client/api/auth.php?action=google_token_login
 // ==============================================================================
 
-header('Content-Type: application/json; charset=UTF-8');
+if (!headers_sent()) {
+    header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+}
+
 require_once dirname(__DIR__, 2) . '/config/app.php';
 require_once dirname(__DIR__, 2) . '/services/UserAuthService.php';
 
-$action = $_GET['action'] ?? $_POST['action'] ?? '';
+$action = trim($_GET['action'] ?? $_POST['action'] ?? '');
 
-// Rate limiting check
-if (!UserAuthService::checkRateLimit($action, 20, 60)) {
+// Global action rate limit (max 25 requests per 60 seconds per IP)
+if (!UserAuthService::checkRateLimit('client_api_global', 25, 60)) {
+    http_response_code(429);
     echo json_encode([
         'success' => false,
-        'message' => 'Too many requests. Please slow down and try again shortly.'
+        'message' => 'Too many requests. For your security, please wait a moment before trying again.'
     ]);
     exit;
 }
 
-// Sanitize incoming payload to block NoSQL operator injection ($gt, $where, etc.)
+// Safely parse and sanitize incoming payload (supports both JSON body & form-encoded POST)
+$input = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $_POST = tt_sanitize_input($_POST);
+    $rawBody = file_get_contents('php://input');
+    $decoded = !empty($rawBody) ? json_decode($rawBody, true) : null;
+    $input = is_array($decoded) ? $decoded : $_POST;
+    $input = tt_sanitize_input($input);
 }
 
 switch ($action) {
@@ -41,15 +54,22 @@ switch ($action) {
 
     case 'register':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $username = trim($input['username'] ?? '');
-        $email = trim($input['email'] ?? '');
-        $password = $input['password'] ?? '';
-        $phone = trim($input['phone'] ?? '');
+        // Dedicated registration rate limit (5 attempts per 5 minutes per IP)
+        if (!UserAuthService::checkRateLimit('register', 5, 300)) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => 'Too many registration attempts. Please try again in a few minutes.']);
+            exit;
+        }
+
+        $username = isset($input['username']) && is_string($input['username']) ? trim($input['username']) : '';
+        $email = isset($input['email']) && is_string($input['email']) ? strtolower(trim($input['email'])) : '';
+        $password = isset($input['password']) && is_string($input['password']) ? $input['password'] : '';
+        $phone = isset($input['phone']) && is_string($input['phone']) ? trim($input['phone']) : '';
         $turnstileToken = $input['cf_turnstile_response'] ?? null;
 
         if (!UserAuthService::verifyTurnstile($turnstileToken)) {
@@ -63,13 +83,25 @@ switch ($action) {
 
     case 'verify_otp':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $email = trim($input['email'] ?? '');
-        $otp = trim($input['otp'] ?? '');
+        // Dedicated OTP verification rate limit (10 attempts per 2 minutes)
+        if (!UserAuthService::checkRateLimit('verify_otp', 10, 120)) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => 'Too many verification attempts. Please wait a moment.']);
+            exit;
+        }
+
+        $email = isset($input['email']) && is_string($input['email']) ? strtolower(trim($input['email'])) : '';
+        $otp = isset($input['otp']) && is_string($input['otp']) ? trim($input['otp']) : '';
+
+        if (empty($email) || empty($otp)) {
+            echo json_encode(['success' => false, 'message' => 'Email address and 6-digit passcode are required.']);
+            exit;
+        }
 
         $result = UserAuthService::verifyOtp($email, $otp);
         echo json_encode($result);
@@ -77,12 +109,23 @@ switch ($action) {
 
     case 'resend_otp':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $email = trim($input['email'] ?? '');
+        // Dedicated Resend OTP rate limit (3 attempts per 3 minutes)
+        if (!UserAuthService::checkRateLimit('resend_otp', 3, 180)) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => 'Please wait before requesting another verification code.']);
+            exit;
+        }
+
+        $email = isset($input['email']) && is_string($input['email']) ? strtolower(trim($input['email'])) : '';
+        if (empty($email)) {
+            echo json_encode(['success' => false, 'message' => 'Email address is required.']);
+            exit;
+        }
 
         $result = UserAuthService::resendOtp($email);
         echo json_encode($result);
@@ -90,15 +133,27 @@ switch ($action) {
 
     case 'login':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $email = trim($input['email'] ?? '');
-        $password = $input['password'] ?? '';
+        // Dedicated login rate limit (10 attempts per 60 seconds per IP)
+        if (!UserAuthService::checkRateLimit('login', 10, 60)) {
+            http_response_code(429);
+            echo json_encode(['success' => false, 'message' => 'Too many sign-in attempts. Please wait 1 minute before trying again.']);
+            exit;
+        }
+
+        $email = isset($input['email']) && is_string($input['email']) ? trim($input['email']) : '';
+        $password = isset($input['password']) && is_string($input['password']) ? $input['password'] : '';
         $remember = !empty($input['remember']);
         $turnstileToken = $input['cf_turnstile_response'] ?? null;
+
+        if (empty($email) || empty($password)) {
+            echo json_encode(['success' => false, 'message' => 'Invalid email/username or password.']);
+            exit;
+        }
 
         if (!UserAuthService::verifyTurnstile($turnstileToken)) {
             echo json_encode(['success' => false, 'message' => 'Bot challenge verification failed.']);
@@ -111,18 +166,18 @@ switch ($action) {
 
     case 'google_auth':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $email = trim($input['email'] ?? '');
-        $name = trim($input['name'] ?? '');
-        $googleId = trim($input['google_id'] ?? '');
-        $phone = trim($input['phone'] ?? '');
+        $email = isset($input['email']) && is_string($input['email']) ? strtolower(trim($input['email'])) : '';
+        $name = isset($input['name']) && is_string($input['name']) ? trim($input['name']) : '';
+        $googleId = isset($input['google_id']) && is_string($input['google_id']) ? trim($input['google_id']) : '';
+        $phone = isset($input['phone']) && is_string($input['phone']) ? trim($input['phone']) : '';
 
-        if (empty($email)) {
-            echo json_encode(['success' => false, 'message' => 'Google account email is required.']);
+        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            echo json_encode(['success' => false, 'message' => 'Valid Google account email is required.']);
             exit;
         }
 
@@ -132,13 +187,18 @@ switch ($action) {
 
     case 'verify_google_otp':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $email = trim($input['email'] ?? '');
-        $otp = trim($input['otp'] ?? '');
+        $email = isset($input['email']) && is_string($input['email']) ? strtolower(trim($input['email'])) : '';
+        $otp = isset($input['otp']) && is_string($input['otp']) ? trim($input['otp']) : '';
+
+        if (empty($email) || empty($otp)) {
+            echo json_encode(['success' => false, 'message' => 'Email and verification code are required.']);
+            exit;
+        }
 
         $result = UserAuthService::verifyGoogleOtp($email, $otp);
         echo json_encode($result);
@@ -146,12 +206,12 @@ switch ($action) {
 
     case 'google_token_login':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
             echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
             exit;
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-        $token = trim($input['access_token'] ?? '');
+        $token = isset($input['access_token']) && is_string($input['access_token']) ? trim($input['access_token']) : '';
         if (empty($token)) {
             echo json_encode(['success' => false, 'message' => 'Google Access Token required.']);
             exit;
@@ -170,7 +230,7 @@ switch ($action) {
         $userResponse = curl_exec($ch);
         curl_close($ch);
 
-        $userData = json_decode($userResponse, true);
+        $userData = !empty($userResponse) ? json_decode($userResponse, true) : null;
         if (empty($userData['email'])) {
             echo json_encode(['success' => false, 'message' => 'Failed to verify Google profile.']);
             exit;
@@ -187,7 +247,7 @@ switch ($action) {
             $username = !empty($name) ? $name : explode('@', $email)[0];
             $custId = UserAuthService::generate12DigitUniqueId();
             $tempPass = 'TT@' . random_int(1000, 9999) . '!G' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 3));
-            $hashedPass = password_hash($tempPass, PASSWORD_BCRYPT);
+            $hashedPass = tt_hash_password($tempPass);
 
             $db->query(
                 "INSERT INTO users (username, email, password_hash, customer_uid, raw_temp_pass, auth_provider, google_id, is_verified, created_at, updated_at) 
@@ -227,7 +287,7 @@ switch ($action) {
 
         try {
             UserAuthService::syncUserToMongo($user);
-        } catch (Exception $e) {}
+        } catch (\Throwable $e) {}
 
         // Send Credentials Email to registered email address
         UserAuthService::sendCredentialsEmail($email, $user['username'], $custId, $tempPass, $isExistingUser ? 'login' : 'registration');
@@ -244,12 +304,17 @@ switch ($action) {
         exit;
 
     case 'logout':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            http_response_code(405);
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            exit;
+        }
         UserAuthService::logout();
         echo json_encode(['success' => true, 'message' => 'Logged out successfully.']);
         exit;
 
     default:
+        http_response_code(400);
         echo json_encode(['success' => false, 'message' => 'Invalid action endpoint.']);
         exit;
 }
-

@@ -71,15 +71,25 @@ define('ROOT_PATH', dirname(__DIR__));
 function base_url($path = '') {
     $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
 
-    // Cloud / Render / Production Reverse Proxy HTTPS Detection
+    // Cloud / Cloudflare / Render / Production Reverse Proxy HTTPS Detection
+    $cfVisitor = isset($_SERVER['HTTP_CF_VISITOR']) ? json_decode($_SERVER['HTTP_CF_VISITOR'], true) : null;
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
         || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on')
-        || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || (!empty($cfVisitor['scheme']) && $cfVisitor['scheme'] === 'https')
+        || (strpos($host, 'threadtale.com') !== false)
+        || (strpos($host, 'trycloudflare.com') !== false)
         || (strpos($host, 'onrender.com') !== false)
         || (strpos($host, 'vercel.app') !== false);
 
     $protocol = $isHttps ? "https://" : "http://";
+
+    // Production Root Host Override (threadtale.com is always served at the canonical root)
+    if (str_contains($host, 'threadtale.com')) {
+        $base = $protocol . $host;
+        return rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
     
     // Auto-detect if root or subfolder based on current script URL or request URI
     $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
