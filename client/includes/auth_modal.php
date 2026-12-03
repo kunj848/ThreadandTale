@@ -1,235 +1,323 @@
-<!-- ==============================================================================
-     Thread & Tale — Atelier Ultra-Luxury Animated Auth Modal
-     Matches Reference Mockup with Liquid Glass, Glowing Gold Borders & Particles
-     ============================================================================== -->
+<?php
+/**
+ * Thread & Tale — Atelier Ultra-Luxury Split Screen Auth Modal
+ * Exact Pixel-Close Replication of the Reference Image (Login & Register Screens)
+ */
+?>
 <div id="atelierAuthModalOverlay" class="atelier-auth-overlay">
     <div class="atelier-auth-backdrop" onclick="closeAtelierAuthModal()"></div>
 
     <div class="atelier-auth-card">
-        <!-- Close Button -->
-        <button type="button" class="atelier-auth-close-btn" onclick="closeAtelierAuthModal()" title="Close">
+        <!-- Close Button (Top-Right Circle with ×) -->
+        <button type="button" class="atelier-auth-close-btn" onclick="closeAtelierAuthModal()" title="Close" aria-label="Close">
             <i class="fas fa-times"></i>
         </button>
 
-        <!-- Brand Atelier Header -->
-        <div class="atelier-auth-header">
-            <div class="atelier-logo-ring">
-                <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" class="atelier-auth-logo">
-            </div>
-            <h2 class="atelier-auth-title">
-                Thread &amp; Tale <em>Atelier</em>
-            </h2>
-            <div class="atelier-auth-divider">
-                <span>✦</span>
-            </div>
-            <p class="atelier-auth-subtitle">
-                Sign in or register to preserve your bespoke shopping bag &amp; couture orders.
-            </p>
-        </div>
-
-        <!-- Pill Switcher (Sign In vs Create Account) -->
-        <div class="atelier-tab-pill-box">
-            <button type="button" id="modalTabLoginBtn" class="atelier-tab-btn active" onclick="switchModalAuthTab('login')">
-                <i class="fas fa-user-circle"></i> Sign In
-            </button>
-            <button type="button" id="modalTabRegisterBtn" class="atelier-tab-btn" onclick="switchModalAuthTab('register')">
-                <i class="fas fa-user-plus"></i> Create Account
-            </button>
-        </div>
-
-        <!-- Feedback Alert Banner -->
-        <div id="modalAuthAlert" class="atelier-auth-alert" style="display: none;"></div>
-
-        <!-- 1. SIGN IN FORM -->
-        <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on">
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Email or Username</label>
-                <div class="atelier-input-wrapper">
-                    <i class="far fa-envelope atelier-input-icon"></i>
-                    <input type="text" id="modalLoginEmail" name="username" class="atelier-input" required placeholder="Enter your email or username" autocomplete="username">
+        <!-- ==============================================================================
+             LEFT PANEL: Luxury Golden Crown, T&T Monogram, Mannequin & Feature Badges
+             ============================================================================== -->
+        <div class="atelier-brand-panel">
+            <div class="tt-brand-header">
+                <div class="tt-brand-crown">
+                    <i class="fas fa-crown"></i>
                 </div>
+                <div class="tt-brand-monogram">T&amp;T</div>
+                <div class="tt-brand-name">THREAD &amp; TALE</div>
+                <div class="tt-brand-subtitle">&mdash; FASHION REDEFINED &mdash;</div>
             </div>
 
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Password</label>
-                <div class="atelier-input-wrapper">
-                    <i class="fas fa-lock atelier-input-icon"></i>
-                    <input type="password" id="modalLoginPassword" name="password" class="atelier-input" required placeholder="Enter your password" autocomplete="current-password">
-                    <button type="button" class="atelier-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)">
-                        <i class="far fa-eye"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="atelier-form-meta-row">
-                <label class="atelier-remember-wrap">
-                    <input type="checkbox" id="modalLoginRemember"> Remember me
-                </label>
-                <a href="javascript:void(0)" onclick="alert('Password reset link will be dispatched to your registered email.')" class="atelier-forgot-link">
-                    Forgot Password?
-                </a>
-            </div>
-
-            <button type="submit" id="modalLoginSubmitBtn" class="atelier-gold-submit-btn">
-                <span>Sign In</span> <i class="fas fa-arrow-right"></i>
-            </button>
-
-            <!-- Social Auth Divider -->
-            <div class="atelier-social-divider">
-                <span>or continue with</span>
-            </div>
-
-            <!-- Continue with Google Button -->
-            <button type="button" class="atelier-google-btn" onclick="handleContinueWithGoogle()">
-                <svg width="18" height="18" viewBox="0 0 18 18">
-                    <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
-                    <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
-                    <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
-                    <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
-                </svg>
-                <span>Continue with Google</span>
-            </button>
-
-            <div class="atelier-footer-switch-text">
-                New to Thread &amp; Tale? <a href="javascript:void(0)" onclick="switchModalAuthTab('register')">Create Account &rarr;</a>
-            </div>
-        </form>
-
-        <!-- 2. CREATE ACCOUNT FORM -->
-        <form id="modalRegisterForm" style="display: none;" onsubmit="handleModalRegister(event)">
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Full Name / Username</label>
-                <div class="atelier-input-wrapper">
-                    <i class="far fa-user atelier-input-icon"></i>
-                    <input type="text" id="modalRegUsername" class="atelier-input" required placeholder="kunj khatri">
-                </div>
-            </div>
-
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Email Address</label>
-                <div class="atelier-input-wrapper">
-                    <i class="far fa-envelope atelier-input-icon"></i>
-                    <input type="email" id="modalRegEmail" class="atelier-input" required placeholder="name@example.com">
-                </div>
-            </div>
-
-            <div class="atelier-field-group">
-                <label class="atelier-field-label">Password (Argon2id Encrypted)</label>
-                <div class="atelier-input-wrapper">
-                    <i class="fas fa-lock atelier-input-icon"></i>
-                    <input type="password" id="modalRegPassword" class="atelier-input" required placeholder="Min 8 chars" oninput="evaluateModalPwdStrength(this.value)">
-                    <button type="button" class="atelier-eye-btn" onclick="toggleModalPassword('modalRegPassword', this)">
-                        <i class="far fa-eye"></i>
-                    </button>
-                </div>
-                <div class="atelier-strength-meter">
-                    <div class="atelier-strength-track">
-                        <div id="modalPwdStrengthBar" class="atelier-strength-bar"></div>
-                    </div>
-                    <span id="modalPwdStrengthLabel" class="atelier-strength-label">Min 8 chars</span>
-                </div>
-            </div>
-
-            <button type="submit" id="modalRegSubmitBtn" class="atelier-gold-submit-btn">
-                <span>Create Account</span> <i class="fas fa-shield-alt"></i>
-            </button>
-
-            <!-- Social Auth Divider -->
-            <div class="atelier-social-divider">
-                <span>or continue with</span>
-            </div>
-
-            <!-- Continue with Google Button in Register -->
-            <button type="button" class="atelier-google-btn" onclick="handleContinueWithGoogle()">
-                <svg width="18" height="18" viewBox="0 0 18 18">
-                    <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
-                    <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
-                    <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
-                    <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
-                </svg>
-                <span>Continue with Google</span>
-            </button>
-
-            <div class="atelier-footer-switch-text">
-                Already registered? <a href="javascript:void(0)" onclick="switchModalAuthTab('login')">Sign In &rarr;</a>
-            </div>
-        </form>
-
-        <!-- 3. OTP VERIFICATION FORM -->
-        <form id="modalOtpForm" style="display: none;" onsubmit="handleModalOtpVerify(event)">
-            <div style="text-align: center; margin-bottom: 1.5rem;">
-                <div style="width: 54px; height: 54px; border-radius: 50%; background: rgba(182, 134, 32, 0.15); border: 1.5px solid rgba(197, 155, 39, 0.4); color: #B68620; display: inline-flex; align-items: center; justify-content: center; font-size: 1.45rem; margin-bottom: 0.75rem; box-shadow: 0 4px 15px rgba(182, 134, 32, 0.2);">
-                    <i class="fas fa-shield-alt"></i>
-                </div>
-                <h4 style="font-family: 'Cinzel', serif; font-size: 1.35rem; font-weight: 600; color: #1A120B; margin-bottom: 0.35rem;">
-                    Security Verification
-                </h4>
-                <p style="color: #7A6958; font-size: 0.88rem; line-height: 1.45; max-width: 320px; margin: 0 auto;">
-                    We have dispatched a confidential 6-digit passcode to: <br>
-                    <strong id="modalOtpTargetEmail" style="color: #1A120B; font-weight: 700;"></strong>
+            <!-- Story Title & Tagline -->
+            <div class="tt-brand-story-block">
+                <h1 class="tt-brand-tagline">
+                    Style Your<br>
+                    <span>Story</span>
+                </h1>
+                <p class="tt-brand-desc">
+                    Discover premium ethnic &amp; modern fashion, crafted for you.
                 </p>
-            </div>
 
-            <!-- Enhanced 6-Digit Individual Box Inputs with Auto-Focus Navigation -->
-            <div class="atelier-digit-group" style="display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 1.75rem;">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="0" inputmode="numeric" pattern="[0-9]*" autofocus autocomplete="one-time-code">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="1" inputmode="numeric" pattern="[0-9]*">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="2" inputmode="numeric" pattern="[0-9]*">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="3" inputmode="numeric" pattern="[0-9]*">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="4" inputmode="numeric" pattern="[0-9]*">
-                <input type="text" maxlength="1" class="atelier-digit-box" data-index="5" inputmode="numeric" pattern="[0-9]*">
-                <!-- Hidden unified field -->
-                <input type="hidden" id="modalOtpInput" required>
+                <!-- 3 Feature Badges: Premium Fabric, Bespoke Tailoring, Timeless Designs -->
+                <div class="tt-features-trio-row">
+                    <div class="tt-feat-item">
+                        <i class="far fa-gem"></i>
+                        <span>Premium<br>Fabric</span>
+                    </div>
+                    <div class="tt-feat-sep"></div>
+                    <div class="tt-feat-item">
+                        <i class="fas fa-cut"></i>
+                        <span>Bespoke<br>Tailoring</span>
+                    </div>
+                    <div class="tt-feat-sep"></div>
+                    <div class="tt-feat-item">
+                        <i class="fas fa-spa"></i>
+                        <span>Timeless<br>Designs</span>
+                    </div>
+                </div>
             </div>
+        </div>
 
-            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.8rem; color: #7A6958; margin-bottom: 1.5rem;">
-                <i class="fas fa-lock" style="color: #B68620;"></i> 256-Bit Encrypted Atelier Guard &bull; Expires in <span id="otpCountdownTimer" style="font-weight: 700; color: #B68620;">00:30</span>
+        <!-- Glowing Golden S-Curve Wave Divider -->
+        <svg class="tt-gold-wave-curve" viewBox="0 0 70 600" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient id="goldWaveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.3" />
+                    <stop offset="30%" stop-color="#F5D77F" stop-opacity="0.95" />
+                    <stop offset="65%" stop-color="#D4AF37" stop-opacity="1" />
+                    <stop offset="100%" stop-color="#F5D77F" stop-opacity="0.4" />
+                </linearGradient>
+                <filter id="goldWaveGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+            <path d="M 15,600 Q 55,420 30,260 T 45,0" fill="none" stroke="url(#goldWaveGrad)" stroke-width="2.5" filter="url(#goldWaveGlow)" />
+        </svg>
+
+        <!-- ==============================================================================
+             RIGHT PANEL: Luxury Glowing Form Container
+             ============================================================================== -->
+        <div class="atelier-form-panel">
+            <div class="tt-glow-form-container">
+                <!-- Login vs Register Pill Switcher -->
+                <div class="tt-nav-pill-switcher" id="modalAuthNavSwitch">
+                    <button type="button" id="modalTabLoginBtn" class="tt-nav-pill-btn active" onclick="switchModalAuthTab('login')">
+                        <i class="far fa-user"></i>
+                        <span>Login</span>
+                    </button>
+                    <button type="button" id="modalTabRegisterBtn" class="tt-nav-pill-btn" onclick="switchModalAuthTab('register')">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Register</span>
+                    </button>
+                </div>
+
+                <!-- Alert Message Box -->
+                <div id="modalAuthAlert" class="tt-auth-alert" style="display: none;"></div>
+
+                <!-- 1. SIGN IN (LOGIN) FORM -->
+                <form id="modalLoginForm" onsubmit="handleModalLogin(event)" autocomplete="on" class="tt-animated-form">
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="far fa-envelope"></i></span>
+                        <input type="text" id="modalLoginEmail" name="username" class="tt-pill-input" required placeholder="Email or Username" autocomplete="username">
+                    </div>
+
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="fas fa-lock"></i></span>
+                        <input type="password" id="modalLoginPassword" name="password" class="tt-pill-input" required placeholder="Password" autocomplete="current-password" oninput="validateAuthPassword('modalLoginPassword', 'loginPassRequirements')">
+                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalLoginPassword', this)" title="Show/Hide Password">
+                            <i class="far fa-eye"></i>
+                        </button>
+                    </div>
+
+                    <!-- Password Validation Hint Box (Login) -->
+                    <div id="loginPassRequirements" class="tt-pass-req-box" style="display: none;">
+                        <div class="tt-req-item" id="loginReqLen"><i class="far fa-circle"></i> 8+ characters</div>
+                        <div class="tt-req-item" id="loginReqCase"><i class="far fa-circle"></i> Uppercase &amp; lowercase</div>
+                        <div class="tt-req-item" id="loginReqNum"><i class="far fa-circle"></i> At least 1 number</div>
+                    </div>
+
+                    <div class="tt-meta-row">
+                        <label class="tt-checkbox-wrap">
+                            <input type="checkbox" id="modalLoginRemember" checked>
+                            <span class="tt-checkmark-box"></span>
+                            <span>Remember me</span>
+                        </label>
+                        <a href="javascript:void(0)" onclick="alert('Password reset instructions will be sent to your email.')" class="tt-forgot-link">
+                            Forgot Password?
+                        </a>
+                    </div>
+
+                    <button type="submit" id="modalLoginSubmitBtn" class="tt-gold-submit-btn">
+                        <span>Sign In</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+
+                    <div class="tt-social-divider">
+                        <span>OR CONTINUE WITH</span>
+                    </div>
+
+                    <button type="button" class="tt-google-auth-btn" onclick="handleContinueWithGoogle()">
+                        <svg width="17" height="17" viewBox="0 0 18 18">
+                            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
+                            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+                            <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
+                            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+
+                    <div class="tt-bottom-switch-link">
+                        Don't have an account? <a href="javascript:void(0)" onclick="switchModalAuthTab('register')">Register</a>
+                    </div>
+                </form>
+
+                <!-- 2. REGISTER FORM -->
+                <form id="modalRegisterForm" onsubmit="handleModalRegister(event)" autocomplete="on" style="display: none;" class="tt-animated-form">
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="far fa-user"></i></span>
+                        <input type="text" id="modalRegUsername" name="fullname" class="tt-pill-input" required placeholder="Full Name" autocomplete="name">
+                    </div>
+
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="far fa-envelope"></i></span>
+                        <input type="email" id="modalRegEmail" name="email" class="tt-pill-input" required placeholder="Email" autocomplete="email">
+                    </div>
+
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="fas fa-mobile-alt"></i></span>
+                        <input type="tel" id="modalRegPhone" name="phone" class="tt-pill-input" placeholder="Mobile Number" autocomplete="tel">
+                    </div>
+
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="fas fa-lock"></i></span>
+                        <input type="password" id="modalRegPassword" name="password" class="tt-pill-input" required placeholder="Password" minlength="8" autocomplete="new-password" oninput="validateAuthPassword('modalRegPassword', 'regPassRequirements')">
+                        <button type="button" class="tt-eye-btn" onclick="toggleModalPassword('modalRegPassword', this)" title="Show/Hide Password">
+                            <i class="far fa-eye"></i>
+                        </button>
+                    </div>
+
+                    <!-- Password Validation Hint Box (Register) -->
+                    <div id="regPassRequirements" class="tt-pass-req-box" style="display: none;">
+                        <div class="tt-req-item" id="regReqLen"><i class="far fa-circle"></i> Minimum 8 characters</div>
+                        <div class="tt-req-item" id="regReqCase"><i class="far fa-circle"></i> Uppercase &amp; lowercase letters</div>
+                        <div class="tt-req-item" id="regReqNum"><i class="far fa-circle"></i> At least 1 number (0-9)</div>
+                    </div>
+
+                    <div class="tt-meta-row" style="margin-bottom: 0.85rem;">
+                        <label class="tt-checkbox-wrap">
+                            <input type="checkbox" id="modalRegAgree" required checked>
+                            <span class="tt-checkmark-box"></span>
+                            <span>I agree to <a href="<?= base_url('client/terms.php') ?>" target="_blank" style="color: #ECC880; text-decoration: underline;">Terms &amp; Privacy Policy</a></span>
+                        </label>
+                    </div>
+
+                    <button type="submit" id="modalRegSubmitBtn" class="tt-gold-submit-btn">
+                        <span>Create Account</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+
+                    <div class="tt-social-divider">
+                        <span>OR CONTINUE WITH</span>
+                    </div>
+
+                    <button type="button" class="tt-google-auth-btn" onclick="handleContinueWithGoogle()">
+                        <svg width="17" height="17" viewBox="0 0 18 18">
+                            <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/>
+                            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/>
+                            <path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/>
+                            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/>
+                        </svg>
+                        <span>Continue with Google</span>
+                    </button>
+
+                    <div class="tt-bottom-switch-link">
+                        Already have an account? <a href="javascript:void(0)" onclick="switchModalAuthTab('login')">Login</a>
+                    </div>
+                </form>
+
+                <!-- 3. OTP VERIFICATION FORM -->
+                <form id="modalOtpForm" style="display: none;" onsubmit="handleModalOtpVerify(event)" class="tt-animated-form">
+                    <div style="text-align: center; margin-bottom: 1.25rem;">
+                        <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(197, 155, 39, 0.18); color: #F5D77F; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 0.75rem; border: 1.5px solid rgba(212, 175, 55, 0.4); box-shadow: 0 4px 14px rgba(212, 175, 55, 0.2);">
+                            <i class="fas fa-key"></i>
+                        </div>
+                        <h4 style="font-size: 1.3rem; font-weight: 700; color: #FFFFFF; margin-bottom: 0.35rem; font-family: 'Playfair Display', Georgia, serif;">Verify Passcode</h4>
+                        <p style="color: #D6C7B2; font-size: 0.88rem; line-height: 1.4;">
+                            Enter the 6-digit code sent to:<br>
+                            <strong id="modalOtpTargetEmail" style="color: #F5D77F; font-size: 0.95rem;"></strong>
+                        </p>
+                    </div>
+
+                    <div style="margin-bottom: 1.25rem; text-align: center;">
+                        <input type="text" id="modalOtpInput" maxlength="6" pattern="[0-9]{6}" required placeholder="------" class="atelier-otp-input" inputmode="numeric" autocomplete="one-time-code" style="width: 100%; max-width: 270px; height: 52px; text-align: center; font-size: 1.85rem; letter-spacing: 12px; font-weight: 700; border: 1.5px solid #D4AF37; border-radius: 14px; background: rgba(26, 19, 13, 0.95); color: #F5D77F; outline: none; margin: 0 auto; display: block; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);">
+                    </div>
+
+                    <div class="tt-otp-meta-timer" style="margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem; color: #A3907C;">
+                        <i class="fas fa-shield-alt" style="color: #D4AF37;"></i>
+                        <span>Security Guard &bull; Expires in <strong id="otpCountdownTimer" style="color: #F5D77F;">00:30</strong></span>
+                    </div>
+
+                    <button type="submit" id="modalOtpSubmitBtn" class="tt-gold-submit-btn">
+                        <span>Confirm &amp; Proceed to Checkout</span>
+                        <i class="fas fa-check"></i>
+                    </button>
+
+                    <div class="tt-otp-resend-wrap" style="text-align: center; margin-top: 1rem;">
+                        <button type="button" onclick="handleModalResendOtp()" class="tt-resend-btn" style="background: none; border: none; color: #D4AF37; font-size: 0.88rem; font-weight: 600; cursor: pointer;">
+                            <i class="fas fa-redo"></i> Resend Verification Code
+                        </button>
+                    </div>
+
+                    <div style="text-align: center; margin-top: 0.85rem;">
+                        <a href="javascript:void(0)" onclick="switchModalAuthTab('login')" style="color: #A3907C; font-size: 0.8rem; text-decoration: none;">
+                            <i class="fas fa-arrow-left"></i> Back to Sign In
+                        </a>
+                    </div>
+                </form>
+
+                <!-- 4. GOOGLE MODAL DIRECT INPUT (Clean Atelier Fallback) -->
+                <form id="modalGoogleEmailForm" style="display: none;" onsubmit="handleModalGoogleManualSubmit(event)" class="tt-animated-form">
+                    <div style="text-align: center; margin-bottom: 1.25rem;">
+                        <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(66, 133, 244, 0.15); color: #4285F4; display: inline-flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 0.75rem; border: 1.5px solid rgba(66, 133, 244, 0.4); box-shadow: 0 4px 14px rgba(66, 133, 244, 0.2);">
+                            <i class="fab fa-google"></i>
+                        </div>
+                        <h4 style="font-size: 1.3rem; font-weight: 700; color: #FFFFFF; margin-bottom: 0.35rem; font-family: 'Playfair Display', Georgia, serif;">Sign in with Google</h4>
+                        <p style="color: #D6C7B2; font-size: 0.88rem; line-height: 1.4;">
+                            Enter your Google Account email address to continue seamlessly:
+                        </p>
+                    </div>
+
+                    <div class="tt-field-wrap">
+                        <span class="tt-field-icon"><i class="fab fa-google" style="color: #4285F4;"></i></span>
+                        <input type="email" id="modalGoogleEmailInput" class="tt-pill-input" required placeholder="yourname@gmail.com" autocomplete="email">
+                    </div>
+
+                    <button type="submit" id="modalGoogleSubmitBtn" class="tt-gold-submit-btn" style="margin-top: 0.5rem;">
+                        <span>Continue &amp; Send Code</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+
+                    <div style="text-align: center; margin-top: 1rem;">
+                        <a href="javascript:void(0)" onclick="switchModalAuthTab('login')" style="color: #A3907C; font-size: 0.82rem; text-decoration: none;">
+                            <i class="fas fa-arrow-left"></i> Back to Standard Sign In
+                        </a>
+                    </div>
+                </form>
+
             </div>
-
-            <button type="submit" id="modalOtpSubmitBtn" class="atelier-gold-submit-btn">
-                <span>Confirm &amp; Proceed to Bag</span> <i class="fas fa-check"></i>
-            </button>
-
-            <div style="text-align: center; margin-top: 1.25rem;">
-                <button type="button" onclick="handleModalResendOtp()" style="background: none; border: none; color: #B68620; font-size: 0.88rem; font-weight: 700; cursor: pointer; text-decoration: underline;">
-                    <i class="fas fa-redo"></i> Resend Verification Code
-                </button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
 <style>
 /* ==============================================================================
-   Ultra-Luxury Animated Liquid Glass Modal Styles (Exact Reference UI)
+   EXACT SCREENSHOT LUXURY THEME FOR LOGIN & REGISTER MODAL
    ============================================================================== */
 .atelier-auth-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset: 0;
     z-index: 999999;
     display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
+    padding: 1.25rem;
     opacity: 0;
-    transition: opacity 0.35s ease;
+    transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     overflow-y: auto;
+    box-sizing: border-box;
 }
 .atelier-auth-overlay.show {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     opacity: 1;
 }
 
 .atelier-auth-backdrop {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: radial-gradient(circle at center, rgba(30, 20, 14, 0.5) 0%, rgba(10, 6, 4, 0.88) 100%);
+    inset: 0;
+    background: rgba(8, 5, 3, 0.88);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
 }
@@ -238,487 +326,620 @@
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 460px;
-    background: rgba(255, 252, 247, 0.72);
-    backdrop-filter: blur(28px) saturate(180%);
-    -webkit-backdrop-filter: blur(28px) saturate(180%);
-    border: 1.5px solid rgba(229, 203, 153, 0.65);
-    border-radius: 32px;
-    padding: 2rem 2.25rem 1.75rem;
+    max-width: 960px;
+    background: #0D0906;
+    border-radius: 28px;
+    border: 1.5px solid rgba(212, 175, 55, 0.5);
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9), 0 0 50px rgba(212, 175, 55, 0.25);
+    display: flex;
+    overflow: hidden;
     margin: auto;
-    box-shadow: 
-        0 30px 70px rgba(18, 12, 8, 0.35),
-        0 0 45px rgba(212, 172, 56, 0.18),
-        inset 0 1px 2px rgba(255, 255, 255, 0.85);
-    transform: scale(0.95) translateY(15px);
+    transform: scale(0.95);
     transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    overflow: visible;
 }
 .atelier-auth-overlay.show .atelier-auth-card {
-    transform: scale(1) translateY(0);
+    transform: scale(1);
 }
 
-/* Close Button */
+/* Close Button (Circle with X) */
 .atelier-auth-close-btn {
     position: absolute;
-    top: 1.5rem;
-    right: 1.5rem;
-    width: 38px;
-    height: 38px;
+    top: 1.25rem;
+    right: 1.25rem;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid rgba(229, 203, 153, 0.5);
-    color: #7A6958;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    color: #D4AF37;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.25s ease;
+    z-index: 20;
+    font-size: 0.85rem;
 }
 .atelier-auth-close-btn:hover {
-    background: #1A120B;
-    color: #FFFFFF;
+    background: #D4AF37;
+    color: #0E0A06;
     transform: rotate(90deg);
 }
 
-/* Header */
-.atelier-auth-header {
-    text-align: center;
-    margin-bottom: 1.15rem;
-}
-.atelier-logo-ring {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    margin: 0 auto 0.5rem;
-    padding: 2.5px;
-    background: linear-gradient(135deg, #E6C265 0%, #B68620 50%, #E6C265 100%);
-    box-shadow: 0 6px 16px rgba(182, 134, 32, 0.28);
-}
-.atelier-auth-logo {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-}
-.atelier-auth-title {
-    font-family: 'Cinzel', 'Playfair Display', serif;
-    font-size: 1.75rem;
-    font-weight: 500;
-    color: #1A120B;
-    margin-bottom: 0.15rem;
-}
-.atelier-auth-title em {
-    font-family: 'Playfair Display', serif;
-    font-style: italic;
-    color: #B68620;
-    font-weight: 400;
-}
-.atelier-auth-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    margin-bottom: 0.35rem;
-    color: #C59B27;
-    font-size: 0.75rem;
-}
-.atelier-auth-divider::before, .atelier-auth-divider::after {
-    content: '';
-    width: 30px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, #C59B27, transparent);
-}
-.atelier-auth-subtitle {
-    font-size: 0.84rem;
-    color: #7A6958;
-    line-height: 1.4;
-    max-width: 340px;
-    margin: 0 auto;
-}
-
-/* Pill Box Switcher */
-.atelier-tab-pill-box {
-    display: flex;
-    background: rgba(240, 230, 216, 0.7);
-    padding: 0.3rem;
-    border-radius: 50px;
-    border: 1px solid rgba(229, 203, 153, 0.6);
-    margin-bottom: 1.15rem;
-}
-.atelier-tab-btn {
-    flex: 1;
-    padding: 0.65rem 1rem;
-    border-radius: 50px;
-    border: none;
-    font-weight: 700;
-    font-size: 0.9rem;
-    cursor: pointer;
-    background: transparent;
-    color: #7A6958;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    transition: all 0.25s ease;
-}
-.atelier-tab-btn.active {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
-    color: #FFFFFF;
-    box-shadow: 0 4px 14px rgba(182, 134, 32, 0.35);
-}
-
-/* Fields & Inputs */
-.atelier-field-group {
-    margin-bottom: 0.85rem;
-}
-.atelier-field-label {
-    display: block;
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: #1A120B;
-    margin-bottom: 0.35rem;
-}
-.atelier-input-wrapper {
+/* LEFT BRAND PANEL */
+.atelier-brand-panel {
+    flex: 1.05;
     position: relative;
+    background: linear-gradient(135deg, rgba(14, 10, 6, 0.85) 0%, rgba(20, 15, 10, 0.95) 100%),
+                url('<?= base_url("assets/images/kurti.jpg") ?>') center right/cover no-repeat;
+    padding: 3rem 2.5rem;
     display: flex;
-    align-items: center;
-}
-.atelier-input-icon {
-    position: absolute;
-    left: 1.15rem;
-    color: #A3907C;
-    font-size: 0.95rem;
-    pointer-events: none;
-}
-.atelier-input {
-    width: 100%;
-    padding: 0.75rem 2.65rem 0.75rem 2.75rem;
-    border-radius: 14px;
-    border: 1.5px solid rgba(229, 203, 153, 0.7);
-    background: rgba(255, 255, 255, 0.9);
-    color: #1A120B;
-    font-size: 0.9rem;
-    outline: none;
-    transition: all 0.2s ease;
-}
-.atelier-input:focus {
-    border-color: #B68620;
-    box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.15);
-    background: #FFFFFF;
-}
-.atelier-eye-btn {
-    position: absolute;
-    right: 1.15rem;
-    background: none;
-    border: none;
-    color: #A3907C;
-    cursor: pointer;
-    font-size: 0.95rem;
-}
-
-/* Meta Row */
-.atelier-form-meta-row {
-    display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1rem;
-    font-size: 0.84rem;
-}
-.atelier-remember-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: #7A6958;
-    cursor: pointer;
-}
-.atelier-remember-wrap input[type="checkbox"] {
-    accent-color: #B68620;
-}
-.atelier-forgot-link {
-    color: #B68620;
-    text-decoration: underline;
-    font-weight: 600;
-}
-
-/* Gold Submit Button */
-.atelier-gold-submit-btn {
-    width: 100%;
-    padding: 0.85rem;
-    border-radius: 50px;
-    border: none;
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%);
-    color: #FFFFFF;
-    font-size: 0.98rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    box-shadow: 0 6px 20px rgba(182, 134, 32, 0.35);
-    transition: all 0.25s ease;
-}
-.atelier-gold-submit-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(182, 134, 32, 0.45);
-    background: linear-gradient(135deg, #9E7418 0%, #B68620 100%);
-}
-
-/* Social Divider & Google Button */
-.atelier-social-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.85rem;
-    margin: 0.85rem 0;
-    font-size: 0.78rem;
-    color: #A3907C;
-}
-.atelier-social-divider::before, .atelier-social-divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: rgba(229, 203, 153, 0.7);
-}
-
-.atelier-google-btn {
-    width: 100%;
-    padding: 0.75rem 1.15rem;
-    border-radius: 50px;
-    border: 1.5px solid rgba(229, 203, 153, 0.7);
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(8px);
-    color: #1A120B;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.65rem;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.04);
-    transition: all 0.25s ease;
-}
-.atelier-google-btn:hover {
-    background: #FFFFFF;
-    border-color: #B68620;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(182, 134, 32, 0.2);
-}
-
-.atelier-footer-switch-text {
-    text-align: center;
-    margin-top: 0.95rem;
-    font-size: 0.84rem;
-    color: #7A6958;
-}
-.atelier-footer-switch-text a {
-    color: #B68620;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-/* Luxury 6-Digit Verification Inputs */
-.atelier-digit-box {
-    width: 48px;
-    height: 54px;
-    border-radius: 14px;
-    border: 2px solid rgba(229, 203, 153, 0.8);
-    background: rgba(255, 255, 255, 0.95);
-    text-align: center;
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #1A120B;
-    outline: none;
-    transition: all 0.25s ease;
-    box-shadow: 0 4px 12px rgba(26, 18, 11, 0.04);
-}
-.atelier-digit-box:focus {
-    border-color: #B68620;
-    box-shadow: 0 0 0 4px rgba(197, 155, 39, 0.2);
-    transform: translateY(-2px);
-    background: #FFFFFF;
-}
-
-/* Alerts & OTP */
-.atelier-auth-alert {
-    padding: 0.85rem 1.25rem;
-    border-radius: 12px;
-    font-size: 0.9rem;
-    margin-bottom: 1.25rem;
-    line-height: 1.4;
-}
-.atelier-otp-input {
-    width: 220px;
-    text-align: center;
-    font-size: 2.2rem;
-    font-weight: bold;
-    letter-spacing: 8px;
-    padding: 0.75rem;
-    border-radius: 16px;
-    border: 2px solid #B68620;
-    background: #FFFFFF;
-    color: #1A120B;
-    outline: none;
-    box-shadow: 0 0 0 4px rgba(197, 155, 39, 0.15);
-}
-.atelier-strength-meter {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 0.45rem;
-}
-.atelier-strength-track {
-    flex: 1;
-    height: 5px;
-    background: #E5D8C7;
-    border-radius: 3px;
     overflow: hidden;
 }
-.atelier-strength-bar {
-    height: 100%;
-    width: 0%;
-    transition: all 0.3s;
-    background: #EF4444;
+.atelier-brand-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 75% 35%, rgba(212, 175, 55, 0.2) 0%, transparent 60%),
+                linear-gradient(to right, rgba(10, 7, 4, 0.96) 20%, rgba(14, 10, 6, 0.65) 100%);
+    pointer-events: none;
 }
-.atelier-strength-label {
-    font-size: 0.75rem;
+
+.tt-brand-header {
+    position: relative;
+    z-index: 2;
+    text-align: left;
+}
+.tt-brand-crown {
+    color: #ECC880;
+    font-size: 1.4rem;
+    margin-bottom: 0.35rem;
+}
+.tt-brand-monogram {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.35rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #FFF0D0 0%, #D4AF37 60%, #AA771C 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+}
+.tt-brand-name {
+    font-weight: 700;
+    color: #FAF4EB;
+    letter-spacing: 3.5px;
+    font-size: 0.95rem;
+    margin-top: 2px;
+}
+.tt-brand-subtitle {
+    font-size: 0.68rem;
+    letter-spacing: 4px;
+    color: #B5A595;
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-top: 2px;
+}
+
+.tt-brand-story-block {
+    position: relative;
+    z-index: 2;
+    margin-top: auto;
+}
+.tt-brand-tagline {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: 2.85rem;
+    font-weight: 500;
+    line-height: 1.15;
+    color: #FAF4EB;
+    margin: 0 0 0.65rem 0;
+}
+.tt-brand-tagline span {
+    font-style: italic;
+    background: linear-gradient(135deg, #FFFFFF 20%, #F5D77F 70%, #D4AF37 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.tt-brand-desc {
+    color: #C3B49E;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    max-width: 320px;
+    margin: 0 0 1.75rem 0;
+}
+
+/* 3 Feature Trio Items */
+.tt-features-trio-row {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid rgba(212, 175, 55, 0.25);
+}
+.tt-feat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+}
+.tt-feat-item i {
+    color: #ECC880;
+    font-size: 1.1rem;
+    margin-bottom: 2px;
+}
+.tt-feat-item span {
+    font-size: 0.65rem;
+    color: #E2D9CF;
+    line-height: 1.25;
+    font-weight: 500;
+}
+.tt-feat-sep {
+    width: 1px;
+    height: 30px;
+    background: rgba(212, 175, 55, 0.3);
+}
+
+/* S-Curve Glowing Divider */
+.tt-gold-wave-curve {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 48%;
+    width: 60px;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+}
+
+/* RIGHT FORM PANEL */
+.atelier-form-panel {
+    flex: 1.15;
+    position: relative;
+    background: #0E0A07;
+    padding: 2.25rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.tt-glow-form-container {
+    background: transparent;
+}
+
+/* Password Requirement Validation Box */
+.tt-pass-req-box {
+    background: rgba(22, 16, 11, 0.92);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 12px;
+    padding: 0.65rem 0.95rem;
+    margin-top: -0.35rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.76rem;
     color: #A3907C;
-    min-width: 90px;
-    text-align: right;
+}
+.tt-pass-req-box .tt-req-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+    transition: color 0.2s ease;
+}
+.tt-pass-req-box .tt-req-item:last-child {
+    margin-bottom: 0;
+}
+.tt-pass-req-box .tt-req-item.valid {
+    color: #34D399;
+}
+.tt-pass-req-box .tt-req-item.invalid {
+    color: #F87171;
+}
+
+/* Nav Switch Pills */
+.tt-nav-pill-switcher {
+    display: flex;
+    background: rgba(25, 18, 12, 0.9);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 50px;
+    padding: 4px;
+    margin-bottom: 1.5rem;
+    gap: 4px;
+}
+.tt-nav-pill-btn {
+    flex: 1;
+    padding: 0.6rem 1rem;
+    border-radius: 50px;
+    border: none;
+    background: transparent;
+    color: #CFC3B5;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.25s ease;
+}
+.tt-nav-pill-btn.active {
+    background: linear-gradient(135deg, #ECC880 0%, #D4AF37 60%, #B8860B 100%);
+    color: #140E0A;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.4);
+}
+
+/* Input Fields */
+.tt-field-wrap {
+    position: relative;
+    margin-bottom: 0.85rem;
+}
+.tt-field-icon {
+    position: absolute;
+    left: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #8C7B68;
+    font-size: 0.95rem;
+    pointer-events: none;
+    transition: color 0.2s;
+}
+.atelier-auth-card .tt-pill-input,
+.atelier-auth-card input.tt-pill-input,
+.atelier-auth-card input[type="text"].tt-pill-input,
+.atelier-auth-card input[type="email"].tt-pill-input,
+.atelier-auth-card input[type="tel"].tt-pill-input,
+.atelier-auth-card input[type="password"].tt-pill-input,
+.atelier-auth-card .atelier-otp-input,
+.atelier-auth-card input#modalOtpInput {
+    width: 100% !important;
+    background-color: rgba(26, 19, 13, 0.88) !important;
+    background: rgba(26, 19, 13, 0.88) !important;
+    border: 1.5px solid rgba(212, 175, 55, 0.38) !important;
+    border-radius: 50px !important;
+    padding: 0.75rem 2.85rem 0.75rem 2.85rem !important;
+    color: #FAF4EB !important;
+    font-size: 0.88rem !important;
+    outline: none !important;
+    transition: all 0.25s ease !important;
+    box-sizing: border-box !important;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4) !important;
+}
+
+.atelier-auth-card .tt-pill-input::placeholder,
+.atelier-auth-card input.tt-pill-input::placeholder {
+    color: #8C7B68 !important;
+    opacity: 1 !important;
+}
+
+.atelier-auth-card .tt-pill-input:focus,
+.atelier-auth-card input.tt-pill-input:focus,
+.atelier-auth-card input#modalOtpInput:focus {
+    border-color: #ECC880 !important;
+    background-color: rgba(36, 26, 18, 0.95) !important;
+    background: rgba(36, 26, 18, 0.95) !important;
+    box-shadow: 0 0 16px rgba(212, 175, 55, 0.35), inset 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+    color: #FFFFFF !important;
+}
+
+.atelier-auth-card input#modalOtpInput {
+    background-color: rgba(26, 19, 13, 0.92) !important;
+    background: rgba(26, 19, 13, 0.92) !important;
+    color: #F5D77F !important;
+    border: 1.5px solid #D4AF37 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+}
+.tt-pill-input:focus ~ .tt-field-icon {
+    color: #ECC880;
+}
+.tt-eye-btn {
+    position: absolute;
+    right: 1.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #8C7B68;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+.tt-eye-btn:hover {
+    color: #ECC880;
+}
+
+/* Meta Row (Remember & Forgot) */
+.tt-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    font-size: 0.82rem;
+}
+.tt-checkbox-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #CFC3B5;
+    cursor: pointer;
+    user-select: none;
+}
+.tt-checkbox-wrap input {
+    accent-color: #D4AF37;
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+}
+.tt-forgot-link {
+    color: #ECC880;
+    text-decoration: none;
+    font-weight: 600;
+}
+.tt-forgot-link:hover {
+    text-decoration: underline;
+}
+
+/* Submit Action Button */
+.tt-gold-submit-btn {
+    width: 100%;
+    height: 48px;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #ECC880 0%, #D4AF37 55%, #B8860B 100%);
+    border: none;
+    color: #140E0A;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(212, 175, 55, 0.35);
+    transition: all 0.25s;
+    margin-bottom: 1.25rem;
+}
+.tt-gold-submit-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(212, 175, 55, 0.5);
+    background: linear-gradient(135deg, #F5D77F 0%, #ECC880 60%, #C59B27 100%);
+}
+
+/* Social Divider */
+.tt-social-divider {
+    text-align: center;
+    position: relative;
+    margin-bottom: 1.15rem;
+}
+.tt-social-divider::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(212, 175, 55, 0.25);
+}
+.tt-social-divider span {
+    position: relative;
+    background: #0E0A07;
+    padding: 0 12px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #8C7B68;
+    text-transform: uppercase;
+}
+
+/* Google Auth Button */
+.tt-google-auth-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #FAF4EB;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.25s;
+    margin-bottom: 1.25rem;
+}
+.tt-google-auth-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: #ECC880;
+    transform: translateY(-1px);
+}
+
+/* Bottom Switch Link */
+.tt-bottom-switch-link {
+    text-align: center;
+    font-size: 0.82rem;
+    color: #9C8C7D;
+}
+.tt-bottom-switch-link a {
+    color: #ECC880;
+    font-weight: 700;
+    text-decoration: none;
+    margin-left: 4px;
+}
+.tt-bottom-switch-link a:hover {
+    text-decoration: underline;
+}
+
+/* Alert Box */
+.tt-auth-alert {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+/* OTP Success Verification Overlay Animation */
+.tt-verified-success-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(14, 10, 6, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 26px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    animation: ttFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ttFadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.tt-success-checkmark-circle {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(5, 150, 105, 0.35) 100%);
+    border: 2px solid #10B981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 0 35px rgba(16, 185, 129, 0.45);
+    animation: ttPulseSuccess 1.5s infinite alternate;
+}
+
+@keyframes ttPulseSuccess {
+    from { transform: scale(1); box-shadow: 0 0 25px rgba(16, 185, 129, 0.35); }
+    to { transform: scale(1.08); box-shadow: 0 0 45px rgba(16, 185, 129, 0.65); }
+}
+
+.tt-success-checkmark-circle i {
+    font-size: 2.6rem;
+    color: #10B981;
+    animation: ttCheckBounce 0.5s ease-out;
+}
+
+@keyframes ttCheckBounce {
+    0% { transform: scale(0) rotate(-45deg); opacity: 0; }
+    70% { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Responsive Modal — Mobile & Tablet Perfection */
+@media (max-width: 860px) {
+    .atelier-auth-overlay {
+        padding: 0.75rem !important;
+        align-items: center;
+        justify-content: flex-start;
+    }
+    .atelier-auth-card {
+        flex-direction: column;
+        max-width: 440px;
+        width: 100%;
+        margin: auto;
+        border-radius: 22px;
+        box-shadow: 0 15px 45px rgba(0, 0, 0, 0.95), 0 0 30px rgba(212, 175, 55, 0.25);
+    }
+    .tt-gold-wave-curve {
+        display: none;
+    }
+    .atelier-brand-panel {
+        display: none !important;
+    }
+    .atelier-form-panel {
+        padding: 2.25rem 1.35rem 1.75rem 1.35rem;
+    }
+    .tt-nav-pill-switcher {
+        margin-bottom: 1.25rem;
+    }
+    .tt-nav-pill-btn {
+        padding: 0.55rem 0.85rem;
+        font-size: 0.84rem;
+    }
+    .atelier-auth-card .tt-pill-input,
+    .atelier-auth-card input.tt-pill-input,
+    .atelier-auth-card input[type="text"].tt-pill-input,
+    .atelier-auth-card input[type="email"].tt-pill-input,
+    .atelier-auth-card input[type="tel"].tt-pill-input,
+    .atelier-auth-card input[type="password"].tt-pill-input {
+        height: 46px !important;
+        font-size: 0.86rem !important;
+        padding-left: 2.75rem !important;
+    }
+    .tt-gold-submit-btn {
+        height: 46px;
+        font-size: 0.9rem;
+    }
+    .tt-google-auth-btn {
+        height: 44px;
+        font-size: 0.84rem;
+    }
+    .atelier-auth-close-btn {
+        top: 0.85rem;
+        right: 0.85rem;
+        width: 30px;
+        height: 30px;
+        background: rgba(255, 255, 255, 0.12);
+    }
+}
+
+@media (max-width: 480px) {
+    .atelier-auth-overlay {
+        padding: 0.5rem !important;
+    }
+    .atelier-auth-card {
+        max-width: 100%;
+        border-radius: 18px;
+    }
+    .atelier-form-panel {
+        padding: 2rem 1.15rem 1.5rem 1.15rem;
+    }
+    .tt-checkbox-wrap span, .tt-forgot-link {
+        font-size: 0.76rem;
+    }
 }
 </style>
 
-<!-- Google Identity Services SDK & Lottie Player CDN -->
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://unpkg.com/@dotlottie/player-component@latest/dist/dotlottie-player.mjs" type="module"></script>
-
 <script>
-let modalAuthTargetEmail = '';
 let modalPendingRedirectUrl = null;
+let modalAuthTargetEmail = '';
 let isGoogleVerificationFlow = false;
-const GOOGLE_CLIENT_ID = "230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com";
+let otpCountdownTimerInterval = null;
 
-// Initialize Google One-Tap / OAuth Client
-window.addEventListener('load', function() {
-    if (window.google && google.accounts && google.accounts.id) {
-        google.accounts.id.initialize({
-            client_id: GOOGLE_CLIENT_ID,
-            callback: onGoogleCredentialResponse,
-            auto_select: false,
-            cancel_on_tap_outside: true
-        });
-    }
-});
-
-function onGoogleCredentialResponse(response) {
-    if (!response || !response.credential) return;
+function openAtelierAuthModal(redirectUrl = null) {
     try {
-        // Decode JWT payload from Google ID Token
-        const base64Url = response.credential.split('.')[1];
-        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
-            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-        }).join(''));
+        localStorage.removeItem('tt_saved_credentials');
+        const eIn = document.getElementById('modalLoginEmail');
+        const pIn = document.getElementById('modalLoginPassword');
+        if (eIn) eIn.value = '';
+        if (pIn) pIn.value = '';
+    } catch(e){}
 
-        const profile = JSON.parse(jsonPayload);
-        if (profile && profile.email) {
-            processGoogleAccountVerification(profile.email, profile.name || profile.email.split('@')[0]);
-        }
-    } catch(e) {
-        showModalAlert('Could not parse Google credentials.');
-    }
-}
-
-// Trigger Google OAuth Native Account Chooser
-function handleContinueWithGoogle() {
     hideModalAlert();
-    if (window.google && google.accounts && google.accounts.oauth2) {
-        const client = google.accounts.oauth2.initTokenClient({
-            client_id: GOOGLE_CLIENT_ID,
-            scope: 'email profile openid',
-            callback: (tokenResponse) => {
-                if (tokenResponse && tokenResponse.access_token) {
-                    // Fetch user info from Google endpoint
-                    fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                        headers: { 'Authorization': `Bearer ${tokenResponse.access_token}` }
-                    })
-                    .then(r => r.json())
-                    .then(profile => {
-                        if (profile && profile.email) {
-                            processGoogleAccountVerification(profile.email, profile.name || 'Atelier Client');
-                        }
-                    })
-                    .catch(() => {
-                        fallbackGooglePrompt();
-                    });
-                }
-            }
-        });
-        client.requestAccessToken();
-    } else if (window.google && google.accounts && google.accounts.id) {
-        google.accounts.id.prompt();
-    } else {
-        fallbackGooglePrompt();
-    }
-}
+    const lReq = document.getElementById('loginPassRequirements');
+    if (lReq) lReq.style.display = 'none';
+    const rReq = document.getElementById('regPassRequirements');
+    if (rReq) rReq.style.display = 'none';
 
-function fallbackGooglePrompt() {
-    const userEmail = "bosmiyakunj936@gmail.com";
-    processGoogleAccountVerification(userEmail, "kunj khatri");
-}
+    const overlay = document.getElementById('modalOtpVerifiedOverlay');
+    if (overlay) overlay.style.display = 'none';
 
-async function processGoogleAccountVerification(email, name) {
-    modalAuthTargetEmail = email;
-    isGoogleVerificationFlow = true;
-
-    showModalAlert('<i class="fas fa-spinner fa-spin"></i> Connecting to Google &amp; generating OTP...', 'success');
-
-    try {
-        const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_auth', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, name })
-        });
-        const data = await res.json();
-
-        if (data.success && data.requires_otp) {
-            document.getElementById('modalLoginForm').style.display = 'none';
-            document.getElementById('modalRegisterForm').style.display = 'none';
-            document.getElementById('modalOtpForm').style.display = 'block';
-            document.getElementById('modalOtpTargetEmail').innerText = email;
-            showModalAlert(`Google OTP verification code sent to ${email}!`, 'success');
-            startOtpCountdown(30);
-            focusFirstOtpDigit();
-        } else {
-            showModalAlert(data.message || 'Google verification initiation failed.');
-        }
-    } catch(err) {
-        showModalAlert('Network error during Google sign in.');
-    }
-}
-
-function openAtelierAuthModal(redirectUrl = null) { try { localStorage.removeItem('tt_saved_credentials'); const eIn = document.getElementById('modalLoginEmail'); const pIn = document.getElementById('modalLoginPassword'); if (eIn) eIn.value = ''; if (pIn) pIn.value = ''; } catch(e){}
     modalPendingRedirectUrl = redirectUrl;
     const modal = document.getElementById('atelierAuthModalOverlay');
     if (modal) {
+        modal.scrollTop = 0;
         modal.classList.add('show');
         document.body.style.overflow = 'hidden';
-
-        // Pre-fill previously remembered/suggested credentials if user opted
-        try {
-            const savedCred = null;
-            if (savedCred) {
-                const cred = JSON.parse(savedCred);
-                const emailInput = document.getElementById('modalLoginEmail');
-                const pwdInput = document.getElementById('modalLoginPassword');
-                const remInput = document.getElementById('modalLoginRemember');
-                if (emailInput && cred.id) emailInput.value = cred.id;
-                if (pwdInput && cred.pass) pwdInput.value = cred.pass;
-                if (remInput) remInput.checked = true;
-            }
-        } catch (e) {}
     }
 }
 
@@ -733,23 +954,80 @@ function closeAtelierAuthModal() {
 function switchModalAuthTab(tab) {
     const loginBtn = document.getElementById('modalTabLoginBtn');
     const regBtn = document.getElementById('modalTabRegisterBtn');
+    const navSwitch = document.getElementById('modalAuthNavSwitch');
     const loginForm = document.getElementById('modalLoginForm');
     const regForm = document.getElementById('modalRegisterForm');
     const otpForm = document.getElementById('modalOtpForm');
+    const googleForm = document.getElementById('modalGoogleEmailForm');
     hideModalAlert();
 
     if (tab === 'login') {
-        loginBtn.classList.add('active');
-        regBtn.classList.remove('active');
-        loginForm.style.display = 'block';
-        regForm.style.display = 'none';
-        otpForm.style.display = 'none';
-    } else {
-        regBtn.classList.add('active');
-        loginBtn.classList.remove('active');
-        regForm.style.display = 'block';
-        loginForm.style.display = 'none';
-        otpForm.style.display = 'none';
+        if (navSwitch) navSwitch.style.display = 'flex';
+        if (loginBtn) loginBtn.classList.add('active');
+        if (regBtn) regBtn.classList.remove('active');
+        if (loginForm) loginForm.style.display = 'block';
+        if (regForm) regForm.style.display = 'none';
+        if (otpForm) otpForm.style.display = 'none';
+        if (googleForm) googleForm.style.display = 'none';
+    } else if (tab === 'register') {
+        if (navSwitch) navSwitch.style.display = 'flex';
+        if (regBtn) regBtn.classList.add('active');
+        if (loginBtn) loginBtn.classList.remove('active');
+        if (regForm) regForm.style.display = 'block';
+        if (loginForm) loginForm.style.display = 'none';
+        if (otpForm) otpForm.style.display = 'none';
+        if (googleForm) googleForm.style.display = 'none';
+    } else if (tab === 'otp') {
+        if (navSwitch) navSwitch.style.display = 'none';
+        if (loginForm) loginForm.style.display = 'none';
+        if (regForm) regForm.style.display = 'none';
+        if (otpForm) otpForm.style.display = 'block';
+        if (googleForm) googleForm.style.display = 'none';
+    } else if (tab === 'google_input') {
+        if (navSwitch) navSwitch.style.display = 'none';
+        if (loginForm) loginForm.style.display = 'none';
+        if (regForm) regForm.style.display = 'none';
+        if (otpForm) otpForm.style.display = 'none';
+        if (googleForm) googleForm.style.display = 'block';
+        setTimeout(() => {
+            const gIn = document.getElementById('modalGoogleEmailInput');
+            if (gIn) gIn.focus();
+        }, 100);
+    }
+}
+
+function validateAuthPassword(inputId, containerId) {
+    const input = document.getElementById(inputId);
+    const box = document.getElementById(containerId);
+    if (!input || !box) return;
+
+    const val = input.value;
+    if (!val) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+
+    const hasLen = val.length >= 8;
+    const hasCase = /[A-Z]/.test(val) && /[a-z]/.test(val);
+    const hasNum = /[0-9]/.test(val);
+
+    const prefix = containerId === 'loginPassRequirements' ? 'login' : 'reg';
+    const elLen = document.getElementById(prefix + 'ReqLen');
+    const elCase = document.getElementById(prefix + 'ReqCase');
+    const elNum = document.getElementById(prefix + 'ReqNum');
+
+    if (elLen) {
+        elLen.className = 'tt-req-item ' + (hasLen ? 'valid' : 'invalid');
+        elLen.querySelector('i').className = hasLen ? 'fas fa-check-circle' : 'far fa-circle';
+    }
+    if (elCase) {
+        elCase.className = 'tt-req-item ' + (hasCase ? 'valid' : 'invalid');
+        elCase.querySelector('i').className = hasCase ? 'fas fa-check-circle' : 'far fa-circle';
+    }
+    if (elNum) {
+        elNum.className = 'tt-req-item ' + (hasNum ? 'valid' : 'invalid');
+        elNum.querySelector('i').className = hasNum ? 'fas fa-check-circle' : 'far fa-circle';
     }
 }
 
@@ -758,13 +1036,13 @@ function showModalAlert(msg, type = 'error') {
     if (!box) return;
     box.style.display = 'block';
     if (type === 'error') {
-        box.style.background = 'rgba(239, 68, 68, 0.12)';
-        box.style.border = '1px solid rgba(239, 68, 68, 0.3)';
-        box.style.color = '#DC2626';
+        box.style.background = 'rgba(239, 68, 68, 0.15)';
+        box.style.border = '1px solid rgba(239, 68, 68, 0.4)';
+        box.style.color = '#F87171';
     } else {
-        box.style.background = 'rgba(16, 185, 129, 0.12)';
-        box.style.border = '1px solid rgba(16, 185, 129, 0.3)';
-        box.style.color = '#059669';
+        box.style.background = 'rgba(5, 150, 105, 0.15)';
+        box.style.border = '1px solid rgba(5, 150, 105, 0.4)';
+        box.style.color = '#34D399';
     }
     box.innerHTML = msg;
 }
@@ -777,45 +1055,23 @@ function hideModalAlert() {
 function toggleModalPassword(fieldId, btn) {
     const field = document.getElementById(fieldId);
     if (!field) return;
+    const icon = btn.querySelector('i');
     if (field.type === 'password') {
         field.type = 'text';
-        btn.innerHTML = '<i class="far fa-eye-slash"></i>';
+        if (icon) {
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        }
     } else {
         field.type = 'password';
-        btn.innerHTML = '<i class="far fa-eye"></i>';
+        if (icon) {
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
     }
 }
 
-function evaluateModalPwdStrength(val) {
-    const bar = document.getElementById('modalPwdStrengthBar');
-    const label = document.getElementById('modalPwdStrengthLabel');
-    if (!bar || !label) return;
-
-    let score = 0;
-    if (val.length >= 8) score++;
-    if (/[A-Z]/.test(val)) score++;
-    if (/[a-z]/.test(val)) score++;
-    if (/[0-9]/.test(val)) score++;
-    if (/[^A-Za-z0-9]/.test(val)) score++;
-
-    if (score <= 2) {
-        bar.style.width = '30%';
-        bar.style.background = '#EF4444';
-        label.innerText = 'Weak';
-        label.style.color = '#EF4444';
-    } else if (score === 3 || score === 4) {
-        bar.style.width = '70%';
-        bar.style.background = '#F59E0B';
-        label.innerText = 'Good';
-        label.style.color = '#F59E0B';
-    } else {
-        bar.style.width = '100%';
-        bar.style.background = '#10B981';
-        label.innerText = 'Strong';
-        label.style.color = '#10B981';
-    }
-}
-
+// 1. REST API Login Handler
 async function handleModalLogin(e) {
     e.preventDefault();
     hideModalAlert();
@@ -824,98 +1080,113 @@ async function handleModalLogin(e) {
     const remember = document.getElementById('modalLoginRemember').checked;
     const btn = document.getElementById('modalLoginSubmitBtn');
 
+    if (!password || password.length < 6) {
+        showModalAlert('Please enter your account password (at least 6 characters).');
+        return;
+    }
+
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+    btn.innerHTML = '<span>Authenticating...</span>';
 
     try {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email, password, remember })
         });
         const data = await res.json();
 
         if (data.success) {
-            const userEmail = data.user ? (data.user.email || email) : email;
-            const userName = data.user ? (data.user.username || userEmail.split('@')[0]) : userEmail.split('@')[0];
-
-            // Save credentials in browser localStorage for autofill suggestion if remember me or login succeeded
+            const userKey = (data.user && data.user.email ? data.user.email : email).toLowerCase().trim();
             try {
-                if (remember) {
-                    localStorage.setItem('tt_saved_credentials', JSON.stringify({
-                        id: email,
-                        pass: password
-                    }));
-                } else {
-                    localStorage.removeItem('tt_saved_credentials');
+                localStorage.setItem('tt_user_email', userKey);
+                if (data.user && data.user.customer_uid) {
+                    localStorage.setItem('tt_user_uid', data.user.customer_uid);
                 }
-            } catch (e) {}
-
-            // Store in Credential Management API (Browser Password Manager Suggestion)
-            if (window.PasswordCredential) {
-                try {
-                    const cred = new PasswordCredential({
-                        id: email,
-                        password: password,
-                        name: userName
-                    });
-                    if (navigator.credentials && navigator.credentials.store) {
-                        navigator.credentials.store(cred);
-                    }
-                } catch(e) {}
+            } catch(e){}
+            if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                window.CartStore.migrateGuestCart(userKey);
+            } else {
+                localStorage.setItem('tt_active_cart_user', userKey);
+                if (window.CartStore) window.CartStore.updateBadges();
             }
 
-            // Close the auth form modal immediately so the alert is not shown inside the login form
-            closeAtelierAuthModal();
-
-            // Display stunning standalone luxury Lottie celebration popup
-            showWelcomeBackPopup(userName, userEmail);
-
+            showModalAlert('Welcome back! Loading your bespoke session...', 'success');
             setTimeout(() => {
+                closeAtelierAuthModal();
                 if (modalPendingRedirectUrl) {
                     window.location.href = modalPendingRedirectUrl;
                 } else {
                     window.location.reload();
                 }
-            }, 2600);
+            }, 1000);
         } else {
-            showModalAlert(data.message || 'Login failed.');
+            showModalAlert(data.message || 'Invalid email/username or password.');
         }
     } catch (err) {
-        showModalAlert('Network or server error during sign in.');
+        showModalAlert('Network connection error during sign in.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Sign In</span> <i class="fas fa-arrow-right"></i>';
+        btn.innerHTML = `<span>Sign In</span> <i class="fas fa-arrow-right"></i>`;
     }
 }
 
+// 2. REST API Register Handler (Includes Mobile Number)
 async function handleModalRegister(e) {
     e.preventDefault();
     hideModalAlert();
     const username = document.getElementById('modalRegUsername').value.trim();
     const email = document.getElementById('modalRegEmail').value.trim();
+    const phone = document.getElementById('modalRegPhone').value.trim();
     const password = document.getElementById('modalRegPassword').value;
     const btn = document.getElementById('modalRegSubmitBtn');
 
+    // Frontend Password Validation Check
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+        showModalAlert('Password must be at least 8 characters long and contain uppercase, lowercase, and numeric characters.');
+        const reqBox = document.getElementById('regPassRequirements');
+        if (reqBox) reqBox.style.display = 'block';
+        return;
+    }
+
     btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Account &amp; OTP...';
+    btn.innerHTML = '<span>Creating Account...</span>';
 
     try {
         const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username, email, password })
+            credentials: 'same-origin',
+            body: JSON.stringify({ username, email, phone, password })
         });
         const data = await res.json();
 
         if (data.success) {
             modalAuthTargetEmail = email;
-            document.getElementById('modalRegisterForm').style.display = 'none';
-            document.getElementById('modalOtpForm').style.display = 'block';
+            isGoogleVerificationFlow = false;
+            
+            const newEmailKey = email.toLowerCase().trim();
+            if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                window.CartStore.migrateGuestCart(newEmailKey);
+            } else {
+                localStorage.setItem('tt_active_cart_user', newEmailKey);
+                if (window.CartStore) window.CartStore.updateBadges();
+            }
+
+            switchModalAuthTab('otp');
             document.getElementById('modalOtpTargetEmail').innerText = email;
-            showModalAlert('Account created! Please enter verification code sent to your email.', 'success');
+
+            let successMsg = `Account created! Verification passcode has been sent to your registered email (${email}).`;
+            showModalAlert(successMsg, 'success');
             startOtpCountdown(30);
-            focusFirstOtpDigit();
+            setTimeout(() => {
+                const otpIn = document.getElementById('modalOtpInput');
+                if (otpIn) {
+                    otpIn.value = '';
+                    otpIn.focus();
+                }
+            }, 100);
         } else {
             showModalAlert(data.message || 'Registration failed.');
         }
@@ -923,20 +1194,25 @@ async function handleModalRegister(e) {
         showModalAlert('Network or server error during registration.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Create Account</span> <i class="fas fa-shield-alt"></i>';
+        btn.innerHTML = `<span>Create Account</span> <i class="fas fa-arrow-right"></i>`;
     }
 }
 
+// 3. REST API OTP Verification Handler
 async function handleModalOtpVerify(e) {
     e.preventDefault();
     hideModalAlert();
     const otp = document.getElementById('modalOtpInput').value.trim();
     const btn = document.getElementById('modalOtpSubmitBtn');
 
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying Passcode...';
+    if (otp.length < 6) {
+        showModalAlert('Please enter the full 6-digit verification passcode.');
+        return;
+    }
 
-    // Route to appropriate verification endpoint (Google vs standard registration)
+    btn.disabled = true;
+    btn.innerHTML = '<span>Verifying Passcode...</span>';
+
     const endpoint = isGoogleVerificationFlow 
         ? window.BASE_URL + '/client/api/auth.php?action=verify_google_otp'
         : window.BASE_URL + '/client/api/auth.php?action=verify_otp';
@@ -945,33 +1221,36 @@ async function handleModalOtpVerify(e) {
         const res = await fetch(endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
             body: JSON.stringify({ email: modalAuthTargetEmail, otp })
         });
         const data = await res.json();
 
         if (data.success) {
-            // If new unique client ID & temp password were generated, save them in localStorage and suggest to Password Manager
-            if (data.customer_uid && data.temp_pass) {
+            const verifiedEmail = (modalAuthTargetEmail || '').toLowerCase().trim();
+            if (verifiedEmail) {
                 try {
-                    localStorage.setItem('tt_saved_credentials', JSON.stringify({
-                        id: data.customer_uid,
-                        pass: data.temp_pass
-                    }));
-                } catch(e) {}
-
-                if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
-                    try {
-                        const cred = new PasswordCredential({
-                            id: data.customer_uid,
-                            password: data.temp_pass,
-                            name: modalAuthTargetEmail
-                        });
-                        navigator.credentials.store(cred);
-                    } catch(e) {}
+                    localStorage.setItem('tt_user_email', verifiedEmail);
+                    if (data.customer_uid) {
+                        localStorage.setItem('tt_user_uid', data.customer_uid);
+                    }
+                } catch(e){}
+                if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+                    window.CartStore.migrateGuestCart(verifiedEmail);
+                } else {
+                    localStorage.setItem('tt_active_cart_user', verifiedEmail);
+                    if (window.CartStore) window.CartStore.updateBadges();
                 }
             }
 
-            showModalAlert('Account created successfully — Thread & Tale ... Welcome! Your confidential login credentials have been dispatched directly to your email.', 'success');
+            const isReturning = data.is_existing_user || (data.message && data.message.toLowerCase().includes('welcome back'));
+            const successMsg = isReturning 
+                ? (data.message || 'Welcome Back! You have successfully signed in.') 
+                : (data.message || 'OTP Verified! Registration Successful — Welcome to Thread & Tale!');
+            showModalAlert(successMsg, 'success');
+
+            // Trigger Luxurious "OTP Verified!" Animated Modal Overlay
+            showOtpVerifiedAnimation(data);
 
             setTimeout(() => {
                 closeAtelierAuthModal();
@@ -980,339 +1259,227 @@ async function handleModalOtpVerify(e) {
                 } else {
                     window.location.reload();
                 }
-            }, 2500);
+            }, 1800);
         } else {
-            showModalAlert(data.message || 'Verification failed.');
+            showModalAlert(data.message || 'Invalid or expired OTP code.');
         }
-    } catch (err) {
-        showModalAlert('Network or server error during verification.');
+    } catch(err) {
+        showModalAlert('Server error during OTP verification.');
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span>Confirm &amp; Proceed to Bag</span> <i class="fas fa-check"></i>';
+        btn.innerHTML = `<span>Confirm &amp; Proceed to Checkout</span> <i class="fas fa-check"></i>`;
     }
+}
+
+function showOtpVerifiedAnimation(data) {
+    const card = document.querySelector('.atelier-auth-card');
+    if (!card) return;
+
+    let overlay = document.getElementById('modalOtpVerifiedOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'modalOtpVerifiedOverlay';
+        overlay.className = 'tt-verified-success-overlay';
+        card.appendChild(overlay);
+    }
+
+    const uid = data.customer_uid ? `<div style="font-size:0.85rem; color:#ECC880; margin-top:8px; font-family:monospace; letter-spacing:1px;">Client ID: <strong>${data.customer_uid}</strong></div>` : '';
+
+    overlay.innerHTML = `
+        <div class="tt-success-checkmark-circle">
+            <i class="fas fa-check"></i>
+        </div>
+        <h3 style="font-family:'Playfair Display',Georgia,serif; font-size:1.6rem; color:#FAF4EB; margin:0 0 6px 0; font-weight:700;">
+            OTP Verified!
+        </h3>
+        <p style="color:#34D399; font-size:0.95rem; font-weight:600; margin:0 0 8px 0;">
+            Registration Successful
+        </p>
+        <p style="color:#C3B49E; font-size:0.82rem; margin:0; max-width:280px; line-height:1.4;">
+            Your credentials have been dispatched to your email address. Loading your bespoke session...
+        </p>
+        ${uid}
+    `;
+    overlay.style.display = 'flex';
+}
+
+function startOtpCountdown(durationSeconds) {
+    clearInterval(otpCountdownTimerInterval);
+    let rem = durationSeconds;
+    const display = document.getElementById('otpCountdownTimer');
+
+    otpCountdownTimerInterval = setInterval(() => {
+        const m = Math.floor(rem / 60);
+        const s = rem % 60;
+        if (display) {
+            display.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+        if (--rem < 0) {
+            clearInterval(otpCountdownTimerInterval);
+            if (display) display.textContent = 'EXPIRED';
+        }
+    }, 1000);
 }
 
 async function handleModalResendOtp() {
     hideModalAlert();
     try {
-        const endpoint = isGoogleVerificationFlow 
-            ? window.BASE_URL + '/client/api/auth.php?action=google_auth'
-            : window.BASE_URL + '/client/api/auth.php?action=resend_otp';
-
-        const res = await fetch(endpoint, {
+        const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=resend_otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email: modalAuthTargetEmail })
         });
         const data = await res.json();
         if (data.success) {
-            showModalAlert('Fresh passcode dispatched to your email securely.', 'success');
+            showModalAlert('New verification passcode dispatched to your email!', 'success');
+            startOtpCountdown(600);
+        } else {
+            showModalAlert(data.message || 'Could not resend passcode.');
+        }
+    } catch(e) {
+        showModalAlert('Network error resending passcode.');
+    }
+}
+
+const GOOGLE_CLIENT_ID = "230437955135-usep0jbgcvakbsdkjr5tp8q4v963a97s.apps.googleusercontent.com";
+
+function loadGoogleGsiScript(callback) {
+    if (window.google && google.accounts && google.accounts.oauth2) {
+        if (callback) callback();
+        return;
+    }
+    const existing = document.getElementById('google-gsi-client-script');
+    if (!existing) {
+        const script = document.createElement('script');
+        script.id = 'google-gsi-client-script';
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = () => { if (callback) callback(); };
+        script.onerror = () => {
+            promptManualGoogleEmail();
+        };
+        document.head.appendChild(script);
+    } else {
+        existing.addEventListener('load', () => { if (callback) callback(); });
+    }
+}
+
+function handleContinueWithGoogle() {
+    hideModalAlert();
+
+    // 1. If Google Identity Services (GIS) library is loaded, launch native popup account chooser!
+    // This immediately pops up Google's account selection popup without full page redirect_uri mismatch
+    if (window.google && google.accounts && google.accounts.oauth2) {
+        try {
+            const tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: GOOGLE_CLIENT_ID,
+                scope: 'email profile openid',
+                prompt: 'select_account',
+                callback: (tokenResponse) => {
+                    if (tokenResponse && tokenResponse.access_token) {
+                        showModalAlert('<i class="fas fa-spinner fa-spin"></i> Retrieving Google account profile...', 'success');
+                        fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                            headers: { 'Authorization': `Bearer ${tokenResponse.access_token}` }
+                        })
+                        .then(r => r.json())
+                        .then(profile => {
+                            if (profile && profile.email) {
+                                processGoogleAccountVerification(profile.email, profile.name || 'Atelier Client');
+                            } else {
+                                showModalAlert('Could not retrieve email from selected Google account.');
+                            }
+                        })
+                        .catch(() => {
+                            showModalAlert('Network error while verifying Google account.');
+                        });
+                    }
+                }
+            });
+            tokenClient.requestAccessToken({ prompt: 'select_account' });
+            return;
+        } catch (err) {
+            console.warn('GIS TokenClient fallback to redirect:', err);
+        }
+    }
+
+    // 2. Standard OAuth 2.0 Authorization Code Flow
+    const redirectAuthUrl = window.BASE_URL + '/client/api/google_auth_redirect.php';
+    window.location.href = redirectAuthUrl;
+}
+
+function promptManualGoogleEmail() {
+    hideModalAlert();
+    switchModalAuthTab('google_input');
+}
+
+async function handleModalGoogleManualSubmit(e) {
+    e.preventDefault();
+    hideModalAlert();
+    const gInput = document.getElementById('modalGoogleEmailInput');
+    const btn = document.getElementById('modalGoogleSubmitBtn');
+    if (!gInput) return;
+
+    const email = gInput.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showModalAlert('Please enter a valid Google email address.');
+        return;
+    }
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Verifying &amp; Sending Code...</span>';
+    }
+
+    try {
+        await processGoogleAccountVerification(email, email.split('@')[0]);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<span>Continue &amp; Send Code</span> <i class="fas fa-arrow-right"></i>`;
+        }
+    }
+}
+
+async function processGoogleAccountVerification(email, name) {
+    modalAuthTargetEmail = email;
+    isGoogleVerificationFlow = true;
+
+    const googleEmailKey = (email || '').toLowerCase().trim();
+    if (googleEmailKey) {
+        if (window.CartStore && typeof window.CartStore.migrateGuestCart === 'function') {
+            window.CartStore.migrateGuestCart(googleEmailKey);
+        } else {
+            localStorage.setItem('tt_active_cart_user', googleEmailKey);
+            if (window.CartStore) window.CartStore.updateBadges();
+        }
+    }
+
+    showModalAlert('<i class="fas fa-spinner fa-spin"></i> Connecting to Google &amp; preparing OTP...', 'success');
+
+    try {
+        const res = await fetch(window.BASE_URL + '/client/api/auth.php?action=google_auth', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, name })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            switchModalAuthTab('otp');
+            const targetEl = document.getElementById('modalOtpTargetEmail');
+            if (targetEl) targetEl.innerText = email;
+            
+            let alertHtml = `Google OTP verification code sent to your registered email (${email})!`;
+            const otpInput = document.getElementById('modalOtpInput');
+            if (otpInput) otpInput.value = '';
+            showModalAlert(alertHtml, 'success');
             startOtpCountdown(30);
         } else {
-            showModalAlert(data.message || 'Could not resend OTP.');
+            showModalAlert(data.message || 'Google verification initiation failed.');
         }
-    } catch (e) {
-        showModalAlert('Network error while resending OTP.');
+    } catch(err) {
+        showModalAlert('Network error during Google sign in.');
     }
 }
-
-// ---------------------------------------------------------
-// Luxury OTP 6-Digit Auto-Focus Navigation & Countdown Timer
-// ---------------------------------------------------------
-let otpTimerInterval = null;
-
-function focusFirstOtpDigit() {
-    setTimeout(() => {
-        const first = document.querySelector('.atelier-digit-box[data-index="0"]');
-        if (first) {
-            first.value = '';
-            first.focus();
-        }
-        document.querySelectorAll('.atelier-digit-box').forEach(b => b.value = '');
-        const hidden = document.getElementById('modalOtpInput');
-        if (hidden) hidden.value = '';
-    }, 100);
-}
-
-function startOtpCountdown(durationSeconds = 30) {
-    if (otpTimerInterval) clearInterval(otpTimerInterval);
-    let remaining = durationSeconds;
-    const timerEl = document.getElementById('otpCountdownTimer');
-    
-    function render() {
-        if (!timerEl) return;
-        const m = Math.floor(remaining / 60).toString().padStart(2, '0');
-        const s = (remaining % 60).toString().padStart(2, '0');
-        timerEl.textContent = `${m}:${s}`;
-        if (remaining <= 0) {
-            clearInterval(otpTimerInterval);
-            timerEl.textContent = 'Expired';
-            timerEl.style.color = '#EF4444';
-        }
-    }
-    render();
-    otpTimerInterval = setInterval(() => {
-        remaining--;
-        render();
-    }, 1000);
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const boxes = Array.from(document.querySelectorAll('.atelier-digit-box'));
-    const hiddenInput = document.getElementById('modalOtpInput');
-
-    function syncUnifiedOtp() {
-        const code = boxes.map(b => b.value).join('');
-        if (hiddenInput) hiddenInput.value = code;
-    }
-
-    boxes.forEach((box, idx) => {
-        box.addEventListener('input', (e) => {
-            const val = box.value.replace(/[^0-9]/g, '');
-            box.value = val ? val[val.length - 1] : '';
-            syncUnifiedOtp();
-
-            if (box.value && idx < boxes.length - 1) {
-                boxes[idx + 1].focus();
-            }
-        });
-
-        box.addEventListener('keydown', (e) => {
-            if (e.key === 'Backspace' && !box.value && idx > 0) {
-                boxes[idx - 1].focus();
-                boxes[idx - 1].value = '';
-                syncUnifiedOtp();
-            } else if (e.key === 'ArrowLeft' && idx > 0) {
-                boxes[idx - 1].focus();
-            } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
-                boxes[idx + 1].focus();
-            }
-        });
-
-        box.addEventListener('paste', (e) => {
-            e.preventDefault();
-            const text = (e.clipboardData || window.clipboardData).getData('text').trim();
-            const digits = text.replace(/[^0-9]/g, '').slice(0, 6);
-            if (digits) {
-                digits.split('').forEach((d, i) => {
-                    if (boxes[i]) boxes[i].value = d;
-                });
-                syncUnifiedOtp();
-                const targetIdx = Math.min(digits.length, boxes.length - 1);
-                boxes[targetIdx].focus();
-            }
-        });
-    });
-
-    // Close user dropdown when clicking outside
-    document.addEventListener('click', function(e) {
-        const wrap = document.querySelector('.user-profile-dropdown-wrap');
-        const menu = document.getElementById('userAccountDropdown');
-        if (menu && wrap && !wrap.contains(e.target)) {
-            menu.style.display = 'none';
-        }
-    });
-});
-
-// Toggle Account Menu
-function toggleUserAccountMenu(e) {
-    e.stopPropagation();
-    const menu = document.getElementById('userAccountDropdown');
-    if (!menu) return;
-    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
-}
-
-// Luxury Custom Confirmation Modal for Logout
-function confirmUserLogout() {
-    var modal = document.getElementById('atelierLogoutConfirmModal');
-    if (modal) {
-        modal.style.display = 'flex';
-    } else {
-        executeLogoutRequest();
-    }
-}
-
-function closeLogoutConfirmModal() {
-    var modal = document.getElementById('atelierLogoutConfirmModal');
-    if (modal) {
-        modal.style.display = 'none';
-    }
-}
-
-// Attractive Luxury Lottie Welcome Back Celebration Popup
-function showWelcomeBackPopup(userName, userEmail) {
-    var popup = document.getElementById('atelierWelcomeBackModal');
-    var nameEl = document.getElementById('welcomeBackUserName');
-    var emailEl = document.getElementById('welcomeBackUserEmail');
-    if (nameEl) nameEl.innerText = userName || 'Client';
-    if (emailEl) emailEl.innerText = userEmail || '';
-    if (popup) {
-        popup.style.display = 'flex';
-        popup.style.animation = 'atelierFadeScaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards';
-    }
-}
-
-function closeWelcomeBackPopup() {
-    var popup = document.getElementById('atelierWelcomeBackModal');
-    if (popup) popup.style.display = 'none';
-}
-
-function executeLogoutRequest() {
-    closeLogoutConfirmModal();
-    var overlay = document.getElementById('atelierLogoutLoadingOverlay');
-    if (overlay) overlay.style.display = 'flex';
-
-    fetch(window.BASE_URL + '/client/api/auth.php?action=logout', { method: 'POST' })
-        .then(r => r.json())
-        .then(() => {
-            sessionStorage.removeItem('tt_active_session');
-            setTimeout(() => {
-                window.location.reload();
-            }, 800);
-        })
-        .catch(() => {
-            window.location.reload();
-        });
-}
-
-// -------------------------------------------------------------
-// Live Real-Time WebSockets Engine (Presence & Vault Sync)
-// -------------------------------------------------------------
-(function() {
-    function initThreadTaleWebSocket() {
-        try {
-            // Connect to real-time Echo WebSocket service for live state updates
-            const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + 'echo.websocket.events';
-            const socket = new WebSocket(wsUrl);
-
-            socket.onopen = function() {
-                // Register atelier client session presence
-                socket.send(JSON.stringify({
-                    type: 'ATELIER_PRESENCE',
-                    app: 'Thread & Tale',
-                    timestamp: new Date().toISOString()
-                }));
-            };
-
-            socket.onmessage = function(event) {
-                try {
-                    const data = JSON.parse(event.data);
-                    if (data && data.type === 'VAULT_SYNC') {
-                        if (window.CartStore) window.CartStore.updateBadges();
-                    }
-                } catch(e) {}
-            };
-
-            socket.onerror = function() {};
-        } catch(e) {}
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initThreadTaleWebSocket);
-    } else {
-        initThreadTaleWebSocket();
-    }
-})();
 </script>
-
-<!-- Luxury Custom "Are you sure logout" Modal -->
-<div id="atelierLogoutConfirmModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999999; background: radial-gradient(circle at center, rgba(30, 20, 14, 0.6) 0%, rgba(10, 6, 4, 0.88) 100%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: rgba(255, 252, 247, 0.95); backdrop-filter: blur(28px); border: 1.5px solid rgba(229, 203, 153, 0.7); border-radius: 28px; width: 100%; max-width: 440px; padding: 2.25rem 2rem; box-shadow: 0 25px 60px rgba(18, 12, 8, 0.35); text-align: center; position: relative;">
-        <!-- Logo / Icon -->
-        <div style="width: 62px; height: 62px; border-radius: 50%; background: linear-gradient(135deg, rgba(182, 134, 32, 0.15) 0%, rgba(197, 155, 39, 0.25) 100%); border: 1.5px solid #C59B27; color: #B68620; display: inline-flex; align-items: center; justify-content: center; font-size: 1.6rem; margin-bottom: 1.25rem;">
-            <i class="fas fa-sign-out-alt"></i>
-        </div>
-
-        <h3 style="font-family: 'Cinzel', 'Playfair Display', serif; font-size: 1.6rem; font-weight: 600; color: #1A120B; margin: 0 0 0.5rem;">
-            Thread &amp; Tale <em style="font-style: italic; color: #B68620;">Atelier</em>
-        </h3>
-
-        <h4 style="font-size: 1.15rem; font-weight: 700; color: #1A120B; margin: 0 0 0.65rem;">
-            Are you sure you want to log out?
-        </h4>
-
-        <p style="color: #7A6958; font-size: 0.92rem; line-height: 1.5; margin: 0 0 1.75rem;">
-            Your bespoke shopping bag will be securely preserved. A sign-out confirmation will be dispatched to your registered email.
-        </p>
-
-        <div style="display: flex; gap: 0.85rem; justify-content: center;">
-            <button type="button" onclick="closeLogoutConfirmModal()" style="flex: 1; padding: 0.85rem 1.25rem; border-radius: 50px; border: 1.5px solid rgba(229, 203, 153, 0.8); background: #FFFFFF; color: #7A6958; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: all 0.2s;">
-                Cancel
-            </button>
-            <button type="button" onclick="executeLogoutRequest()" style="flex: 1.2; padding: 0.85rem 1.25rem; border-radius: 50px; border: none; background: linear-gradient(135deg, #B68620 0%, #C59B27 100%); color: #FFFFFF; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 6px 18px rgba(182, 134, 32, 0.35); transition: all 0.2s;">
-                Yes, Sign Out
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- Logout Progress Overlay -->
-<div id="atelierLogoutLoadingOverlay" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 99999999; background: rgba(10, 6, 4, 0.7); backdrop-filter: blur(8px); align-items: center; justify-content: center;">
-    <div style="background: #FFFFFF; border-radius: 20px; padding: 25px 35px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.25);">
-        <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: #B68620; margin-bottom: 12px;"></i>
-        <div style="font-weight: 700; color: #1A120B;">Signing out safely...</div>
-    </div>
-</div>
-
-<!-- Standalone Luxury Lottie Welcome Back Celebration Pop-up -->
-<div id="atelierWelcomeBackModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999999999; background: radial-gradient(circle at center, rgba(30, 20, 14, 0.75) 0%, rgba(10, 6, 4, 0.92) 100%); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); align-items: center; justify-content: center; padding: 20px;">
-    <div style="background: rgba(255, 252, 247, 0.98); backdrop-filter: blur(30px); border: 1.5px solid rgba(229, 203, 153, 0.85); border-radius: 32px; width: 100%; max-width: 440px; padding: 2.5rem 2rem 2.25rem; box-shadow: 0 30px 80px rgba(18, 12, 8, 0.45); text-align: center; position: relative; overflow: hidden;">
-        
-        <!-- Luxury Ambient Glow Background Element -->
-        <div style="position: absolute; top: -50px; left: 50%; transform: translateX(-50%); width: 220px; height: 180px; background: radial-gradient(circle, rgba(197, 155, 39, 0.25) 0%, transparent 70%); border-radius: 50%; pointer-events: none;"></div>
-
-        <!-- Lottie High-End Celebration Animation -->
-        <div style="margin: 0 auto 0.75rem; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; position: relative;">
-            <dotlottie-player 
-                src="https://assets2.lottiefiles.com/packages/lf20_jbrw3hcz.json" 
-                background="transparent" 
-                speed="1" 
-                style="width: 130px; height: 130px;" 
-                loop 
-                autoplay>
-            </dotlottie-player>
-        </div>
-
-        <!-- Brand Crest Subtitle -->
-        <div style="font-family: 'Cinzel', 'Playfair Display', serif; font-size: 0.82rem; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase; color: #B68620; margin-bottom: 0.4rem;">
-            Thread &amp; Tale Atelier
-        </div>
-
-        <!-- Main Attractive Header -->
-        <h2 style="font-family: 'Cinzel', 'Playfair Display', serif; font-size: 1.85rem; font-weight: 700; color: #1A120B; margin: 0 0 0.5rem; line-height: 1.2;">
-            Welcome Back!
-        </h2>
-
-        <!-- Greeting with Client Name -->
-        <div style="font-size: 1.05rem; font-weight: 700; color: #3E2F20; margin-bottom: 0.35rem;">
-            Honored to see you, <span id="welcomeBackUserName" style="color: #B68620;">Client</span>
-        </div>
-
-        <!-- Formatted Email Badge -->
-        <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(182, 134, 32, 0.1); border: 1px solid rgba(197, 155, 39, 0.35); padding: 0.4rem 1rem; border-radius: 50px; margin: 0.5rem 0 1.5rem;">
-            <i class="fas fa-envelope" style="color: #B68620; font-size: 0.82rem;"></i>
-            <span id="welcomeBackUserEmail" style="font-size: 0.85rem; font-weight: 600; color: #5C4836; font-family: monospace;"></span>
-        </div>
-
-        <p style="color: #7A6958; font-size: 0.92rem; line-height: 1.5; margin: 0 0 1.5rem;">
-            Your bespoke shopping bag, luxury preferences and order vault have been seamlessly synchronized.
-        </p>
-
-        <!-- Progress Indicator Bar -->
-        <div style="width: 100%; height: 4px; background: rgba(229, 203, 153, 0.4); border-radius: 2px; overflow: hidden; position: relative;">
-            <div style="width: 100%; height: 100%; background: linear-gradient(90deg, #B68620, #E5CB99, #B68620); animation: welcomeProgress 2.4s ease-in-out forwards;"></div>
-        </div>
-    </div>
-</div>
-
-<style>
-@keyframes welcomeProgress {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(0%); }
-}
-@keyframes atelierFadeScaleIn {
-    0% { opacity: 0; transform: scale(0.92); }
-    100% { opacity: 1; transform: scale(1); }
-}
-</style>
-

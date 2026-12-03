@@ -1,0 +1,96 @@
+{
+  "primary_database": {
+    "engine": "MongoDB Atlas",
+    "database": "threadandteals",
+    "role": "Primary source of truth for all Client and Admin operations"
+  },
+  "secondary_database": {
+    "engine": "MySQL (InnoDB utf8mb4)",
+    "database": "threadtale",
+    "role": "Synchronized relational store and reporting/backup mirror"
+  },
+  "collections": {
+    "users": {
+      "mysql_table": "users",
+      "unique_keys": ["mongo_id", "customer_uid", "email"],
+      "scopes": ["client", "admin"]
+    },
+    "admins": {
+      "mysql_table": "admins",
+      "unique_keys": ["mongo_id", "email"],
+      "scopes": ["admin"]
+    },
+    "admin_otps": {
+      "mysql_table": "admin_otps",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["admin"]
+    },
+    "categories": {
+      "mysql_table": "categories",
+      "unique_keys": ["mongo_id", "slug"],
+      "scopes": ["client", "admin"]
+    },
+    "products": {
+      "mysql_table": "products",
+      "unique_keys": ["mongo_id", "slug"],
+      "scopes": ["client", "admin"]
+    },
+    "product_images": {
+      "mysql_table": "product_images",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["client", "admin"]
+    },
+    "inventory_logs": {
+      "mysql_table": "inventory_logs",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["client", "admin"]
+    },
+    "orders": {
+      "mysql_table": "orders",
+      "child_tables": ["order_items"],
+      "unique_keys": ["mongo_id", "order_number"],
+      "scopes": ["client", "admin"]
+    },
+    "wishlists": {
+      "mysql_table": "wishlists",
+      "unique_keys": ["mongo_id", "user_email+product_id"],
+      "scopes": ["client", "admin"]
+    },
+    "shipment_tracking": {
+      "mysql_table": "shipment_tracking",
+      "unique_keys": ["mongo_id", "order_number"],
+      "scopes": ["client", "admin"]
+    },
+    "textile_suppliers": {
+      "mysql_table": "textile_suppliers",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["admin"]
+    },
+    "audit_logs": {
+      "mysql_table": "audit_logs",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["admin"]
+    },
+    "login_logs": {
+      "mysql_table": "login_logs",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["admin"]
+    },
+    "mail_logs": {
+      "mysql_table": "mail_logs",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["client", "admin"]
+    },
+    "user_security_logs": {
+      "mysql_table": "user_security_logs",
+      "unique_keys": ["mongo_id"],
+      "scopes": ["client", "admin"]
+    },
+    "app_sync": {
+      "mysql_table": "app_sync",
+      "unique_keys": ["mongo_id", "sync_key"],
+      "scopes": ["client", "admin"]
+    }
+  },
+  "operational_tables": ["order_items", "sync_logs"]
+}

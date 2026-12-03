@@ -1,0 +1,284 @@
+/**
+ * Thread & Tale — Client Premium Motion & Sticky Navigation Layer
+ * Strictly additive: preserves existing UI design, colors, fonts, HTML & logic.
+ */
+
+/* 1. Sticky Compatibility Fix: prevent overflow-x: hidden from breaking position: sticky */
+html,
+body {
+    overflow-x: clip !important;
+}
+
+/* 2. Client Sticky Header & Scroll Transition */
+.main-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 1000 !important;
+    transition: box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.32s ease,
+                background-color 0.32s ease;
+    will-change: transform;
+}
+
+.main-header .header-inner {
+    transition: padding 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.main-header.tt-header-scrolled,
+.main-header.is-scrolled {
+    box-shadow: 0 12px 32px rgba(20, 14, 10, 0.14) !important;
+}
+
+[data-theme="dark"] .main-header.tt-header-scrolled,
+[data-theme="dark"] .main-header.is-scrolled {
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45) !important;
+}
+
+.main-header.tt-header-scrolled .header-inner {
+    padding-top: 0.58rem !important;
+    padding-bottom: 0.58rem !important;
+}
+
+/* Navigation Underline & Dropdown Motion */
+.main-header .nav-item-link {
+    position: relative;
+    transition: color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.main-header .nav-item-link::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.main-header .nav-item-link:hover::after,
+.main-header .nav-item-link.active::after {
+    transform: scaleX(1);
+}
+
+.main-header .nav-submenu-dropdown,
+.main-header .user-profile-menu {
+    animation: ttNavDropIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: top left;
+}
+
+.main-header .search-wrapper input {
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.main-header .search-wrapper input:focus {
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+/* Top Thin Scroll Progress Indicator */
+.tt-scroll-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #C5A059 0%, #ECC880 50%, #B68620 100%);
+    transform-origin: left center;
+    transform: scaleX(0);
+    z-index: 1050;
+    pointer-events: none;
+    will-change: transform;
+}
+
+/* 3. Hero Section Smooth Entrance (preserves child <em> markup intact) */
+.hero-slide-item.active .hero-edition-pill {
+    animation: ttHeroFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-slide-item.active .hero-main-title {
+    animation: ttHeroBlurIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.hero-slide-item.active .hero-sub-text {
+    animation: ttHeroFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.hero-slide-item.active .hero-cta-group {
+    animation: ttHeroFadeUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.btn-hero-primary,
+.btn-hero-glass {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-hero-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.34) 50%, transparent 80%);
+    transform: translateX(-110%);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.btn-hero-primary:hover::after {
+    transform: translateX(110%);
+}
+
+/* 4. Product Cards & Media Micro-Interactions */
+.tt-product-card {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.25s ease,
+                opacity 0.5s ease;
+}
+
+.tt-product-card:hover {
+    transform: translateY(-5px);
+}
+
+.tt-product-card .tt-card-media {
+    overflow: hidden;
+}
+
+.tt-product-card .tt-card-img {
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    will-change: transform;
+}
+
+.tt-product-card:hover .tt-card-img {
+    transform: scale(1.045);
+}
+
+.tt-product-card .tt-wishlist-btn {
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease;
+}
+
+.tt-product-card .tt-wishlist-btn:hover {
+    transform: scale(1.1);
+}
+
+.tt-wishlist-btn.tt-heart-burst {
+    animation: ttHeartPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 5. Scroll Reveal Transitions */
+.tt-motion-reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--tt-delay, 0ms);
+}
+
+.tt-motion-reveal.tt-in-view {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* 6. Cart & Wishlist Badge Pop Animation */
+.tt-badge-pop {
+    animation: ttBadgePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tt-basket-bounce {
+    animation: ttBasketBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Keyframes */
+@keyframes ttNavDropIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes ttHeroFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ttHeroBlurIn {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+        filter: blur(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+    }
+}
+
+@keyframes ttHeartPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.32); }
+    75% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+@keyframes ttBadgePop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.38); }
+    100% { transform: scale(1); }
+}
+
+@keyframes ttBasketBounce {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(-4px) rotate(-6deg); }
+    70% { transform: translateY(1px) rotate(4deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+}
+
+/* Touch Device & Reduced Motion Accessibility Safeguards */
+@media (hover: none), (pointer: coarse) {
+    .tt-product-card:hover {
+        transform: none;
+    }
+    .tt-product-card:hover .tt-card-img {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tt-scroll-progress-bar {
+        display: none !important;
+    }
+    .tt-motion-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    .hero-slide-item.active .hero-edition-pill,
+    .hero-slide-item.active .hero-main-title,
+    .hero-slide-item.active .hero-sub-text,
+    .hero-slide-item.active .hero-cta-group,
+    .main-header .nav-submenu-dropdown,
+    .main-header .user-profile-menu,
+    .tt-badge-pop,
+    .tt-basket-bounce,
+    .tt-heart-burst {
+        animation: none !important;
+        filter: none !important;
+    }
+}

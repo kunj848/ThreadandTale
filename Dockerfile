@@ -1,70 +1,41 @@
 # ==============================================================================
-# Thread & Tale - Enterprise Dockerfile
-# Base Image: PHP 8.2 with Apache & PDO SQLite / GD / MongoDB Drivers
+# Thread & Tale — Unified PHP 8.2 Apache Image (Client & Admin Docker Services)
+# Base: Local verified s_website-web:latest (PHP 8.2.35 + Apache + MongoDB 1.x/2.x + GD + SQLite)
+# (For fresh cloud builds with Docker Hub registry TLS, replace FROM with php:8.2-apache + apt/pecl)
 # ==============================================================================
 
-FROM php:8.2-apache
+FROM s_website-web:latest
 
-# 1. Install System Dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libssl-dev \
-    libcurl4-openssl-dev \
-    pkg-config \
-    libpng-dev \
-    libjpeg62-turbo-dev \
-    libfreetype6-dev \
-    libzip-dev \
-    sqlite3 \
-    libsqlite3-dev \
-    zip \
-    unzip \
-    ca-certificates \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
+# 1. Add pdo_mysql from bundled /usr/src/php.tar.xz so secondary MySQL sync works cleanly
+RUN docker-php-ext-install -j"$(nproc)" pdo_mysql \
+    && php -m | grep -qi "^mongodb$" \
+    && php -m | grep -qi "^pdo_mysql$"
 
-# 2. Configure and Install Core PHP Extensions
-RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-        gd \
-        pdo \
-        pdo_sqlite \
-        zip \
-        opcache
+# 2. Configure Apache ServerName & Production PHP CA / Security Settings
+RUN echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
+    && a2enconf servername \
+    && { \
+        echo 'curl.cainfo=/etc/ssl/certs/ca-certificates.crt'; \
+        echo 'openssl.cafile=/etc/ssl/certs/ca-certificates.crt'; \
+    } > /usr/local/etc/php/conf.d/thread-tale-ssl.ini
 
-# 3. Install MongoDB extension (allow fallback if network restricts PECL)
-RUN pecl install mongodb && docker-php-ext-enable mongodb || true
+# 3. Install Separate Client & Admin Apache VirtualHosts + Safe Entrypoint
+COPY docker/vhost-client.conf /etc/apache2/sites-available/vhost-client.conf
+COPY docker/vhost-admin.conf /etc/apache2/sites-available/vhost-admin.conf
+COPY docker/docker-entrypoint.sh /usr/local/bin/tt-docker-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/tt-docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/tt-docker-entrypoint.sh
 
-# 4. Enable Apache Modules
-RUN a2enmod rewrite headers
-
-# 5. Production PHP Configuration
-RUN { \
-        echo 'opcache.memory_consumption=128'; \
-        echo 'opcache.interned_strings_buffer=8'; \
-        echo 'opcache.max_accelerated_files=4000'; \
-        echo 'opcache.revalidate_freq=2'; \
-        echo 'opcache.fast_shutdown=1'; \
-        echo 'opcache.enable_cli=1'; \
-        echo 'upload_max_filesize=32M'; \
-        echo 'post_max_size=32M'; \
-        echo 'memory_limit=256M'; \
-        echo 'date.timezone=Asia/Kolkata'; \
-        echo 'display_errors=Off'; \
-        echo 'log_errors=On'; \
-    } > /usr/local/etc/php/conf.d/thread-tale-prod.ini
-
-# 6. Set Working Directory & Copy Codebase
+# 4. Refresh Application Files (.env excluded via .dockerignore; injected at runtime via env_file)
 WORKDIR /var/www/html
 COPY . /var/www/html
 
-# 7. Create needed storage dirs & set proper Apache permissions
-RUN mkdir -p /var/www/html/storage/reports /var/www/html/logs /var/www/html/assets/uploads/products /var/www/html/assets/uploads/invoices \
+# 5. Prepare Writable Runtime Directories
+RUN mkdir -p /var/www/html/storage/logs/ratelimits /var/www/html/storage/mail_queue /var/www/html/storage/reports \
+    /var/www/html/assets/uploads/products /var/www/html/assets/uploads/invoices /var/www/html/assets/images/categories \
     && chown -R www-data:www-data /var/www/html \
-    && chmod -R 775 /var/www/html/storage /var/www/html/logs /var/www/html/assets/uploads
+    && chmod -R 775 /var/www/html/storage /var/www/html/assets/uploads
 
-# 8. Configure Apache VirtualHost
-ENV PORT=80
 EXPOSE 80
 
-# 9. Launch Apache
-CMD ["apache2-foreground"]
+ENTRYPOINT ["/usr/local/bin/tt-docker-entrypoint.sh"]

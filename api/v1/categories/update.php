@@ -2,16 +2,25 @@
 ob_start();
 header('Content-Type: application/json; charset=UTF-8');
 require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/config/rbac.php';
+require_once dirname(__DIR__, 3) . '/services/AuthService.php';
 require_once dirname(__DIR__, 3) . '/config/database.php';
 require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
 require_once dirname(__DIR__, 3) . '/services/ImageStorageService.php';
 
+if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT'], true)) {
+    http_response_code(405);
+    if (ob_get_length()) ob_clean();
+    echo json_encode(['success' => false, 'message' => 'Method Not Allowed']);
+    exit;
+}
+
+$jsonBody = tt_read_json_body(1048576);
+tt_rate_limit('categories_update', 20, 60);
+tt_require_admin_or_api_key('products.edit', true, $jsonBody);
+
 $db = Database::getInstance();
 $mongo = MongoDBService::getInstance();
-
-// Support both multipart/form-data and JSON payloads
-$rawBody = file_get_contents('php://input');
-$jsonBody = json_decode($rawBody, true) ?? [];
 
 $id = trim($_POST['id'] ?? $jsonBody['id'] ?? '');
 $name = trim($_POST['name'] ?? $jsonBody['name'] ?? '');

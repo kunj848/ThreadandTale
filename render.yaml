@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: thread-and-tale-admin
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/keepalive.php
+    envVars:
+      - key: APP_NAME
+        value: "Thread & Tale"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DB_PRIMARY
+        value: mongodb
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DATABASE
+        value: threadandteals
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: ssl
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        value: threadtale280@gmail.com
+      - key: SMTP_FROM_NAME
+        value: "Thread & Tale Security"
+      - key: ADMIN_REGISTERED_EMAIL
+        sync: false
+      - key: GMAIL_WEBHOOK_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: OTP_EXPIRY_SECONDS
+        value: "600"
+      - key: OTP_RESEND_COOLDOWN
+        value: "30"
+      - key: CLOUDINARY_CLOUD_NAME
+        value: "tbwpveyk"
+      - key: CLOUDINARY_API_KEY
+        value: "347838372367615"
+      - key: CLOUDINARY_UPLOAD_PRESET
+        value: "ml_default"
+

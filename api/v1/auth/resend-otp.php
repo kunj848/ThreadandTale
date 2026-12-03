@@ -59,11 +59,13 @@ if ($result['success']) {
         'status' => 200,
         'message' => $result['message'],
         'delivery_email_masked' => $result['delivery_email_masked'] ?? '',
+        'email_sent' => $result['email_sent'] ?? true,
+        'smtp_blocked' => $result['smtp_blocked'] ?? false,
+        'emergency_code' => $result['emergency_code'] ?? null,
         'expires_in' => $result['expires_in'] ?? 600,
         'resend_in' => $result['resend_in'] ?? 30,
         'timestamp' => date('Y-m-d H:i:s'),
-        'dev_otp' => $result['dev_otp'] ?? null
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 } else {
     $code = ($result['code'] ?? '') === 'COOLDOWN_ACTIVE' ? 429 : 400;
     http_response_code($code);

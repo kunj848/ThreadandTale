@@ -1,0 +1,28 @@
+name: Security & Secret Scan
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure No .env Files Are Tracked
+        run: |
+          if git ls-files | grep -E '^\.env($|\.production$|\.local$)'; then
+            echo "ERROR: Sensitive .env file is tracked in Git!"
+            exit 1
+          fi
+
+      - name: Scan for Hardcoded MongoDB URIs or Private Keys in Client JS/CSS
+        run: |
+          if grep -rnE "mongodb\+srv://|BEGIN RSA PRIVATE KEY|FAST2SMS_API_KEY|TWILIO_AUTH_TOKEN" assets/ client/includes/ ; then
+            echo "ERROR: Potential secret exposed in frontend assets!"
+            exit 1
+          fi
+          echo "Security scan passed cleanly."

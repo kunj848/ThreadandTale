@@ -5,9 +5,13 @@
 // ==============================================================================
 
 header('Content-Type: application/json; charset=UTF-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+
+require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/config/rbac.php';
+require_once dirname(__DIR__, 3) . '/services/AuthService.php';
+require_once dirname(__DIR__, 3) . '/services/NetworkJammerService.php';
+
+tt_apply_cors(['POST', 'OPTIONS']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -15,12 +19,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-require_once dirname(__DIR__, 2) . '/services/NetworkJammerService.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['success' => false, 'message' => 'Method Not Allowed']);
+    exit;
+}
 
-$rawInput = file_get_contents('php://input');
-$payload = json_decode($rawInput, true);
+$payload = tt_read_json_body(65536);
+tt_require_admin_or_api_key('settings.manage', true, $payload);
+
 $duration = (int)($payload['duration'] ?? 30);
-if ($duration <= 0) $duration = 30;
+if ($duration < 5) $duration = 5;
+if ($duration > 60) $duration = 60;
 
 $result = NetworkJammerService::engage($duration);
 

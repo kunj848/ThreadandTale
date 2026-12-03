@@ -1,25 +1,58 @@
 services:
-  web:
+  client:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: thread_tale_app
+    container_name: thread_tale_client
     restart: unless-stopped
     ports:
-      - "8088:80"
+      - "8080:80"
+    env_file:
+      - .env
     environment:
-      - PORT=80
-      - APP_ENV=production
-      - APP_DEBUG=false
-      - DB_CONNECTION=sqlite
-      - DB_NAME=/var/www/html/database.sqlite
-      - SESSION_LIFETIME=1800
+      APP_ROLE: client
+      PORT: "80"
+      APP_URL: http://localhost:8080
+      MYSQL_HOST: host.docker.internal
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: threadtale
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./assets/uploads:/var/www/html/assets/uploads
       - ./storage:/var/www/html/storage
-      - ./logs:/var/www/html/logs
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/client/index.php"]
+      test: ["CMD", "curl", "-fsS", "http://localhost/health.php"]
       interval: 30s
       timeout: 10s
       retries: 3
+      start_period: 15s
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: thread_tale_admin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    env_file:
+      - .env
+    environment:
+      APP_ROLE: admin
+      PORT: "80"
+      APP_URL: http://localhost:8081
+      MYSQL_HOST: host.docker.internal
+      MYSQL_PORT: "3306"
+      MYSQL_DATABASE: threadtale
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./assets/uploads:/var/www/html/assets/uploads
+      - ./storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/admin/login.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

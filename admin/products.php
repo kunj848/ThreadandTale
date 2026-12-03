@@ -1231,7 +1231,7 @@ $catBadgeColors = [
                                             <button type="button" onclick="openProductQuickView(<?= $prodJson ?>)" class="catalog-action-btn" title="View Details" style="background: none; border: 1px solid var(--border, #E8DFD8); cursor: pointer;">
                                                 <i class="far fa-eye"></i>
                                             </button>
-                                            <a href="<?= base_url('admin/product-delete.php?id=' . $p['id']) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete <?= e(addslashes($p['name'])) ?>?');">
+                                            <a href="<?= base_url('admin/product-delete.php?id=' . urlencode((string)(!empty($p['id']) ? $p['id'] : (!empty($p['mongo_id']) ? $p['mongo_id'] : ($p['sku'] ?? '')))) . '&csrf_token=' . urlencode(csrf_token())) ?>" class="catalog-action-btn delete" title="Delete Product" onclick="return confirm('Are you sure you want to delete <?= e(addslashes($p['name'])) ?>?');">
                                                 <i class="far fa-trash-alt"></i>
                                             </a>
                                         </div>
@@ -1518,6 +1518,30 @@ $catBadgeColors = [
     function exportCatalogCSV() {
         window.location.href = '<?= base_url('api/v1/products/index.php?format=csv') ?>';
     }
+
+    // ── Auto-Refresh & Live Sync System ──
+    (function initAutoReload() {
+        // Auto refresh every 30 seconds unless modal is open or user is typing in search
+        let autoReloadInterval = 30000;
+        let isUserActive = false;
+        let reloadTimer = null;
+
+        const searchInput = document.querySelector('input[name="search"]');
+        if (searchInput) {
+            searchInput.addEventListener('focus', () => { isUserActive = true; });
+            searchInput.addEventListener('blur', () => { isUserActive = false; });
+        }
+
+        function triggerSilentSync() {
+            const modal = document.getElementById('productQuickViewModal');
+            if (isUserActive || (modal && modal.style.display === 'flex')) {
+                return;
+            }
+            window.location.reload();
+        }
+
+        reloadTimer = setInterval(triggerSilentSync, autoReloadInterval);
+    })();
 </script>
 
 </body>

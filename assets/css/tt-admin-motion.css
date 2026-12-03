@@ -1,0 +1,192 @@
+/**
+ * Thread & Tale — Admin Panel Motion & Sticky Navigation Layer
+ * Strictly additive: preserves existing admin colors, layouts, RBAC & logic.
+ */
+
+/* 1. Sticky Topbar & Sidebar Compatibility */
+html,
+body.admin-body {
+    overflow-x: clip !important;
+}
+
+.admin-topbar {
+    position: sticky !important;
+    top: 1rem !important;
+    z-index: 95 !important;
+    transition: box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.28s ease !important;
+}
+
+.admin-topbar.tt-topbar-scrolled {
+    box-shadow: 0 14px 36px rgba(20, 14, 10, 0.14), 0 0 0 1px rgba(197, 160, 89, 0.35) !important;
+}
+
+[data-theme="dark"] .admin-topbar.tt-topbar-scrolled,
+body.dark-theme .admin-topbar.tt-topbar-scrolled {
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(212, 175, 55, 0.35) !important;
+}
+
+/* Smooth Sidebar Scroll, Link Micro-Slide & Submenu Accordion */
+.admin-sidebar {
+    scroll-behavior: smooth;
+}
+
+.admin-sidebar .sidebar-link {
+    position: relative;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 0.22s ease,
+                color 0.22s ease,
+                box-shadow 0.22s ease;
+}
+
+.admin-sidebar .sidebar-link:hover {
+    transform: translateX(3px);
+}
+
+.admin-sidebar .sidebar-link.active::before {
+    animation: ttSidebarActiveSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-sidebar .sidebar-submenu {
+    transition: max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.admin-sidebar .sidebar-chevron {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-sidebar .sidebar-menu-group.expanded .sidebar-chevron {
+    transform: rotate(180deg);
+}
+
+/* 2. Admin Login Entrance & Focus Polish */
+.portal-viewport {
+    animation: ttAdminCardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.portal-viewport input {
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+}
+
+.portal-viewport input:focus {
+    box-shadow: 0 0 0 3px rgba(197, 160, 89, 0.22);
+}
+
+/* 3. Dashboard Cards, Banners, Tables & Modals */
+.hero-silk-banner {
+    animation: ttAdminCardIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stat-glass-card,
+.dbm-card {
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.24s ease;
+}
+
+.stat-glass-card:hover,
+.dbm-card:hover {
+    transform: translateY(-3px);
+}
+
+.tt-admin-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--tt-admin-delay, 0ms);
+}
+
+.tt-admin-reveal.tt-admin-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+table tbody tr {
+    transition: background-color 0.18s ease;
+}
+
+.tt-modal-backdrop.active .tt-modal-card {
+    animation: ttAdminModalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Dropdown & Toast Reveals */
+.deploy-toast {
+    animation: ttAdminSlideDown 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ttAdminCardIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ttAdminModalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.96) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes ttAdminSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ttSidebarActiveSlide {
+    from {
+        opacity: 0;
+        transform: scaleY(0.5);
+    }
+    to {
+        opacity: 1;
+        transform: scaleY(1);
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .admin-sidebar .sidebar-link:hover,
+    .stat-glass-card:hover,
+    .dbm-card:hover {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-sidebar {
+        scroll-behavior: auto;
+    }
+    .portal-viewport,
+    .hero-silk-banner,
+    .deploy-toast,
+    .tt-modal-backdrop.active .tt-modal-card {
+        animation: none !important;
+    }
+    .tt-admin-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    .admin-topbar,
+    .admin-sidebar .sidebar-link,
+    .stat-glass-card,
+    .dbm-card {
+        transition: none !important;
+    }
+}

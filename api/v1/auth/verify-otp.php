@@ -10,15 +10,11 @@ ob_start();
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (!empty($origin)) {
-    header("Access-Control-Allow-Origin: {$origin}");
-    header('Access-Control-Allow-Credentials: true');
-} else {
-    header('Access-Control-Allow-Origin: *');
-}
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token');
+require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/services/OtpService.php';
+require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
+
+tt_apply_cors(['POST', 'OPTIONS']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -39,14 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-require_once dirname(__DIR__, 3) . '/config/app.php';
-require_once dirname(__DIR__, 3) . '/services/OtpService.php';
-require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
+tt_rate_limit('admin_verify_otp', 15, 60);
 
 try {
-    $rawBody = file_get_contents('php://input');
-    $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
+    $payload = tt_read_json_body(65536);
+    if (empty($payload)) {
         $payload = $_POST;
     }
 
@@ -93,6 +86,7 @@ try {
             'status' => 200,
             'message' => 'Two-factor authentication successful. Access granted.',
             'redirect' => base_url('admin/dashboard.php'),
+            'redirect_url' => base_url('admin/dashboard.php'),
             'admin' => $verifyResult['admin'],
             'timestamp' => $timestamp
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

@@ -1,0 +1,22 @@
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: thread-tale-test-web
+    ports:
+      - "8088:80"
+    env_file:
+      - ../.env.example
+    environment:
+      APP_ENV: testing
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8088
+    volumes:
+      - ..:/var/www/html
+      - tt_test_uploads:/var/www/html/assets/uploads
+      - tt_test_storage:/var/www/html/storage
+
+volumes:
+  tt_test_uploads:
+  tt_test_storage:

@@ -6,6 +6,10 @@ require_once dirname(__DIR__, 2) . '/services/SecurityService.php';
 // Apply Content Security Policy, X-Frame-Options, XSS protection headers
 SecurityService::applySecurityHeaders();
 
+// Enforce Central RBAC & Session Security
+require_once dirname(__DIR__, 2) . '/config/rbac.php';
+RBAC::checkAdminAuth();
+
 // Require authenticated session
 AuthService::requireAdmin();
 

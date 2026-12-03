@@ -16,13 +16,17 @@ require_once dirname(__DIR__, 2) . '/services/UserAuthService.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
-// Rate limiting check
-if (!UserAuthService::checkRateLimit($action, 20, 60)) {
-    echo json_encode([
-        'success' => false,
-        'message' => 'Too many requests. Please slow down and try again shortly.'
-    ]);
-    exit;
+// Enforce strict rate limiting (file + IP backed) on client authentication actions
+tt_rate_limit('client_auth_' . ($action ?: 'general'), 20, 60);
+
+// Sanitize & read bounded payload (max 1MB) + verify CSRF for state-changing browser actions
+$jsonInput = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $jsonInput = tt_read_json_body(1048576);
+    $_POST = tt_sanitize_input($_POST);
+    if (!empty($_SESSION['csrf_token']) && in_array($action, ['register', 'login', 'verify_otp', 'resend_otp', 'google_auth', 'verify_google_otp', 'google_token_login', 'logout'], true)) {
+        tt_verify_csrf($jsonInput);
+    }
 }
 
 switch ($action) {
@@ -114,13 +118,14 @@ switch ($action) {
         $email = trim($input['email'] ?? '');
         $name = trim($input['name'] ?? '');
         $googleId = trim($input['google_id'] ?? '');
+        $phone = trim($input['phone'] ?? '');
 
         if (empty($email)) {
             echo json_encode(['success' => false, 'message' => 'Google account email is required.']);
             exit;
         }
 
-        $result = UserAuthService::initiateGoogleAuth($email, $name, $googleId);
+        $result = UserAuthService::initiateGoogleAuth($email, $name, $googleId, $phone);
         echo json_encode($result);
         exit;
 
@@ -136,6 +141,104 @@ switch ($action) {
 
         $result = UserAuthService::verifyGoogleOtp($email, $otp);
         echo json_encode($result);
+        exit;
+
+    case 'google_token_login':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'message' => 'Method not allowed.']);
+            exit;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+        $token = trim($input['access_token'] ?? '');
+        if (empty($token)) {
+            echo json_encode(['success' => false, 'message' => 'Google Access Token required.']);
+            exit;
+        }
+
+        // Fetch user profile from Google UserInfo API with TLS certificate verification enabled
+        $userInfoUrl = 'https://www.googleapis.com/oauth2/v3/userinfo';
+        $ch = curl_init($userInfoUrl);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Authorization: Bearer ' . $token,
+            'Accept: application/json'
+        ]);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        $userResponse = curl_exec($ch);
+        curl_close($ch);
+
+        $userData = json_decode((string)$userResponse, true);
+        if (empty($userData['email']) || empty($userData['email_verified'])) {
+            echo json_encode(['success' => false, 'message' => 'Failed to verify Google profile.']);
+            exit;
+        }
+
+        $email = strtolower(trim($userData['email']));
+        $name = trim($userData['name'] ?? '');
+        $googleSub = trim($userData['sub'] ?? '');
+
+        $db = Database::getInstance();
+        $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+
+        if (!$user) {
+            $username = !empty($name) ? $name : explode('@', $email)[0];
+            $custId = UserAuthService::generate12DigitUniqueId();
+            $randomPass = bin2hex(random_bytes(16));
+            $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_DEFAULT;
+            $hashedPass = password_hash($randomPass, $hashAlgo);
+
+            $db->query(
+                "INSERT INTO users (username, email, password_hash, customer_uid, raw_temp_pass, auth_provider, google_id, is_verified, created_at, updated_at) 
+                 VALUES (:u, :e, :p, :c, NULL, 'google', :gid, 1, datetime('now'), datetime('now'))",
+                [
+                    'u' => $username,
+                    'e' => $email,
+                    'p' => $hashedPass,
+                    'c' => $custId,
+                    'gid' => $googleSub
+                ]
+            );
+            $user = $db->fetchOne("SELECT * FROM users WHERE LOWER(email) = :e", ['e' => $email]);
+            $isExistingUser = false;
+        } else {
+            $isExistingUser = true;
+            $custId = (!empty($user['customer_uid']) && preg_match('/^\d{12}$/', $user['customer_uid']))
+                ? $user['customer_uid']
+                : UserAuthService::generate12DigitUniqueId();
+
+            $db->query(
+                "UPDATE users SET is_verified = 1, auth_provider = 'google', google_id = :gid, customer_uid = :c, raw_temp_pass = NULL, updated_at = datetime('now') WHERE id = :id",
+                [
+                    'gid' => $googleSub ?: ($user['google_id'] ?? ''),
+                    'c' => $custId,
+                    'id'  => $user['id']
+                ]
+            );
+            $user['customer_uid'] = $custId;
+            unset($user['raw_temp_pass']);
+        }
+
+        UserAuthService::establishSession($user);
+
+        try {
+            UserAuthService::syncUserToMongo($user);
+        } catch (Exception $e) {}
+
+        // Send Sign-In/Registration Email with 12-digit Client ID only (never plaintext password)
+        UserAuthService::sendCredentialsEmail($email, $user['username'], $custId, '', $isExistingUser ? 'login' : 'registration');
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Signed in with Google successfully.',
+            'user' => [
+                'id' => $user['id'],
+                'username' => $user['username'],
+                'email' => $user['email']
+            ]
+        ]);
         exit;
 
     case 'logout':

@@ -1,0 +1,30 @@
+# Thread & Tale — Security Upgrade Changelog (`SECURITY_CHANGELOG.md`)
+
+**Date:** December 2, 2026
+
+| File | Security Changes Implemented |
+|---|---|
+| `config/security.php` | Unified strict HTTPS-only CSP (`tt_send_security_headers()`, removed `http:` wildcard and `'unsafe-eval'`, added `object-src 'none'`, `frame-ancestors 'self'`, `base-uri 'self'`, `form-action`), added `tt_apply_cors()` allowlist, enhanced `tt_verify_csrf()` for `POST`/`PUT`/`PATCH`/`DELETE`, added `tt_read_json_body(1MB)`, `tt_require_admin_or_api_key()`, `tt_validate_redirect_url()`, `tt_invoice_token()`/`tt_verify_invoice_token()`, persistent file-backed IP rate limiting (`tt_rate_limit()`), and redacted security event logger (`tt_log_security_event()`). |
+| `config/app.php` | Routed `send_security_headers()` through `tt_send_security_headers()` and hardened `redirect()` with `tt_validate_redirect_url()` to prevent open redirects. |
+| `services/SecurityService.php` | Replaced weak CSP header override with `tt_send_security_headers()`. |
+| `services/AuthService.php` | Removed hardcoded fallback admin passwords (`Admin@123`, `Admin@123456`, `admin123`); enforced `password_verify()` strictly and aligned `checkAdmin()` with RBAC roles. |
+| `services/OtpService.php` | Removed hardcoded `'202688'` static Master OTP bypass and sessionless admin authentication bypass; hashed admin OTPs with `password_hash()`, removed plaintext OTP from error logs, added `session_regenerate_id(true)` on stateless API verify, and blocked passwordless OTP resend reconstruction. |
+| `services/UserAuthService.php` | Removed unauthenticated `tt_user_active_email` cookie login takeover; made Turnstile verification fail-closed when secret key is configured; eliminated plaintext `raw_temp_pass` storage and plaintext password emails; hashed client & Google registration OTPs; added OTP attempt limits & resend cooldowns; added legacy migration cleanup during login. |
+| `services/ImageStorageService.php` | Enforced structure, size, `finfo` MIME, and GD `getimagesize()` dimension validation prior to external CDN uploads for category images and updated directory creation permissions to `0755`. |
+| `.htaccess` | Blocked direct HTTP access to `config/`, `database/`, `repositories/`, `services/`, `includes/`, `monitoring/`, `storage/`, `ai_services/`, `vendor/`, `.env*`, `.git`, `*.bak`, `*.sql`, `*.log`, `*.md`, and dev helper scripts; added fallback security response headers. |
+| `client/includes/header.php` | Exposed session CSRF `<meta>` / `window.TT_CSRF_TOKEN`, added automatic same-origin `fetch()` `X-CSRF-Token` injector, and set `crossorigin="anonymous"` / `referrerpolicy="no-referrer"` on Font Awesome CDN. |
+| `client/track-order.php` | Added `crossorigin="anonymous" referrerpolicy="no-referrer"` on Leaflet CDN resources. |
+| `assets/js/theme-luxury.js` & `assets/js/main.js` | Escaped search suggestion item HTML/links (`escHtml`/`safeLink`) and converted toast message injection to safe `textContent` DOM nodes. |
+| `client/api/auth.php` | Added rate limiting, 1 MB JSON body limit, browser session CSRF check, enabled Google OAuth TLS peer/host verification (`CURLOPT_SSL_VERIFYPEER => true`, `email_verified` check), and removed plaintext `raw_temp_pass` creation/emailing. |
+| `client/api/google_callback.php` | Enforced mandatory OAuth `state` validation, enabled TLS peer/host verification on Google token & userinfo requests, and stopped storing `raw_temp_pass`. |
+| `client/api/wishlist.php` | Added `tt_rate_limit()` and `tt_verify_csrf()` on POST wishlist mutations. |
+| `admin/includes/topbar.php` | Injected `window.TT_CSRF_TOKEN` + same-origin `fetch()` CSRF header wrapper and sanitized `showDeployToast()` output & target links. |
+| `admin/orders.php` | Replaced literal `'umang'` order-deletion check with `RBAC::requirePermission('orders.cancel')` and `password_verify()` against the authenticated admin's DB hash. |
+| `admin/products.php` & `admin/product-delete.php` | Added CSRF token to `products.php` delete link; enforced `RBAC::requirePermission('products.delete')` and mandatory CSRF validation on `product-delete.php`. |
+| `admin/product-toggle-featured.php` & `admin/api/deploy_action.php` | Enforced RBAC permissions (`products.edit`, `settings.manage`), `tt_verify_csrf()`, and removed unauthenticated localhost deploy bypass. |
+| `api/v1/orders/checkout.php` | Added checkout rate limiting (`10/min`), 1 MB payload cap, double-submit idempotency guard, and authoritative server-side product price & stock verification from MongoDB/ProductService. |
+| `api/v1/orders/invoice.php` | Fixed invoice IDOR by requiring authenticated order owner, authenticated admin session, or valid HMAC `?token=`, enforcing strict `$orderNum` format validation, and stopping mock PDF creation for nonexistent orders. |
+| `api/v1/uploads/product-images.php` & `api/v1/images/serve.php` | Replaced `*` CORS with `tt_apply_cors()`, required `tt_require_admin_or_api_key('products.create')`, validated uploads with `SecurityService::validateFileUpload()`, and enforced strict raster MIME allowlist + `nosniff` in `serve.php`. |
+| `api/v1/categories/create.php`, `categories/update.php`, `products/index.php`, `suppliers/index.php`, `customers/index.php`, `dashboard/stats.php`, `ai/ai_suite.php`, `auth/explorer.php`, `notify-low-stock.php`, `security/trigger_jammer.php` | Enforced admin authentication + RBAC / API key validation, `tt_apply_cors()`, bounded JSON parsing, CSRF checks, and sanitized `500` error responses without leaking internals. |
+| `api/v1/auth/login.php`, `api/v1/auth/verify-otp.php`, `api/send-otp.php`, `api/verify-otp.php`, `api/contact.php` | Enforced `POST`-only methods, `tt_apply_cors()`, rate limiting, removed `emergency_code` & `$configuredKey` secret leaks, and sanitized catch error messages. |
+| **Documentation Deliverables** | Created/updated `SECURITY_AUDIT.md`, `SECURITY_IMPLEMENTATION.md`, `SECURITY_TEST_REPORT.md`, `CLOUDFLARE_SETUP.md`, `MONGODB_SECURITY.md`, `HOSTINGER_DEPLOYMENT.md`, and `SECURITY_CHANGELOG.md`. |

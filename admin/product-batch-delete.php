@@ -47,18 +47,18 @@ if (!is_array($rawIds) || empty($rawIds)) {
 $deletedCount = 0;
 
 foreach ($rawIds as $val) {
-    $id = (int)$val;
-    if ($id <= 0) continue;
+    $id = trim((string)$val);
+    if ($id === '') continue;
     
     $product = ProductService::getProductById($id);
     if ($product) {
         if (!empty($product["image_url"]) && !str_contains($product["image_url"], "assets/images/")) {
             ImageStorageService::deleteImage($product["image_url"]);
         }
-        
-        if (ProductService::deleteProduct($id)) {
-            $deletedCount++;
-        }
+    }
+    
+    if (ProductService::deleteProduct($id)) {
+        $deletedCount++;
     }
 }
 

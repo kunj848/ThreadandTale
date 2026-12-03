@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connecting to Thread &amp; Tale Atelier</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background: radial-gradient(circle at 50% 20%, #1A120B 0%, #0C0805 100%);
+            color: #FAF5EE;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            background: rgba(26, 18, 11, 0.85);
+            border: 1.5px solid rgba(212, 175, 55, 0.4);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7), 0 0 30px rgba(212,175,55,0.15);
+        }
+        .logo-circle {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            border: 2px solid #D4AF37;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: #F5D77F;
+            margin-bottom: 20px;
+            background: #140E08;
+            box-shadow: 0 0 20px rgba(212,175,55,0.3);
+        }
+        h2 {
+            font-family: Georgia, serif;
+            color: #F5D77F;
+            font-size: 24px;
+            margin-bottom: 12px;
+        }
+        p {
+            color: #C7B59F;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        button {
+            padding: 13px 22px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            outline: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #F5D77F 0%, #D4AF37 50%, #AA8220 100%);
+            border: none;
+            color: #0E0A06;
+            box-shadow: 0 4px 15px rgba(212,175,55,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(212,175,55,0.5);
+        }
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid rgba(212,175,55,0.4);
+            color: #F5D77F;
+        }
+        .btn-secondary:hover {
+            background: rgba(212,175,55,0.1);
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #EF4444;
+            margin-right: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo-circle">✦</div>
+        <h2>Connection Alert</h2>
+        <p>The desktop suite is currently unable to reach the configured Thread &amp; Tale server endpoint. Please verify your internet connection or switch network mode.</p>
+        
+        <div class="btn-group">
+            <button class="btn-primary" onclick="retryConnection()">↻ Retry Connection</button>
+            <button class="btn-secondary" onclick="switchToCloud()">🌐 Connect to Cloud Production (Render)</button>
+            <button class="btn-secondary" onclick="switchToLocal()">💻 Connect to Local Server (XAMPP)</button>
+        </div>
+        
+        <div style="margin-top: 25px; font-size: 12px; color: #8A7662;">
+            <span class="status-dot"></span> Thread &amp; Tale Executive Desktop Engine 1.0.0
+        </div>
+    </div>
+
+    <script>
+        function retryConnection() {
+            window.location.reload();
+        }
+        function switchToCloud() {
+            if (window.threadTaleDesktop && window.threadTaleDesktop.switchMode) {
+                window.threadTaleDesktop.switchMode('cloud');
+            } else {
+                window.location.href = 'https://thread-and-tale-web.onrender.com/admin/login.php';
+            }
+        }
+        function switchToLocal() {
+            if (window.threadTaleDesktop && window.threadTaleDesktop.switchMode) {
+                window.threadTaleDesktop.switchMode('local');
+            } else {
+                window.location.href = 'http://localhost:8080/s_website/admin/login.php';
+            }
+        }
+    </script>
+</body>
+</html>

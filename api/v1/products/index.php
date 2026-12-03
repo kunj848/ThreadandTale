@@ -10,21 +10,27 @@
 // ==============================================================================
 
 header('Content-Type: application/json; charset=UTF-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-API-Key');
+
+require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/config/rbac.php';
+require_once dirname(__DIR__, 3) . '/services/AuthService.php';
+require_once dirname(__DIR__, 3) . '/services/ProductService.php';
+require_once dirname(__DIR__, 3) . '/services/ImageStorageService.php';
+require_once dirname(__DIR__, 3) . '/services/SkuService.php';
+
+tt_apply_cors(['GET', 'POST', 'PUT', 'OPTIONS']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
 
-require_once dirname(__DIR__, 3) . '/config/app.php';
-require_once dirname(__DIR__, 3) . '/services/ProductService.php';
-require_once dirname(__DIR__, 3) . '/services/ImageStorageService.php';
-require_once dirname(__DIR__, 3) . '/services/SkuService.php';
-
 $method = $_SERVER['REQUEST_METHOD'];
+tt_rate_limit('products_api_' . strtolower($method), 60, 60);
+if (in_array($method, ['POST', 'PUT'], true)) {
+    $parsedBody = tt_read_json_body(1048576);
+    tt_require_admin_or_api_key($method === 'POST' ? 'products.create' : 'products.edit', true, $parsedBody);
+}
 
 try {
     // -------------------------------------------------------------------------

@@ -1,0 +1,62 @@
+name: Deploy Production to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: hostinger-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  pre-deploy-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: curl, gd, mbstring, openssl, pdo_sqlite, zip
+      - name: Run Pre-Deployment PHP & Backup Guard Checks
+        run: |
+          bash scripts/test.sh
+          bash scripts/backup-check.sh
+
+  deploy-to-hostinger:
+    needs: pre-deploy-validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy Approved Files via Hostinger FTP/FTPS (Preserving Uploads & .env)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_HOST }}
+          username: ${{ secrets.HOSTINGER_FTP_USER }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          port: ${{ secrets.HOSTINGER_FTP_PORT || 21 }}
+          server-dir: ${{ secrets.HOSTINGER_REMOTE_DIR || '/public_html/' }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            .env
+            .env.*
+            node_modules/**
+            docker/**
+            scratch/**
+            backups/**
+            desktop-app/**
+            STUTI/**
+            assets/uploads/invoices/**
+            assets/uploads/products/**
+            storage/**
+            *.sqlite
+            *.db
+            *.log
+
+      - name: Post-Deployment Health Check
+        if: ${{ vars.LIVE_DOMAIN_URL != '' }}
+        run: bash scripts/health-check.sh "${{ vars.LIVE_DOMAIN_URL }}"

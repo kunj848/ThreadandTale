@@ -8,6 +8,8 @@ ob_start();
 
 header('Content-Type: application/json; charset=UTF-8');
 require_once dirname(dirname(dirname(__DIR__))) . '/config/app.php';
+require_once dirname(dirname(dirname(__DIR__))) . '/config/rbac.php';
+require_once dirname(dirname(dirname(__DIR__))) . '/services/AuthService.php';
 require_once dirname(dirname(dirname(__DIR__))) . '/services/ProductService.php';
 require_once dirname(dirname(dirname(__DIR__))) . '/services/MongoDBService.php';
 require_once dirname(dirname(dirname(__DIR__))) . '/services/ImageStorageService.php';
@@ -18,6 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Method Not Allowed']);
     exit;
 }
+
+tt_rate_limit('categories_create', 20, 60);
+tt_require_admin_or_api_key('products.create');
 
 $name = trim($_POST['name'] ?? $_POST['category_name'] ?? '');
 $slug = trim($_POST['slug'] ?? '');

@@ -1,0 +1,31 @@
+name: PHP Syntax & Extension Validation
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "**/*.php"
+  push:
+    branches: [main, develop]
+    paths:
+      - "**/*.php"
+
+jobs:
+  php-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ["8.1", "8.2"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: curl, gd, mbstring, openssl, pdo_sqlite, zip
+
+      - name: Lint All PHP Files
+        run: |
+          find admin api client config services -type f -name "*.php" -print0 | xargs -0 -n1 -P4 php -l
+          php -l health.php

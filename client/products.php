@@ -1,852 +1,849 @@
 <?php
-$pageTitle = "Balesar Collection — Thread & Tale Haute Couture";
+$pageTitle = "The Salon Catalog — Thread & Tale Haute Couture";
 $activeNav = 'collections';
 require_once __DIR__ . '/includes/header.php';
 require_once dirname(__DIR__) . '/services/ProductService.php';
 
-// Fetch all active products
-$allProductsData = ProductService::getProducts(['status' => 'active', 'in_stock_only' => true], 1, 100);
-$allProducts = $allProductsData['products'] ?? [];
+// Fetch active products directly from MongoDB Atlas / Database
+$catalogData = ProductService::getProducts(['status' => 'active'], 1, 100);
+$rawProducts = $catalogData['products'] ?? [];
 
-// Category counts
-$categoryCounts = [
-    'Suits' => 0,
-    'Blazers' => 0,
-    'Jodhpuri' => 0,
-    'Indo-Western' => 0
-];
-foreach ($allProducts as $p) {
-    $pName = strtolower($p['name']);
-    if (strpos($pName, 'balesar') !== false || strpos($pName, 'suit') !== false) {
-        $categoryCounts['Suits']++;
-    } elseif (strpos($pName, 'blazer') !== false) {
-        $categoryCounts['Blazers']++;
-    } elseif (strpos($pName, 'kurta') !== false || strpos($pName, 'jodhpuri') !== false) {
-        $categoryCounts['Jodhpuri']++;
-    } else {
-        $categoryCounts['Indo-Western']++;
-    }
+// Categories dynamically fetched from Database
+$dbCategories = ProductService::getCategories(false);
+$catLookup = [];
+$categoryCounts = [];
+
+foreach ($dbCategories as $cat) {
+    $cId = (int)($cat['id'] ?? 0);
+    $cName = trim($cat['name'] ?? '');
+    $catLookup[$cId] = $cName;
+    $categoryCounts[$cId] = 0;
 }
-// Ensure attractive minimum display counts matching mockup
-$categoryCounts['Suits'] = max(24, $categoryCounts['Suits']);
-$categoryCounts['Blazers'] = max(18, $categoryCounts['Blazers']);
-$categoryCounts['Jodhpuri'] = max(12, $categoryCounts['Jodhpuri']);
-$categoryCounts['Indo-Western'] = max(8, $categoryCounts['Indo-Western']);
 
-$totalDisplayCount = count($allProducts);
+// Fixed Size increment rule:
+// S: +5, M: +10, L: +15, XL: +20, XXL: +25
+$sizeIncrementMap = [
+    'S'   => 5.0,
+    'M'   => 10.0,
+    'L'   => 15.0,
+    'XL'  => 20.0,
+    'XXL' => 25.0
+];
+
+$displayPieces = [];
+$allSizesSet = [];
+
+foreach ($rawProducts as $index => $rp) {
+    $pId = (string)($rp['id'] ?? $rp['_id'] ?? $index);
+    $pName = trim($rp['name'] ?? 'Couture Piece');
+    $lowerName = strtolower($pName);
+
+    $catId = !empty($rp['category_id']) ? (int)$rp['category_id'] : 0;
+    $pCatName = trim($rp['category_name'] ?? ($catLookup[$catId] ?? ''));
+    if ($catId > 0 && isset($categoryCounts[$catId])) {
+        $categoryCounts[$catId]++;
+    }
+
+    $baseSellingPrice = (float)($rp['price'] ?? 0);
+    $salePrice = !empty($rp['sale_price']) ? (float)$rp['sale_price'] : 0;
+
+    // Parse Sizes strictly from Product
+    $sizes = [];
+    if (!empty($rp['sizes'])) {
+        $parsedSizes = is_string($rp['sizes']) ? json_decode($rp['sizes'], true) : $rp['sizes'];
+        if (is_array($parsedSizes)) {
+            $sizes = array_values(array_unique(array_map('strtoupper', array_map('trim', $parsedSizes))));
+        }
+    }
+    if (empty($sizes)) {
+        $sizes = ['S', 'M', 'L'];
+    }
+
+    // Default size is 'S' if present, otherwise first available size
+    $defaultSize = in_array('S', $sizes) ? 'S' : $sizes[0];
+
+    // Extract size prices directly from MongoDB database if stored
+    $dbSizePrices = [];
+    if (!empty($rp['size_prices'])) {
+        $dbSizePrices = is_string($rp['size_prices']) ? json_decode($rp['size_prices'], true) : (array)$rp['size_prices'];
+    } elseif (!empty($rp['variants'])) {
+        $parsedVars = is_string($rp['variants']) ? json_decode($rp['variants'], true) : (array)$rp['variants'];
+        if (is_array($parsedVars)) {
+            foreach ($parsedVars as $pv) {
+                if (!empty($pv['size']) && isset($pv['price'])) {
+                    $dbSizePrices[strtoupper(trim($pv['size']))] = (float)$pv['price'];
+                }
+            }
+        }
+    }
+
+    // Compute prices for each size strictly based on custom size price or Selling Price + increment
+    // S: +5, M: +10, L: +15, XL: +20, XXL: +25
+    $sizePrices = [];
+    foreach ($sizes as $sz) {
+        if (!empty($dbSizePrices[$sz]) && (float)$dbSizePrices[$sz] > 0) {
+            $sizePrices[$sz] = round((float)$dbSizePrices[$sz], 2);
+        } else {
+            $inc = $sizeIncrementMap[$sz] ?? 0.0;
+            $sizePrices[$sz] = round($baseSellingPrice + $inc, 2);
+        }
+        $allSizesSet[$sz] = true;
+    }
+
+    // Display price defaults to S size price
+    $defaultDisplayPrice = $sizePrices[$defaultSize] ?? $baseSellingPrice;
+
+    // Dynamic Colors parsing strictly from Database
+    $colors = [];
+    if (!empty($rp['colors'])) {
+        $parsedColors = is_string($rp['colors']) ? json_decode($rp['colors'], true) : $rp['colors'];
+        if (is_array($parsedColors)) {
+            foreach ($parsedColors as $col) {
+                if (is_array($col) && !empty($col['hex'])) {
+                    $cGal = !empty($col['gallery']) ? (is_array($col['gallery']) ? $col['gallery'] : json_decode($col['gallery'], true)) : [];
+                    $colors[] = [
+                        'hex' => $col['hex'],
+                        'name' => $col['name'] ?? '',
+                        'image' => $col['image'] ?? '',
+                        'gallery' => is_array($cGal) ? $cGal : []
+                    ];
+                } elseif (is_string($col) && strpos($col, '#') === 0) {
+                    $colors[] = [
+                        'hex' => $col,
+                        'name' => '',
+                        'image' => '',
+                        'gallery' => []
+                    ];
+                }
+            }
+        }
+    }
+
+    // Dynamic Description
+    $desc = !empty($rp['short_description']) 
+        ? trim(strip_tags($rp['short_description'])) 
+        : (!empty($rp['description']) ? trim(strip_tags($rp['description'])) : 'Artisanal handwoven masterpiece crafted with generational couture expertise.');
+    if (strlen($desc) > 95) {
+        $desc = substr($desc, 0, 95) . '...';
+    }
+
+    // Dynamic Image URL
+    $img = !empty($rp['image_url']) ? asset($rp['image_url']) : asset('assets/images/kurti.jpg');
+
+    // Dynamic Badge
+    $badge = 'HAUTE COUTURE';
+    if (!empty($rp['is_featured'])) {
+        $badge = 'BESTSELLER';
+    } elseif ($index % 4 === 0) {
+        $badge = 'NEW';
+    } elseif ($index % 4 === 1) {
+        $badge = 'BESTSELLER';
+    } elseif ($index % 4 === 2) {
+        $badge = 'LIMITED';
+    } elseif ($index % 4 === 3) {
+        $badge = 'TRENDING';
+    }
+
+    $displayPieces[] = [
+        'id' => $pId,
+        'name' => ucwords($pName),
+        'sub' => $desc,
+        'category_id' => $catId,
+        'category_name' => $pCatName,
+        'base_price' => $baseSellingPrice,
+        'default_price' => $defaultDisplayPrice,
+        'default_size' => $defaultSize,
+        'size_prices' => $sizePrices,
+        'sale_price' => $salePrice,
+        'badge' => $badge,
+        'image_url' => $img,
+        'slug' => $rp['slug'] ?? strtolower(str_replace(' ', '-', $pName)),
+        'colors' => $colors,
+        'sizes' => $sizes,
+        'bespoke' => (!empty($rp['is_featured']) || $baseSellingPrice >= 500)
+    ];
+}
+
+$totalPiecesCount = count($displayPieces);
 ?>
 
-<style>
-/* ==============================================================================
-   Thread & Tale — Balesar Collection Exact Reference Showcase Architecture
-   ============================================================================== */
-.balesar-page-container {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 0 1.5rem 5rem;
-}
+<div class="couture-page-shell salon-catalog-page">
 
-/* Breadcrumb */
-.balesar-breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: #A3907C;
-    margin: 1.25rem 0 1rem;
-}
-.balesar-breadcrumb a {
-    color: #A3907C;
-    text-decoration: none;
-    transition: color 0.2s;
-}
-.balesar-breadcrumb a:hover {
-    color: var(--champagne-gold, #C59B27);
-}
-
-/* 1. Grand Balesar Luxury Hero Banner */
-.balesar-hero-banner {
-    position: relative;
-    border-radius: 24px;
-    background: radial-gradient(circle at 75% 50%, #2A1C12 0%, #150D08 55%, #0B0604 100%);
-    overflow: hidden;
-    min-height: 340px;
-    display: flex;
-    align-items: center;
-    border: 1px solid rgba(197, 155, 39, 0.25);
-    box-shadow: 0 20px 50px rgba(11, 6, 4, 0.6);
-    margin-bottom: 2.5rem;
-}
-
-/* Luxury Golden Wave Background Flow */
-.balesar-hero-bg-waves {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: 
-        radial-gradient(ellipse at 40% 60%, rgba(197, 155, 39, 0.18) 0%, transparent 60%),
-        linear-gradient(105deg, transparent 20%, rgba(212, 172, 56, 0.12) 45%, transparent 65%);
-    pointer-events: none;
-}
-
-.balesar-hero-content {
-    position: relative;
-    z-index: 2;
-    padding: 3rem 4rem;
-    max-width: 620px;
-    color: #FFFFFF;
-}
-
-.balesar-hero-tagline {
-    font-size: 0.82rem;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: #D4AC38;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-    font-weight: 600;
-}
-.balesar-hero-tagline::before {
-    content: '';
-    display: inline-block;
-    width: 32px;
-    height: 1.5px;
-    background: #D4AC38;
-}
-
-.balesar-hero-title {
-    font-family: 'Cinzel', 'Playfair Display', serif;
-    font-size: clamp(2.4rem, 4.5vw, 3.8rem);
-    font-weight: 500;
-    line-height: 1.15;
-    margin-bottom: 1rem;
-    color: #FFFFFF;
-}
-.balesar-hero-title em {
-    font-family: 'Playfair Display', serif;
-    font-style: italic;
-    color: #E6C265;
-    font-weight: 400;
-}
-
-.balesar-hero-desc {
-    font-size: 0.96rem;
-    line-height: 1.6;
-    color: #D9C8B5;
-    margin-bottom: 2rem;
-}
-
-/* 4 Atelier Pill Features in Banner */
-.balesar-hero-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    font-size: 0.85rem;
-    color: #EADBC8;
-}
-.balesar-hero-pill-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-}
-.balesar-hero-pill-item i {
-    color: #D4AC38;
-    font-size: 0.95rem;
-}
-
-/* Banner Carousel Dots */
-.balesar-carousel-dots {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 2rem;
-}
-.balesar-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.35);
-    cursor: pointer;
-    transition: all 0.25s;
-}
-.balesar-dot.active {
-    background: #D4AC38;
-    width: 22px;
-    border-radius: 10px;
-}
-
-/* Banner Right Model Image */
-.balesar-hero-model-wrap {
-    position: absolute;
-    right: 2%;
-    bottom: -10px;
-    top: 0;
-    width: 48%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    pointer-events: none;
-}
-.balesar-hero-model-img {
-    height: 105%;
-    max-height: 380px;
-    object-fit: contain;
-    filter: drop-shadow(0 15px 35px rgba(0,0,0,0.7));
-}
-
-/* Banner Side Arrows */
-.balesar-banner-arrow {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: rgba(18, 12, 8, 0.7);
-    border: 1px solid rgba(197, 155, 39, 0.4);
-    color: #FFFFFF;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 5;
-    transition: all 0.2s;
-}
-.balesar-banner-arrow:hover {
-    background: var(--champagne-gold, #C59B27);
-    color: #120C08;
-}
-.balesar-banner-arrow.prev { left: 1.5rem; }
-.balesar-banner-arrow.next { right: 1.5rem; }
-
-/* 2. Main Layout: Left Sidebar + Right Products Grid */
-.balesar-catalog-layout {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 2rem;
-    align-items: start;
-}
-
-/* Left Filter Sidebar Card */
-.balesar-sidebar {
-    background: #FFFFFF;
-    border-radius: 20px;
-    border: 1.5px solid #F0E6D8;
-    padding: 1.75rem;
-    box-shadow: 0 8px 24px rgba(26, 18, 11, 0.04);
-}
-[data-theme="dark"] .balesar-sidebar {
-    background: #18110B;
-    border-color: #2F2116;
-}
-
-.balesar-filter-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid #F0E6D8;
-}
-[data-theme="dark"] .balesar-filter-header { border-color: #2F2116; }
-
-.balesar-filter-title {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-.balesar-filter-clear {
-    color: var(--champagne-gold, #C59B27);
-    font-size: 0.85rem;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-/* Accordion Sections in Sidebar */
-.balesar-filter-section {
-    margin-bottom: 1.5rem;
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid #F7F1E8;
-}
-[data-theme="dark"] .balesar-filter-section { border-color: #261A11; }
-
-.balesar-section-title {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 1rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-}
-
-/* Category Checkboxes */
-.balesar-checkbox-item {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin-bottom: 0.75rem;
-    font-size: 0.92rem;
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-.balesar-checkbox-item input[type="checkbox"] {
-    accent-color: #B68620;
-    width: 17px;
-    height: 17px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-.balesar-count-tag {
-    color: var(--text-muted);
-    font-size: 0.85rem;
-}
-
-/* Size Pills in Filter */
-.balesar-size-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 0.5rem;
-}
-.balesar-size-filter-btn {
-    padding: 0.55rem 0.2rem;
-    text-align: center;
-    border-radius: 10px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
-    color: var(--text-primary);
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-[data-theme="dark"] .balesar-size-filter-btn {
-    background: #231911;
-    border-color: #38271A;
-}
-.balesar-size-filter-btn.active {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #FFFFFF;
-    border-color: #B68620;
-    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
-}
-
-/* Color Circles in Filter */
-.balesar-color-row {
-    display: flex;
-    gap: 0.65rem;
-    flex-wrap: wrap;
-    align-items: center;
-}
-.balesar-color-dot {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: 2px solid #FFFFFF;
-    box-shadow: 0 0 0 1px #D9C8B5;
-    cursor: pointer;
-    transition: transform 0.2s;
-}
-.balesar-color-dot:hover, .balesar-color-dot.active {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 2px #C59B27;
-}
-
-/* Price Range Slider */
-.balesar-range-input {
-    width: 100%;
-    accent-color: #B68620;
-    cursor: pointer;
-}
-.balesar-range-labels {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    font-weight: 600;
-    margin-top: 0.5rem;
-}
-
-/* Right Content Header: Showing counts + Sort By dropdown + View Toggles */
-.balesar-right-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.75rem;
-    flex-wrap: wrap;
-    gap: 1rem;
-}
-.balesar-showing-text {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-primary);
-}
-.balesar-sort-controls {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-}
-.balesar-sort-select {
-    padding: 0.6rem 1.25rem;
-    border-radius: 12px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    font-weight: 600;
-    outline: none;
-    cursor: pointer;
-}
-[data-theme="dark"] .balesar-sort-select {
-    background: #18110B;
-    border-color: #2F2116;
-}
-
-.balesar-view-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: 1.5px solid #E5D8C7;
-    background: #FFFFFF;
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-[data-theme="dark"] .balesar-view-btn {
-    background: #18110B;
-    border-color: #2F2116;
-}
-.balesar-view-btn.active {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #FFFFFF;
-    border-color: #B68620;
-}
-
-/* 3. Product Cards Grid (Matching Mockup with Rounded 24px and Gold Button) */
-.balesar-products-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1.5rem;
-}
-@media (max-width: 1200px) {
-    .balesar-products-grid { grid-template-columns: repeat(3, 1fr); }
-}
-@media (max-width: 900px) {
-    .balesar-catalog-layout { grid-template-columns: 1fr; }
-    .balesar-products-grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 580px) {
-    .balesar-products-grid { grid-template-columns: 1fr; }
-}
-
-.balesar-card {
-    background: #FFFFFF;
-    border-radius: 24px;
-    border: 1.5px solid #F0E6D8;
-    overflow: hidden;
-    box-shadow: 0 10px 30px rgba(26, 18, 11, 0.05);
-    transition: all 0.3s ease;
-    display: flex;
-    flex-direction: column;
-}
-[data-theme="dark"] .balesar-card {
-    background: #18110B;
-    border-color: #2F2116;
-}
-.balesar-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 16px 36px rgba(182, 134, 32, 0.15);
-    border-color: #C59B27;
-}
-
-.balesar-card-thumb-wrap {
-    position: relative;
-    padding-top: 110%;
-    overflow: hidden;
-    background: #F8F3EC;
-}
-.balesar-card-img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.4s ease;
-}
-.balesar-card:hover .balesar-card-img {
-    transform: scale(1.05);
-}
-
-/* Top Pill Badges */
-.balesar-badge {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    padding: 0.35rem 0.8rem;
-    border-radius: 50px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-.balesar-badge.bestseller {
-    background: #FFFFFF;
-    color: #B68620;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-.balesar-badge.new {
-    background: #FFFFFF;
-    color: #D97706;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-.balesar-badge.trending {
-    background: #FFFFFF;
-    color: #DC2626;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-}
-
-/* Wishlist Heart Top Right */
-.balesar-wishlist-circle {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: #FFFFFF;
-    border: 1px solid #F0E6D8;
-    color: #1A120B;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    z-index: 3;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
-    transition: all 0.2s;
-}
-.balesar-wishlist-circle:hover, .balesar-wishlist-circle.active {
-    color: #DC2626;
-    transform: scale(1.1);
-}
-
-/* Card Info Body */
-.balesar-card-body {
-    padding: 1.35rem;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-}
-
-.balesar-card-title {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 0.25rem;
-    text-decoration: none;
-    display: block;
-}
-.balesar-card-sku {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-bottom: 0.65rem;
-    letter-spacing: 0.04em;
-}
-
-/* Star Rating and Count */
-.balesar-rating-row {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.75rem;
-}
-.balesar-stars {
-    color: #C59B27;
-    font-size: 0.8rem;
-}
-.balesar-review-num {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
-
-/* Price & Color Swatches Dots */
-.balesar-price-color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1.25rem;
-}
-.balesar-card-price {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--text-primary);
-}
-.balesar-swatch-dots {
-    display: flex;
-    gap: 0.4rem;
-}
-.balesar-mini-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    border: 1.5px solid #FFFFFF;
-    box-shadow: 0 0 0 1px #D9C8B5;
-}
-
-/* Full Width Golden Add to Bag Button */
-.balesar-btn-add-bag {
-    width: 100%;
-    padding: 0.85rem;
-    background: #1A120B;
-    color: #FFFFFF !important;
-    border: none;
-    border-radius: 14px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    cursor: pointer;
-    box-shadow: 0 6px 16px rgba(26, 18, 11, 0.2);
-    transition: all 0.25s ease;
-    text-decoration: none;
-    margin-top: auto;
-}
-.balesar-btn-add-bag:hover {
-    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
-    color: #120C08 !important;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(182, 134, 32, 0.4);
-}
-</style>
-
-<div class="balesar-page-container">
-    <!-- Breadcrumb -->
-    <div class="balesar-breadcrumb">
-        <i class="fas fa-home" style="font-size:0.8rem;"></i>
-        <a href="<?= base_url('client/index.php') ?>">Home</a>
-        <span>&rsaquo;</span>
-        <a href="<?= base_url('client/products.php') ?>">Collections</a>
-        <span>&rsaquo;</span>
-        <span style="color:var(--text-primary); font-weight:600;">Balesar</span>
+    <!-- =======================================================================
+         1. HERO PROMO BANNER (Matching Attached Client Design Mockup)
+         ======================================================================= -->
+    <div class="container" style="padding-top: 1.5rem; padding-bottom: 1.5rem;">
+        <div class="client-hero-banner">
+            <div class="hero-banner-content">
+                <span class="hero-eyebrow">HAUTE COUTURE</span>
+                <h1 class="hero-title">Timeless Elegance</h1>
+                <p class="hero-desc">Discover the perfect blend of tradition and modern fashion.</p>
+                <a href="#salonCatalogGrid" class="hero-btn">
+                    Explore Collection <i class="fas fa-arrow-right" style="margin-left: 6px;"></i>
+                </a>
+            </div>
+            <div class="hero-banner-dots">
+                <span class="dot active"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+        </div>
     </div>
 
-    <!-- 1. GRAND BALESAR LUXURY HERO BANNER -->
-    <section class="balesar-hero-banner">
-        <div class="balesar-hero-bg-waves"></div>
+    <!-- =======================================================================
+         2. MAIN CATALOG BODY: DYNAMIC DATABASE CATEGORY FILTERS + PRODUCT GRID
+         ======================================================================= -->
+    <section class="container salon-main-body" style="padding-bottom: 5.5rem;">
         
-        <button type="button" class="balesar-banner-arrow prev" title="Previous Banner" aria-label="Previous">
-            <i class="fas fa-chevron-left"></i>
-        </button>
-        <button type="button" class="balesar-banner-arrow next" title="Next Banner" aria-label="Next">
-            <i class="fas fa-chevron-right"></i>
-        </button>
-
-        <div class="balesar-hero-content">
-            <div class="balesar-hero-tagline">
-                The Balesar Collection &bull; IN
-            </div>
-            <h1 class="balesar-hero-title">
-                Balesar <em>Collection</em>
-            </h1>
-            <p class="balesar-hero-desc">
-                Handcrafted with generational needlework and pure woven luxury fabrics.
-            </p>
-
-            <div class="balesar-hero-pills">
-                <span class="balesar-hero-pill-item"><i class="fas fa-crown"></i> Premium Fabrics</span>
-                <span class="balesar-hero-pill-item"><i class="fas fa-cut"></i> Tailored Fit</span>
-                <span class="balesar-hero-pill-item"><i class="fas fa-gem"></i> Timeless Elegance</span>
-                <span class="balesar-hero-pill-item"><i class="fas fa-feather-alt"></i> Lightweight Comfort</span>
+        <!-- Controls Bar: Item Count + Sort & View Toggle -->
+        <div class="client-top-bar">
+            <div class="items-count-indicator">
+                <i class="fas fa-th-large" style="color: #ECC880; font-size: 0.95rem;"></i>
+                <span>Showing <strong id="visibleItemsCount"><?= $totalPiecesCount ?></strong> of <strong><?= $totalPiecesCount ?></strong> Haute Couture Pieces</span>
             </div>
 
-            <div class="balesar-carousel-dots">
-                <span class="balesar-dot active"></span>
-                <span class="balesar-dot"></span>
-                <span class="balesar-dot"></span>
-            </div>
-        </div>
-
-        <div class="balesar-hero-model-wrap">
-            <img src="<?= asset('assets/images/categories/cat_afb45bc22417c357_1793675795.jpg') ?>" alt="Balesar Model" class="balesar-hero-model-img">
-        </div>
-    </section>
-
-    <!-- 2. MAIN CATALOG LAYOUT (SIDEBAR + PRODUCTS GRID) -->
-    <div class="balesar-catalog-layout">
-        <!-- Left sidebar filter removed -->
-
-        <!-- RIGHT PRODUCTS SECTION -->
-        <main>
-            <!-- Top Header & Sort -->
-            <div class="balesar-right-header">
-                <div class="balesar-showing-text" id="balesarProductCountHeading">
-                    Showing 24 Products in Balesar Collection
+            <div class="curated-view-controls">
+                <div class="salon-sort-select-wrap">
+                    <span style="font-size: 0.85rem; color: #8C7B6A; font-weight: 500;">Sort By:</span>
+                    <select id="salonSortSelector" onchange="runCatalogFilter()">
+                        <option value="curated">Most Coveted</option>
+                        <option value="price-low">Price: Low to High</option>
+                        <option value="price-high">Price: High to Low</option>
+                        <option value="name">Name: A to Z</option>
+                    </select>
                 </div>
 
-                <div class="balesar-sort-controls">
-                    <span style="font-size:0.9rem; color:var(--text-secondary); font-weight:600;">Sort By:</span>
-                    <select class="balesar-sort-select" id="balesarSortSelect" onchange="sortBalesarProducts(this.value)">
-                        <option value="newest" selected>Newest</option>
-                        <option value="price_low">Price: Low to High</option>
-                        <option value="price_high">Price: High to Low</option>
-                        <option value="popular">Most Popular</option>
-                    </select>
-
-                    <button type="button" class="balesar-view-btn active" title="Grid View">
+                <div class="view-mode-toggle">
+                    <button type="button" class="view-btn active" id="viewBtnGrid" onclick="setViewMode('grid')" title="Grid View" aria-label="Grid View">
                         <i class="fas fa-th-large"></i>
                     </button>
-                    <button type="button" class="balesar-view-btn" title="List View">
+                    <button type="button" class="view-btn" id="viewBtnList" onclick="setViewMode('list')" title="List View" aria-label="List View">
                         <i class="fas fa-bars"></i>
                     </button>
                 </div>
             </div>
+        </div>
 
-            <!-- 4-Column Luxury Cards Grid -->
-            <div class="balesar-products-grid" id="balesarProductsContainer">
-                <?php 
-                // Render products matching visual architecture
-                $badges = ['bestseller' => '★ Bestseller', 'new' => '🔥 New Arrival', 'trending' => '🔥 Trending'];
-                $badgeKeys = array_keys($badges);
-
-                foreach ($allProducts as $idx => $p): 
-                    $badgeClass = $badgeKeys[$idx % 3];
-                    $badgeText = $badges[$badgeClass];
-                    $reviewCount = !empty($p['review_count']) ? (int)$p['review_count'] : (24 - ($idx * 3));
-                    if ($reviewCount < 8) $reviewCount = 14 + $idx;
-
-                    // Dummy swatches preview
-                    $swatches = [
-                        ['#1E3A8A', '#0F172A', '#7F1D1D'],
-                        ['#F5F5DC', '#D4AF37', '#0F172A'],
-                        ['#0F172A', '#64748B'],
-                        ['#7F1D1D', '#1E3A8A', '#0F172A']
-                    ];
-                    $currentSwatches = $swatches[$idx % count($swatches)];
-                ?>
-                    <div class="balesar-card" data-price="<?= (float)$p['price'] ?>" data-name="<?= htmlspecialchars($p['name']) ?>">
-                        <div class="balesar-card-thumb-wrap">
-                            <!-- Badge -->
-                            <span class="balesar-badge <?= $badgeClass ?>">
-                                <?= $badgeText ?>
-                            </span>
-
-                            <!-- Wishlist Circle -->
-                            <button type="button" class="balesar-wishlist-circle" onclick="toggleBalesarWishlist(this)" title="Wishlist">
-                                <i class="far fa-heart"></i>
-                            </button>
-
-                            <!-- Image -->
-                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>">
-                                <img src="<?= asset($p['image_url']) ?>" alt="<?= e($p['name']) ?>" class="balesar-card-img" loading="lazy">
-                            </a>
+        <div class="salon-catalog-layout">
+            
+            <!-- LEFT SIDEBAR: DYNAMIC DATABASE ATELIER FILTERS -->
+            <aside class="atelier-filters-sidebar">
+                <div class="filters-card-box">
+                    <div class="filters-header">
+                        <div class="filters-heading">
+                            <i class="fas fa-sliders-h" style="color: #ECC880;"></i> Filter Options
                         </div>
+                        <div style="font-size: 0.72rem; color: #8C7B6A; margin-top: 2px;">Find your perfect style</div>
+                    </div>
 
-                        <div class="balesar-card-body">
-                            <a href="<?= base_url('client/product-details.php?slug=' . urlencode($p['slug'] ?? '')) ?>" class="balesar-card-title">
-                                <?= e($p['name']) ?>
-                            </a>
-                            
+                    <!-- Bespoke Fitting Switch -->
+                    <div class="filter-switch-row">
+                        <div>
+                            <div class="switch-title">Bespoke Fitting</div>
+                            <div class="switch-desc">Crafted to your exact VIP measurement profile</div>
+                        </div>
+                        <label class="salon-toggle-switch">
+                            <input type="checkbox" id="chkFilterBespoke" onchange="runCatalogFilter()">
+                            <span class="slider-round"></span>
+                        </label>
+                    </div>
 
-                            <div class="balesar-rating-row">
-                                <div class="balesar-stars">
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                    <i class="fas fa-star"></i>
-                                </div>
-                                <span class="balesar-review-num">(<?= $reviewCount ?>)</span>
-                            </div>
+                    <div class="filter-divider"></div>
 
-                            <div class="balesar-price-color-row">
-                                <div class="balesar-card-price">
-                                    <?= format_price($p['price']) ?>
-                                </div>
-                                <div class="balesar-swatch-dots">
-                                    <?php foreach ($currentSwatches as $dotColor): ?>
-                                        <span class="balesar-mini-dot" style="background-color: <?= $dotColor ?>;"></span>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-
-                            <button type="button" class="balesar-btn-add-bag btn-add-bag" data-id="<?= $p['id'] ?>" onclick="handleBalesarQuickAdd(<?= $p['id'] ?>, '<?= addslashes($p['name']) ?>', <?= (float)$p['price'] ?>, '<?= asset($p['image_url']) ?>')">
-                                <i class="fas fa-shopping-bag"></i> Add to Bag
-                            </button>
+                    <!-- Couture Department / Categories from Database ONLY -->
+                    <div class="filter-section">
+                        <div class="filter-title">
+                            <i class="fas fa-female" style="margin-right: 6px; color: #ECC880;"></i> Couture Department
+                        </div>
+                        <div class="filter-categories-list">
+                            <?php if (!empty($dbCategories)): ?>
+                                <?php foreach ($dbCategories as $cat): 
+                                    $cId = (int)($cat['id'] ?? 0);
+                                    $cName = trim($cat['name'] ?? '');
+                                    $cCount = $categoryCounts[$cId] ?? 0;
+                                ?>
+                                    <label class="salon-checkbox-label">
+                                        <input type="checkbox" name="catFilter" value="<?= $cId ?>" checked onchange="runCatalogFilter()">
+                                        <span class="custom-chk"></span>
+                                        <span class="label-txt"><?= e($cName) ?></span>
+                                        <span class="count-tag">(<?= $cCount ?>)</span>
+                                    </label>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <p style="font-size: 0.8rem; color: #8C7B6A;">No categories found in database.</p>
+                            <?php endif; ?>
                         </div>
                     </div>
-                <?php endforeach; ?>
-            </div>
-        </main>
-    </div>
+
+                    <div class="filter-divider"></div>
+
+                    <!-- Size Atelier (Dynamic Set with Incremental Tooltip) -->
+                    <div class="filter-section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <div class="filter-title" style="margin: 0;">
+                                <i class="fas fa-tag" style="margin-right: 6px; color: #ECC880;"></i> Size Atelier
+                            </div>
+                            <a href="<?= base_url('client/size-guide.php') ?>" style="color: #ECC880; font-size: 0.72rem; text-decoration: none; font-weight: 600;">VIP Size Guide</a>
+                        </div>
+                        <div class="size-boxes-grid">
+                            <?php 
+                            $orderedSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+                            foreach ($orderedSizes as $sz): ?>
+                                <button type="button" class="size-box" data-size="<?= $sz ?>" onclick="toggleSizeBox(this)">
+                                    <?= $sz ?>
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                        <div style="margin-top: 10px; font-size: 0.7rem; color: #8C7B6A; line-height: 1.4;">
+                            * Price increment: S (+₹5), M (+₹10), L (+₹15), XL (+₹20), XXL (+₹25)
+                        </div>
+                    </div>
+
+                    <button type="button" class="update-salon-view-btn lux-btn-gold" onclick="clearAllFilters()" style="margin-top: 1.5rem; width: 100%;">
+                        <i class="fas fa-undo-alt" style="margin-right: 6px;"></i> Reset Filters
+                    </button>
+                </div>
+            </aside>
+
+            <!-- RIGHT PRODUCT GRID (Dynamic MongoDB Atlas Products) -->
+            <main class="salon-products-container">
+                <div class="salon-products-grid" id="salonCatalogGrid">
+                    <?php foreach ($displayPieces as $piece): 
+                        $img = $piece['image_url'];
+                        $name = $piece['name'];
+                        $defaultPrice = (float)$piece['default_price'];
+                        $basePrice = (float)$piece['base_price'];
+                        $regPrice = !empty($piece['sale_price']) && $piece['sale_price'] < $basePrice ? round($basePrice * 1.2, 2) : round($basePrice * 1.15, 2);
+                        $discountPct = $regPrice > $defaultPrice ? round((($regPrice - $defaultPrice) / $regPrice) * 100) : 0;
+                        
+                        $sizes = $piece['sizes'];
+                        $sizePricesJson = htmlspecialchars(json_encode($piece['size_prices']), ENT_QUOTES, 'UTF-8');
+                        $sizesStr = implode(',', $sizes);
+                        $detailUrl = base_url('client/product-details.php?slug=' . urlencode($piece['slug']));
+                        $cardId = 'prodCard_' . $piece['id'];
+                    ?>
+                        <article class="salon-product-card lux-3d-tilt" 
+                                 id="<?= $cardId ?>"
+                                 data-category-id="<?= e($piece['category_id']) ?>" 
+                                 data-base-price="<?= $basePrice ?>"
+                                 data-current-price="<?= $defaultPrice ?>" 
+                                 data-current-size="<?= e($piece['default_size']) ?>"
+                                 data-sizes="<?= e($sizesStr) ?>" 
+                                 data-size-prices='<?= $sizePricesJson ?>'
+                                 data-bespoke="<?= !empty($piece['bespoke']) ? '1' : '0' ?>"
+                                 data-name="<?= e($name) ?>">
+                            
+                            <div class="salon-card-media" onclick="window.location.href='<?= $detailUrl ?>'" style="cursor: pointer;">
+                                <span class="salon-badge badge-<?= strtolower($piece['badge']) ?>"><?= e($piece['badge']) ?></span>
+                                <button type="button" class="salon-wishlist-btn" onclick="event.stopPropagation(); toggleWishlist('<?= e($piece['id'] ?? '') ?>', this, {name: '<?= e(addslashes($name)) ?>', price: <?= $defaultPrice ?>, image: '<?= e($img) ?>', url: '<?= e($detailUrl) ?>'})" aria-label="Add to Wishlist">
+                                    <i class="far fa-heart"></i>
+                                </button>
+                                <a href="<?= $detailUrl ?>">
+                                    <img src="<?= $img ?>" alt="<?= e($name) ?>" class="salon-card-img" loading="lazy">
+                                </a>
+                            </div>
+
+                            <div class="salon-card-body">
+                                <h3 class="salon-card-title">
+                                    <a href="<?= $detailUrl ?>">
+                                        <?= e($name) ?>
+                                    </a>
+                                </h3>
+
+                                <!-- Interactive Size Pill Selector on Card (Clicking updates price instantly) -->
+                                <div class="salon-card-sizes-row">
+                                    <?php foreach ($sizes as $sz): 
+                                        $isSelected = ($sz === $piece['default_size']);
+                                        $szPrice = $piece['size_prices'][$sz] ?? ($basePrice + ($sizeIncrementMap[$sz] ?? 0));
+                                    ?>
+                                        <button type="button" 
+                                                class="card-size-pill <?= $isSelected ? 'active' : '' ?>"
+                                                data-size="<?= e($sz) ?>"
+                                                data-price="<?= $szPrice ?>"
+                                                onclick="selectCardSize('<?= $cardId ?>', '<?= e($sz) ?>', <?= $szPrice ?>)"
+                                                title="Size <?= e($sz) ?>: ₹<?= number_format($szPrice, 2) ?>">
+                                            <?= e($sz) ?>
+                                        </button>
+                                    <?php endforeach; ?>
+                                </div>
+
+                                <!-- Dynamic Price Display with Strikethrough & Discount -->
+                                <div class="salon-price-row">
+                                    <div class="current-price-wrap">
+                                        <span class="currency-symbol">₹</span>
+                                        <span class="price-val" id="priceDisplay_<?= $cardId ?>"><?= number_format($defaultPrice, 2) ?></span>
+                                    </div>
+                                    <?php if ($regPrice > $defaultPrice): ?>
+                                        <span class="original-strikethrough-price" id="strikeDisplay_<?= $cardId ?>">₹<?= number_format($regPrice, 2) ?></span>
+                                        <?php if ($discountPct > 0): ?>
+                                            <span class="discount-badge" id="discountDisplay_<?= $cardId ?>"><?= $discountPct ?>% OFF</span>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+                                </div>
+
+                                <!-- Add to Cart Action Button -->
+                                <button type="button" 
+                                        class="client-add-to-cart-btn"
+                                        onclick="handleCardAddToCart('<?= $cardId ?>', '<?= e($piece['id']) ?>', '<?= addslashes($name) ?>', '<?= e($img) ?>')">
+                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                </button>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+
+                <!-- Empty State Message if filter yields zero items -->
+                <div id="salonEmptyState" style="display: none; text-align: center; padding: 4rem 2rem; background: #140E0A; border: 1.5px dashed rgba(212,175,55,0.35); border-radius: 20px; margin-top: 2rem;">
+                    <i class="fas fa-search" style="font-size: 2.5rem; color: #ECC880; margin-bottom: 1rem;"></i>
+                    <h3 style="font-family: 'Playfair Display', serif; color: #FAF5EE; font-size: 1.4rem; margin-bottom: 0.5rem;">No Couture Pieces Found</h3>
+                    <p style="color: #8C7B6A; max-width: 400px; margin: 0 auto 1.5rem; font-size: 0.88rem;">We could not find any creations matching your selected filter criteria. Try adjusting your filters or click reset.</p>
+                    <button type="button" class="update-salon-view-btn" onclick="clearAllFilters()" style="max-width: 220px; margin: 0 auto; background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);">RESET ALL FILTERS</button>
+                </div>
+
+                <!-- Pagination & Display Count Bar (Matching Mockup) -->
+                <div class="salon-pagination-bar">
+                    <button type="button" class="page-arrow" disabled><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" class="page-num active">1</button>
+                    <button type="button" class="page-num">2</button>
+                    <button type="button" class="page-num">3</button>
+                    <span style="color: #8C7B6A; padding: 0 4px;">...</span>
+                    <button type="button" class="page-num">11</button>
+                    <button type="button" class="page-arrow"><i class="fas fa-chevron-right"></i></button>
+                </div>
+            </main>
+
+        </div>
+    </section>
+
 </div>
 
+<!-- =======================================================================
+     3. STYLES MATCHING ATTACHED HAUTE COUTURE LUXURY DESIGN SPEC
+     ======================================================================= -->
+<style>
+/* Hero Banner Matching User Mockup */
+.client-hero-banner {
+    position: relative;
+    width: 100%;
+    min-height: 240px;
+    border-radius: 28px;
+    background: linear-gradient(135deg, #FDF7F2 0%, #F5EAE1 50%, #E9D5C8 100%),
+                url("<?= asset('assets/images/banner_bg.jpg') ?>") no-repeat center right;
+    background-size: cover;
+    border: 1.5px solid rgba(212, 175, 55, 0.3);
+    padding: 3rem 3.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+[data-theme="dark"] .client-hero-banner {
+    background: linear-gradient(135deg, rgba(28, 18, 14, 0.95) 0%, rgba(45, 24, 38, 0.92) 50%, rgba(20, 10, 25, 0.98) 100%);
+    border-color: rgba(212, 175, 55, 0.3);
+}
+
+.hero-banner-content {
+    max-width: 480px;
+    z-index: 2;
+}
+
+.hero-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    color: #C5A059;
+    text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 0.4rem;
+}
+
+.hero-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 2.5rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: #2D1826;
+    margin-bottom: 0.6rem;
+}
+
+[data-theme="dark"] .hero-title {
+    color: #FAF5EE;
+}
+
+.hero-desc {
+    font-size: 0.95rem;
+    color: #7A695A;
+    line-height: 1.45;
+    margin-bottom: 1.4rem;
+}
+
+[data-theme="dark"] .hero-desc {
+    color: #C4B5A5;
+}
+
+.hero-btn {
+    display: inline-flex;
+    align-items: center;
+    background: #2D1826;
+    color: #FAF5EE;
+    padding: 0.7rem 1.6rem;
+    border-radius: 50px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(45, 24, 38, 0.3);
+}
+
+.hero-btn:hover {
+    background: #7C3AED;
+    color: #FFF;
+    transform: translateY(-2px);
+}
+
+.hero-banner-dots {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 2;
+}
+
+.hero-banner-dots .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(124, 58, 237, 0.25);
+    cursor: pointer;
+}
+
+.hero-banner-dots .dot.active {
+    background: #7C3AED;
+    width: 22px;
+    border-radius: 10px;
+}
+
+/* Client Top Bar */
+.client-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.items-count-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.92rem;
+    color: #FAF5EE;
+}
+
+[data-theme="light"] .items-count-indicator {
+    color: #2D1826;
+}
+
+/* Category Filter Checklist */
+.filter-categories-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.filter-categories-list::-webkit-scrollbar {
+    width: 4px;
+}
+.filter-categories-list::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 55, 0.3);
+    border-radius: 10px;
+}
+
+/* Badges for Cards matching Mockup */
+.salon-badge.badge-new {
+    background: #6366F1 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+.salon-badge.badge-bestseller {
+    background: #F59E0B !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+.salon-badge.badge-limited {
+    background: #EC4899 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+.salon-badge.badge-trending {
+    background: #8B5CF6 !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+
+/* Size Pills inside Card */
+.salon-card-sizes-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0 12px 0;
+}
+
+.card-size-pill {
+    background: transparent;
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    color: #D4C7B8;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+[data-theme="light"] .card-size-pill {
+    border-color: #E2D9CE;
+    color: #554433;
+}
+
+.card-size-pill:hover {
+    border-color: #8B5CF6;
+    color: #8B5CF6;
+}
+
+.card-size-pill.active {
+    background: #7C3AED !important;
+    border-color: #7C3AED !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+}
+
+/* Price Row */
+.salon-price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.current-price-wrap {
+    display: flex;
+    align-items: baseline;
+    font-weight: 800;
+    font-size: 1.25rem;
+    color: #FAF5EE;
+}
+
+[data-theme="light"] .current-price-wrap {
+    color: #1A130E;
+}
+
+.current-price-wrap .currency-symbol {
+    font-size: 1rem;
+    margin-right: 2px;
+}
+
+.original-strikethrough-price {
+    font-size: 0.88rem;
+    color: #8C7B6A;
+    text-decoration: line-through;
+}
+
+.discount-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #D97706;
+    background: rgba(245, 158, 11, 0.15);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* Add to Cart Button Matching Mockup */
+.client-add-to-cart-btn {
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid rgba(212, 175, 55, 0.4);
+    color: #FAF5EE;
+    border-radius: 50px;
+    padding: 9px 16px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: auto;
+}
+
+[data-theme="light"] .client-add-to-cart-btn {
+    border-color: #D4AF37;
+    color: #2D1826;
+}
+
+.client-add-to-cart-btn:hover {
+    background: #7C3AED;
+    border-color: #7C3AED;
+    color: #FFFFFF;
+    box-shadow: 0 4px 15px rgba(124, 58, 237, 0.35);
+    transform: translateY(-2px);
+}
+
+/* Pagination Bar */
+.salon-pagination-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 3rem;
+}
+
+.page-num, .page-arrow {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    background: transparent;
+    color: #FAF5EE;
+    font-weight: 600;
+    font-size: 0.88rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+[data-theme="light"] .page-num, [data-theme="light"] .page-arrow {
+    color: #2D1826;
+    border-color: #E2D9CE;
+}
+
+.page-num.active {
+    background: #7C3AED !important;
+    border-color: #7C3AED !important;
+    color: #FFFFFF !important;
+}
+
+.page-num:hover:not(.active), .page-arrow:hover:not(:disabled) {
+    border-color: #7C3AED;
+    color: #7C3AED;
+}
+</style>
+
+<!-- =======================================================================
+     4. INTERACTIVE CLIENT SIZE CLICKING & CENTRAL FILTERING ENGINE
+     ======================================================================= -->
 <script>
-function updatePriceLabel(val) {
-    document.getElementById('balesarCurrentPriceDisplay').innerText = '₹' + parseInt(val).toLocaleString('en-IN');
-    filterBalesarProducts();
+var activeSilhouettes = [];
+var activeSizes = [];
+
+/**
+ * Handle card size button click:
+ * Updates the card's active size state, displays the exact price with increment,
+ * and sets the current size and price attributes for cart operations.
+ */
+function selectCardSize(cardId, size, price) {
+    var card = document.getElementById(cardId);
+    if (!card) return;
+
+    // Toggle active state on size pills inside this card
+    var sizePills = card.querySelectorAll('.card-size-pill');
+    sizePills.forEach(function(pill) {
+        if (pill.getAttribute('data-size') === size) {
+            pill.classList.add('active');
+        } else {
+            pill.classList.remove('active');
+        }
+    });
+
+    // Update displayed price with animation
+    var priceDisplay = document.getElementById('priceDisplay_' + cardId);
+    if (priceDisplay) {
+        priceDisplay.innerText = parseFloat(price).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Update strikethrough price proportionately if present
+    var strikeDisplay = document.getElementById('strikeDisplay_' + cardId);
+    if (strikeDisplay) {
+        var basePrice = parseFloat(card.getAttribute('data-base-price')) || price;
+        var strikeVal = (parseFloat(price) * 1.15);
+        strikeDisplay.innerText = '₹' + strikeVal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Store selected size and price directly on the card
+    card.setAttribute('data-current-price', price);
+    card.setAttribute('data-current-size', size);
 }
 
-function toggleSizeFilter(btn, size) {
-    document.querySelectorAll('.balesar-size-filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    filterBalesarProducts();
-}
+/**
+ * Handle Add to Cart from the product card with the currently selected size price
+ */
+function handleCardAddToCart(cardId, pId, pName, pImg) {
+    var card = document.getElementById(cardId);
+    var selPrice = card ? parseFloat(card.getAttribute('data-current-price')) : 0;
+    var selSize = card ? card.getAttribute('data-current-size') : 'S';
 
-function toggleBalesarWishlist(btn) {
-    btn.classList.toggle('active');
-    const icon = btn.querySelector('i');
-    if (btn.classList.contains('active')) {
-        icon.classList.remove('far');
-        icon.classList.add('fas');
-        if (typeof showToast === 'function') showToast('Saved to Atelier Wishlist');
+    var item = {
+        id: pId,
+        name: pName + ' (' + selSize + ')',
+        price: selPrice,
+        size: selSize,
+        image: pImg,
+        quantity: 1
+    };
+
+    if (window.TT_CART && window.TT_CART.addItem) {
+        window.TT_CART.addItem(item);
     } else {
-        icon.classList.remove('fas');
-        icon.classList.add('far');
+        alert('✨ Added to Cart: ' + pName + ' (Size ' + selSize + ') - ₹' + selPrice.toLocaleString('en-IN', { minimumFractionDigits: 2 }));
     }
 }
 
-function sortBalesarProducts(type) {
-    const container = document.getElementById('balesarProductsContainer');
-    const cards = Array.from(container.getElementsByClassName('balesar-card'));
-
-    cards.sort((a, b) => {
-        const priceA = parseFloat(a.getAttribute('data-price')) || 0;
-        const priceB = parseFloat(b.getAttribute('data-price')) || 0;
-        const nameA = a.getAttribute('data-name').toLowerCase();
-        const nameB = b.getAttribute('data-name').toLowerCase();
-
-        if (type === 'price_low') return priceA - priceB;
-        if (type === 'price_high') return priceB - priceA;
-        if (type === 'popular') return nameA.localeCompare(nameB);
-        return 0;
+/**
+ * Filter by Category Checkbox, Bespoke toggle, and Size Atelier
+ */
+function runCatalogFilter() {
+    var cards = document.querySelectorAll('.salon-product-card');
+    
+    // Checked Categories from dynamic DB list
+    var checkedCats = [];
+    document.querySelectorAll('.filter-categories-list input[name="catFilter"]:checked').forEach(function(cb) {
+        checkedCats.push(cb.value);
     });
 
-    cards.forEach(c => container.appendChild(c));
-}
+    var requireBespoke = document.getElementById('chkFilterBespoke') ? document.getElementById('chkFilterBespoke').checked : false;
+    var visibleCount = 0;
 
-function filterBalesarProducts() {
-    const maxPrice = parseFloat(document.getElementById('balesarPriceRange').value) || 5000;
-    const cards = document.querySelectorAll('.balesar-card');
-    let visibleCount = 0;
+    cards.forEach(function(card) {
+        var cardCatId = card.getAttribute('data-category-id') || '0';
+        var cardSizes = (card.getAttribute('data-sizes') || '').split(',');
+        var cardBespoke = card.getAttribute('data-bespoke') === '1';
 
-    cards.forEach(card => {
-        const price = parseFloat(card.getAttribute('data-price')) || 0;
-        if (price <= maxPrice) {
+        // 1. Category Match (if categories are checked, card must belong to one)
+        var matchCategory = (checkedCats.length === 0 || checkedCats.includes(cardCatId));
+
+        // 2. Size Match
+        var matchSize = true;
+        if (activeSizes.length > 0) {
+            matchSize = activeSizes.some(function(sz) { return cardSizes.includes(sz); });
+        }
+
+        // 3. Bespoke Match
+        var matchBespoke = (!requireBespoke || cardBespoke);
+
+        // Combined Condition
+        if (matchCategory && matchSize && matchBespoke) {
             card.style.display = 'flex';
             visibleCount++;
         } else {
@@ -854,42 +851,83 @@ function filterBalesarProducts() {
         }
     });
 
-    const heading = document.getElementById('balesarProductCountHeading');
-    if (heading) {
-        heading.innerText = `Showing ${visibleCount} Products in Balesar Collection`;
+    // Update Empty State and Live Item Count
+    var emptyBox = document.getElementById('salonEmptyState');
+    if (emptyBox) {
+        emptyBox.style.display = visibleCount === 0 ? 'block' : 'none';
     }
+    var countLabel = document.getElementById('visibleItemsCount');
+    if (countLabel) countLabel.innerText = visibleCount;
+
+    // Apply Sorting
+    var sortVal = document.getElementById('salonSortSelector') ? document.getElementById('salonSortSelector').value : 'curated';
+    sortVisibleCards(sortVal);
 }
 
-function handleBalesarQuickAdd(id, name, price, image) {
-    if (!window.CartStore) {
-        window.location.href = window.BASE_URL + '/client/cart.php';
-        return;
-    }
-
-    const result = window.CartStore.addItem({
-        id: id,
-        name: name,
-        price: price,
-        image: image,
-        size: 'M',
-        color: 'Royal Navy Blue',
-        quantity: 1
-    });
-
-    if (result.duplicate) {
-        if (typeof showToast === 'function') {
-            showToast(`"${name}" is already in your bag.`, 'info');
-        } else {
-            alert(`"${name}" is already in your bag.`);
-        }
+function toggleSizeBox(btn) {
+    btn.classList.toggle('active');
+    var sz = btn.getAttribute('data-size');
+    var idx = activeSizes.indexOf(sz);
+    if (btn.classList.contains('active')) {
+        if (idx === -1) activeSizes.push(sz);
     } else {
-        if (typeof showToast === 'function') {
-            showToast('Added to cart successfully');
-        } else {
-            alert('Added to cart successfully');
-        }
+        if (idx !== -1) activeSizes.splice(idx, 1);
+    }
+    runCatalogFilter();
+}
+
+function setViewMode(mode) {
+    var grid = document.getElementById('salonCatalogGrid');
+    var btnGrid = document.getElementById('viewBtnGrid');
+    var btnList = document.getElementById('viewBtnList');
+    if (!grid) return;
+
+    if (mode === 'list') {
+        grid.style.gridTemplateColumns = '1fr';
+        if (btnGrid) btnGrid.classList.remove('active');
+        if (btnList) btnList.classList.add('active');
+    } else {
+        grid.style.gridTemplateColumns = 'repeat(auto-fill, minmax(280px, 1fr))';
+        if (btnGrid) btnGrid.classList.add('active');
+        if (btnList) btnList.classList.remove('active');
     }
 }
+
+function sortVisibleCards(val) {
+    var grid = document.getElementById('salonCatalogGrid');
+    if (!grid) return;
+    var cards = Array.from(grid.querySelectorAll('.salon-product-card'));
+    
+    if (val === 'price-low') {
+        cards.sort(function(a, b) {
+            return parseFloat(a.getAttribute('data-current-price')) - parseFloat(b.getAttribute('data-current-price'));
+        });
+    } else if (val === 'price-high') {
+        cards.sort(function(a, b) {
+            return parseFloat(b.getAttribute('data-current-price')) - parseFloat(a.getAttribute('data-current-price'));
+        });
+    } else if (val === 'name') {
+        cards.sort(function(a, b) {
+            return (a.getAttribute('data-name') || '').localeCompare(b.getAttribute('data-name') || '');
+        });
+    }
+    cards.forEach(function(card) { grid.appendChild(card); });
+}
+
+function clearAllFilters() {
+    activeSizes = [];
+    var bespokeChk = document.getElementById('chkFilterBespoke');
+    if (bespokeChk) bespokeChk.checked = false;
+
+    document.querySelectorAll('.filter-categories-list input[name="catFilter"]').forEach(function(cb) { cb.checked = true; });
+    document.querySelectorAll('.size-box').forEach(function(s) { s.classList.remove('active'); });
+
+    runCatalogFilter();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    runCatalogFilter();
+});
 </script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

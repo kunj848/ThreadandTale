@@ -9,7 +9,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 1965 >>
+<< /Length 1954 >>
 stream
 BT
 /F1 10 Tf
@@ -19,7 +19,7 @@ BT
 (================================================================================) '
 (Invoice / Order No: ORD-20261103-1B3D1               Date: 2026-11-03 18:33:43) '
 (Payment Mode:       CASH ON DELIVERY \(White-Glove Handover Verified\)) '
-(Status:             CONFIRMED - EXPRESS 1-2 DAYS DISPATCH) '
+(Status:             CONFIRMED - ORDER WITHIN 7 DAYS DISPATCH) '
 (--------------------------------------------------------------------------------) '
 (CUSTOMER / BUYER DETAILS:) '
 (Full Name:          wamu087) '
@@ -29,9 +29,9 @@ BT
 (Permanent Address:  Satsrinagar bhavnagar) '
 (Location Hierarchy: Chhota Udaipur, Chhota Udaipur, Gujarat - PIN: 391165) '
 (--------------------------------------------------------------------------------) '
-(No.  Product Name / SKU                   Qty      Price \(INR\)  Total \(INR\)   ) '
+(No.  Product Name                         Qty      Price \(INR\)  Total \(INR\)   ) '
 (--------------------------------------------------------------------------------) '
-(1    royal black tishrt                   3        1939.99      5819.97       ) '
+(1    Handcrafted Royal Ensemble           1        5819.97      5819.97       ) '
 (--------------------------------------------------------------------------------) '
 (Subtotal:                                                      5819.97       ) '
 (White-Glove Shipping & Handling:                               FREE / 0.00   ) '
@@ -40,7 +40,7 @@ BT
 (================================================================================) '
 () '
 (DELIVERY NOTICE:) '
-(Your bespoke attire order will arrive within 1 to 2 business days.) '
+(Your bespoke attire order will arrive within 7 days.) '
 (Please keep exact cash ready for the White-Glove concierge delivery.) '
 () '
 (Certified Authentic - Handcrafted in Pure Festive & Haute Couture Fabrics.) '
@@ -58,9 +58,9 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000241 00000 n 
-0000002257 00000 n 
+0000002246 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-2327
+2316
 %%EOF

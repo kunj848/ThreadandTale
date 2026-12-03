@@ -9,12 +9,12 @@
 header('Content-Type: application/json; charset=UTF-8');
 header('X-Content-Type-Options: nosniff');
 
-// CORS Support for all clients
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
-header("Access-Control-Allow-Origin: {$origin}");
-header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, X-Requested-With');
+require_once dirname(__DIR__) . '/config/app.php';
+require_once dirname(__DIR__) . '/config/rbac.php';
+require_once dirname(__DIR__) . '/services/AuthService.php';
+require_once dirname(__DIR__) . '/services/OtpService.php';
+
+tt_apply_cors(['POST', 'OPTIONS']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -33,34 +33,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-require_once dirname(__DIR__) . '/config/app.php';
-require_once dirname(__DIR__) . '/services/OtpService.php';
+tt_rate_limit('api_send_otp', 10, 60);
 
-// Parse Request Payload
-$rawInput = file_get_contents('php://input');
-$payload = json_decode($rawInput, true);
-if (!is_array($payload)) {
+// Parse bounded request payload (max 64KB)
+$payload = tt_read_json_body(65536);
+if (empty($payload)) {
     $payload = $_POST;
 }
 
-// Optional API Key Verification
-$apiKeyRequired = env('API_AUTH_REQUIRED', false);
-if ($apiKeyRequired) {
-    $configuredKey = env('API_KEY', 'tt_live_2026_wumpgpcknkpfblza_sec');
-    $providedKey = $_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? ($payload['api_key'] ?? '');
-    $providedKey = str_replace('Bearer ', '', $providedKey);
-
-    if (empty($providedKey) || $providedKey !== $configuredKey) {
-        http_response_code(401);
-        echo json_encode([
-            'success' => false,
-            'status' => 401,
-            'error' => 'Unauthorized',
-            'message' => 'Invalid or missing API Key. Pass header "X-API-Key: ' . $configuredKey . '"'
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-        exit;
-    }
-}
+// Enforce authenticated admin session OR timing-safe configured API Key (never leak expected key!)
+tt_require_admin_or_api_key(null, false, $payload);
 
 $email = trim((string)($payload['email'] ?? 'admin@threadandtale.com'));
 $name = trim((string)($payload['name'] ?? 'Thread & Tale Administrator'));

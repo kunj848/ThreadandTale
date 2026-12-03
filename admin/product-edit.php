@@ -34,14 +34,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($name) || empty($sku) || $price <= 0) {
         $error = 'Please fill in all required fields (Product Name, SKU, and a valid Price).';
     } else {
-        // Handle Colors
+        // Handle Colors with Multi-Image Support
         $colors = [];
         if (!empty($_POST['colors']) && is_array($_POST['colors'])) {
-            foreach ($_POST['colors'] as $c) {
+            foreach ($_POST['colors'] as $cKey => $c) {
                 $cName = trim($c['name'] ?? '');
                 $cHex = trim($c['hex'] ?? '#000000');
+                $cImage = trim($c['image'] ?? '');
+                $cGallery = !empty($c['gallery']) ? (is_array($c['gallery']) ? $c['gallery'] : json_decode($c['gallery'], true)) : [];
+                if (!is_array($cGallery)) $cGallery = [];
+
+                if (!empty($_FILES['color_images']['tmp_name'][$cKey])) {
+                    $cFile = [
+                        'name' => $_FILES['color_images']['name'][$cKey],
+                        'type' => $_FILES['color_images']['type'][$cKey],
+                        'tmp_name' => $_FILES['color_images']['tmp_name'][$cKey],
+                        'error' => $_FILES['color_images']['error'][$cKey],
+                        'size' => $_FILES['color_images']['size'][$cKey]
+                    ];
+                    $upRes = ImageStorageService::uploadProductImage($cFile);
+                    if (!empty($upRes['success']) && !empty($upRes['image_url'])) {
+                        $cImage = $upRes['image_url'];
+                        array_unshift($cGallery, $cImage);
+                    }
+                }
+
                 if ($cName !== '') {
-                    $colors[] = ['name' => $cName, 'hex' => $cHex];
+                    $colors[] = [
+                        'name' => $cName,
+                        'hex' => $cHex,
+                        'image' => $cImage,
+                        'gallery' => array_values(array_unique(array_filter($cGallery)))
+                    ];
                 }
             }
         }
@@ -758,12 +782,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $savedColors = is_array($product['colors']) ? $product['colors'] : json_decode($product['colors'], true);
                         }
                         if (!is_array($savedColors)) $savedColors = [];
-                        if (empty($savedColors)) {
-                            $savedColors = [
-                                ['name' => 'Royal Navy Blue', 'hex' => '#1E3A8A'],
-                                ['name' => 'Antique Gold', 'hex' => '#B68620']
-                            ];
-                        }
                     ?>
                     <div class="epi-card">
                         <div class="epi-section-head">
@@ -784,27 +802,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </div>
                     </div>
 
-                    <!-- Colors Card in Edit Page -->
+                    <!-- Colors Card in Edit Page with AI Recoloring & Image Variant Support -->
                     <div class="epi-card">
                         <div class="epi-section-head" style="display: flex; justify-content: space-between; align-items: center;">
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <div class="epi-section-icon"><i class="fas fa-palette"></i></div>
                                 <div>
-                                    <div class="epi-section-title">Color Variants</div>
-                                    <div class="epi-section-sub">Add available product shades &amp; swatches</div>
+                                    <div class="epi-section-title">Color Variants &amp; AI Recoloring</div>
+                                    <div class="epi-section-sub">Add garment colors, upload color-specific images or generate realistic AI recolored variants</div>
                                 </div>
                             </div>
-                            <button type="button" class="btn-custom-size" onclick="addEditColorRow()" style="margin:0; height:34px; font-size:12px;">
-                                <i class="fas fa-plus"></i> Add Color
-                            </button>
+                            <div style="display: flex; gap: 8px;">
+                                <button type="button" class="btn-custom-size" onclick="openAiRecolorModal()" style="margin:0; height:34px; font-size:12px; background: linear-gradient(135deg, #1C140E 0%, #3B2A1D 100%); color: #ECC880; border: 1px solid #C5A059;">
+                                    <i class="fas fa-magic"></i> AI Recolor Variant
+                                </button>
+                                <button type="button" class="btn-custom-size" onclick="addEditColorRow()" style="margin:0; height:34px; font-size:12px;">
+                                    <i class="fas fa-plus"></i> Add Color
+                                </button>
+                            </div>
                         </div>
 
-                        <div id="editColorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                            <?php foreach ($savedColors as $cIdx => $col): ?>
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[<?= $cIdx ?>][hex]" value="<?= htmlspecialchars($col['hex'] ?? '#000000') ?>" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[<?= $cIdx ?>][name]" value="<?= htmlspecialchars($col['name'] ?? '') ?>" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+                        <div id="editColorsContainer" style="display: flex; flex-direction: column; gap: 12px; margin-top: 10px;">
+                            <?php foreach ($savedColors as $cIdx => $col): 
+                                $hexVal = !empty($col['hex']) ? $col['hex'] : '#162D88';
+                                $colName = !empty($col['name']) ? $col['name'] : '';
+                                $colImg = !empty($col['image']) ? $col['image'] : '';
+                            ?>
+                                <div class="color-variant-row" id="editColorRow_<?= $cIdx ?>" style="display: flex; flex-direction: column; gap: 8px; background: #F8F7FD; padding: 12px 16px; border-radius: 12px; border: 1px solid #EDE9FE;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                                        <div class="color-swatch-box" id="editColorSwatch_<?= $cIdx ?>" style="width: 38px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0 2px 6px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer; background-color: <?= htmlspecialchars($hexVal) ?>;" onclick="document.getElementById('editColorInput_<?= $cIdx ?>').click()" title="Click to pick color"></div>
+                                        <input type="color" name="colors[<?= $cIdx ?>][hex]" id="editColorInput_<?= $cIdx ?>" value="<?= htmlspecialchars($hexVal) ?>" style="display: none;" onchange="updateEditColorRow('<?= $cIdx ?>', this.value)">
+                                        <input type="text" name="colors[<?= $cIdx ?>][name]" value="<?= htmlspecialchars($colName) ?>" placeholder="Color Name" class="epi-input" style="flex: 1; border: none; background: transparent; font-weight: 600; outline: none;" required>
+                                        <span class="color-hex-tag" id="editColorHexText_<?= $cIdx ?>" onclick="document.getElementById('editColorInput_<?= $cIdx ?>').click()" style="font-family: monospace; font-size: 12px; font-weight: 600; color: #6B7280; background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB; cursor: pointer;"><?= strtoupper(htmlspecialchars($hexVal)) ?></span>
+                                        <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" style="background: none; border: none; color: #EF4444; cursor: pointer; font-size: 15px; padding: 6px 8px; border-radius: 6px;" title="Delete color"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 12px; border-top: 1px dashed #E5E7EB; padding-top: 8px;">
+                                        <div style="font-size: 11.5px; color: #6B7280; font-weight: 600;">Variant Image:</div>
+                                        <input type="text" name="colors[<?= $cIdx ?>][image]" id="editColorImgVal_<?= $cIdx ?>" value="<?= htmlspecialchars($colImg) ?>" placeholder="assets/uploads/products/..." class="epi-input" style="flex: 1; height: 30px; font-size: 11.5px; background: #FFF;">
+                                        <?php if (!empty($colImg)): ?>
+                                            <img src="<?= asset($colImg) ?>" id="editColorImgThumb_<?= $cIdx ?>" style="width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #D1D5DB;">
+                                        <?php endif; ?>
+                                        <input type="file" name="color_images[<?= $cIdx ?>]" accept="image/*" style="font-size: 11px; max-width: 170px;">
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -996,18 +1035,196 @@ function handleMultiImageSelect(input) {
     }
 }
 
-function addEditColorRow() {
+function updateEditColorRow(idx, hexVal) {
+    var swatch = document.getElementById('editColorSwatch_' + idx);
+    var hexTag = document.getElementById('editColorHexText_' + idx);
+    if (swatch) swatch.style.backgroundColor = hexVal;
+    if (hexTag) hexTag.textContent = hexVal.toUpperCase();
+}
+
+function addEditColorRow(colName = '', hexVal = '#7C3AED', imgVal = '') {
     var container = document.getElementById('editColorsContainer');
-    var idx = container.children.length;
+    var idx = new Date().getTime();
+    var defaultHex = hexVal || '#7C3AED';
     var div = document.createElement('div');
     div.className = 'color-variant-row';
-    div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+    div.id = 'editColorRow_' + idx;
+    div.style.cssText = 'display: flex; flex-direction: column; gap: 8px; background: #F8F7FD; padding: 12px 16px; border-radius: 12px; border: 1px solid #EDE9FE;';
     div.innerHTML = `
-        <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-        <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name" class="epi-input" style="flex: 1; height: 38px;">
-        <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div class="color-swatch-box" id="editColorSwatch_${idx}" style="width: 38px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,0.15); box-shadow: 0 2px 6px rgba(0,0,0,0.08); flex-shrink: 0; cursor: pointer; background-color: ${defaultHex};" onclick="document.getElementById('editColorInput_${idx}').click()" title="Click to pick color"></div>
+            <input type="color" name="colors[${idx}][hex]" id="editColorInput_${idx}" value="${defaultHex}" style="display: none;" onchange="updateEditColorRow('${idx}', this.value)">
+            <input type="text" name="colors[${idx}][name]" value="${colName}" placeholder="Color Name" class="epi-input" style="flex: 1; border: none; background: transparent; font-weight: 600; outline: none;" required>
+            <span class="color-hex-tag" id="editColorHexText_${idx}" onclick="document.getElementById('editColorInput_${idx}').click()" style="font-family: monospace; font-size: 12px; font-weight: 600; color: #6B7280; background: rgba(255,255,255,0.7); padding: 4px 10px; border-radius: 6px; border: 1px solid #E5E7EB; cursor: pointer;">${defaultHex.toUpperCase()}</span>
+            <button type="button" class="color-trash-btn" onclick="this.closest('.color-variant-row').remove()" style="background: none; border: none; color: #EF4444; cursor: pointer; font-size: 15px; padding: 6px 8px; border-radius: 6px;" title="Delete color"><i class="fas fa-trash-alt"></i></button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; border-top: 1px dashed #E5E7EB; padding-top: 8px;">
+            <div style="font-size: 11.5px; color: #6B7280; font-weight: 600;">Variant Image:</div>
+            <input type="text" name="colors[${idx}][image]" id="editColorImgVal_${idx}" value="${imgVal}" placeholder="assets/uploads/products/..." class="epi-input" style="flex: 1; height: 30px; font-size: 11.5px; background: #FFF;">
+            ${imgVal ? `<img src="../${imgVal}" id="editColorImgThumb_${idx}" style="width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid #D1D5DB;">` : ''}
+            <input type="file" name="color_images[${idx}]" accept="image/*" style="font-size: 11px; max-width: 170px;">
+        </div>
     `;
     container.appendChild(div);
+}
+
+// ── AI Garment Recolor Studio Modal & Logic ──
+function openAiRecolorModal() {
+    let modal = document.getElementById('aiRecolorModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'aiRecolorModal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:999999;';
+        modal.innerHTML = `
+            <div style="background:#FFF; width:680px; max-width:92vw; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.4); border:1.5px solid #C5A059; font-family:'Plus Jakarta Sans',sans-serif;">
+                <div style="background:linear-gradient(135deg, #1C140E 0%, #2A1D13 100%); padding:20px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #C5A059;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:36px; height:36px; border-radius:10px; background:rgba(197,160,89,0.2); border:1px solid #C5A059; display:flex; align-items:center; justify-content:center; color:#ECC880; font-size:16px;">
+                            <i class="fas fa-magic"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:700; font-size:16px; color:#FAF5EE; letter-spacing:0.5px;">Thread &amp; Tale AI Recolor Studio</div>
+                            <div style="font-size:12px; color:#A89887;">Intelligent fabric fold &amp; texture preserving garment recoloring</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeAiRecolorModal()" style="background:none; border:none; color:#C5A059; font-size:20px; cursor:pointer;">&times;</button>
+                </div>
+                <div style="padding:24px; max-height:80vh; overflow-y:auto;">
+                    <div style="margin-bottom:16px;">
+                        <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Select Original Garment Image:</label>
+                        <select id="aiRecolorSourceImg" class="epi-input" style="width:100%; height:40px; font-weight:600;">
+                            <?php if (!empty($product['image_url'])): ?>
+                                <option value="<?= htmlspecialchars($product['image_url']) ?>">Primary Image: <?= htmlspecialchars(basename($product['image_url'])) ?></option>
+                            <?php endif; ?>
+                            <?php foreach ($galleryImages as $gImg): ?>
+                                <option value="<?= htmlspecialchars($gImg) ?>">Gallery: <?= htmlspecialchars(basename($gImg)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                        <div>
+                            <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target Color Name:</label>
+                            <input type="text" id="aiRecolorColorName" placeholder="e.g. Royal Emerald Green" class="epi-input" style="width:100%; height:40px; font-weight:600;" value="Emerald Green">
+                        </div>
+                        <div>
+                            <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <input type="color" id="aiRecolorColorHex" value="#10B981" style="width:40px; height:40px; border-radius:8px; border:1px solid #D1D5DB; cursor:pointer;" onchange="document.getElementById('aiRecolorHexText').value = this.value.toUpperCase()">
+                                <input type="text" id="aiRecolorHexText" value="#10B981" class="epi-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" onchange="document.getElementById('aiRecolorColorHex').value = this.value">
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" id="btnRunAiRecolor" onclick="executeAiRecolor()" style="width:100%; height:44px; background:linear-gradient(135deg, #C5A059 0%, #A27B38 100%); color:#FFF; font-weight:700; font-size:14px; border:none; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                        <i class="fas fa-sparkles"></i> Run AI Garment Recoloring
+                    </button>
+                    <div id="aiRecolorLoader" style="display:none; text-align:center; padding:20px;">
+                        <i class="fas fa-circle-notch fa-spin" style="font-size:28px; color:#C5A059;"></i>
+                        <div style="margin-top:8px; font-size:13px; font-weight:600; color:#4B5563;">Segmenting fabric folds &amp; generating realistic color blend...</div>
+                    </div>
+                    <div id="aiRecolorPreviewSection" style="display:none; margin-top:20px; border-top:1px solid #E5E7EB; padding-top:16px;">
+                        <div style="font-weight:700; font-size:13px; color:#111827; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                            <span>Side-by-Side Verification:</span>
+                            <span style="font-size:11.5px; color:#059669; font-weight:600;"><i class="fas fa-check-circle"></i> AI Model &amp; Skin Preserved</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                            <div style="text-align:center;">
+                                <div style="font-size:11px; font-weight:600; color:#6B7280; margin-bottom:6px;">Original Photo</div>
+                                <img id="aiImgOrig" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:10px; border:1px solid #E5E7EB;">
+                            </div>
+                            <div style="text-align:center;">
+                                <div style="font-size:11px; font-weight:600; color:#C5A059; margin-bottom:6px;">AI Recolored Variant</div>
+                                <img id="aiImgResult" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:10px; border:2px solid #C5A059; box-shadow:0 6px 18px rgba(197,160,89,0.25);">
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; margin-top:20px;">
+                            <button type="button" onclick="rejectAiRecolor()" style="flex:1; height:42px; background:#F3F4F6; border:1px solid #D1D5DB; color:#4B5563; font-weight:700; border-radius:10px; cursor:pointer;">Reject &amp; Discard</button>
+                            <button type="button" onclick="approveAiRecolor()" style="flex:1; height:42px; background:#059669; border:none; color:#FFF; font-weight:700; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                                <i class="fas fa-check"></i> Approve &amp; Add To Color Variants
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+}
+
+function closeAiRecolorModal() {
+    var modal = document.getElementById('aiRecolorModal');
+    if (modal) modal.style.display = 'none';
+}
+
+var currentAiRecolorData = null;
+
+function executeAiRecolor() {
+    var inImg = document.getElementById('aiRecolorSourceImg').value;
+    var colName = document.getElementById('aiRecolorColorName').value;
+    var colHex = document.getElementById('aiRecolorHexText').value;
+
+    var btn = document.getElementById('btnRunAiRecolor');
+    var loader = document.getElementById('aiRecolorLoader');
+    var preview = document.getElementById('aiRecolorPreviewSection');
+
+    btn.style.display = 'none';
+    loader.style.display = 'block';
+    preview.style.display = 'none';
+
+    var fd = new FormData();
+    fd.append('action', 'preview');
+    fd.append('input_image', inImg);
+    fd.append('target_hex', colHex);
+    fd.append('color_name', colName);
+
+    fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            loader.style.display = 'none';
+            btn.style.display = 'flex';
+            if (data.success) {
+                currentAiRecolorData = data;
+                document.getElementById('aiImgOrig').src = '../' + data.original_url;
+                document.getElementById('aiImgResult').src = '../' + data.preview_url + '?t=' + new Date().getTime();
+                preview.style.display = 'block';
+            } else {
+                alert('AI Recolor failed: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            loader.style.display = 'none';
+            btn.style.display = 'flex';
+            alert('Server error executing AI recoloring: ' + err.message);
+        });
+}
+
+function rejectAiRecolor() {
+    document.getElementById('aiRecolorPreviewSection').style.display = 'none';
+    currentAiRecolorData = null;
+}
+
+function approveAiRecolor() {
+    if (!currentAiRecolorData) return;
+    var fd = new FormData();
+    fd.append('action', 'approve');
+    fd.append('preview_url', currentAiRecolorData.preview_url);
+    fd.append('target_hex', currentAiRecolorData.target_hex);
+    fd.append('color_name', currentAiRecolorData.color_name);
+
+    fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                addEditColorRow(data.color_name, data.hex, data.image_url);
+                closeAiRecolorModal();
+                alert('✨ AI Recolor Variant successfully approved and added to product colors! Click "Save Changes" to publish.');
+            } else {
+                alert('Error approving variant: ' + data.message);
+            }
+        })
+        .catch(err => {
+            alert('Approval error: ' + err.message);
+        });
 }
 
 function setPrimaryImage(idx) {

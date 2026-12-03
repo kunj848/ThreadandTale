@@ -20,24 +20,28 @@ if (!$currentUser) {
     exit;
 }
 
-$db = Database::getInstance();
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
+
+$mongo = MongoDBService::getInstance();
 $userId = (int)($currentUser['id'] ?? 0);
-$userEmail = trim($currentUser['email'] ?? '');
+$userEmail = strtolower(trim($currentUser['email'] ?? ''));
 
 $orders = [];
 try {
-    if ($userId > 0) {
-        $orders = $db->fetchAll(
-            "SELECT * FROM orders WHERE user_id = :uid OR customer_email = :email ORDER BY created_at DESC",
-            ['uid' => $userId, 'email' => $userEmail]
-        );
-    } else {
-        $orders = $db->fetchAll(
-            "SELECT * FROM orders WHERE customer_email = :email ORDER BY created_at DESC",
-            ['email' => $userEmail]
-        );
+    if ($mongo->isConnected() && !empty($userEmail)) {
+        $filter = [
+            '$or' => [
+                ['customer_email' => $userEmail],
+                ['customer_email' => new MongoDB\BSON\Regex('^' . preg_quote($userEmail, '/') . '$', 'i')]
+            ]
+        ];
+        if (!empty($currentUser['customer_uid'])) {
+            $filter['$or'][] = ['customer_uid' => $currentUser['customer_uid']];
+        }
+        $orders = $mongo->find('orders', $filter, ['sort' => ['created_at' => -1]]);
     }
 } catch (\Throwable $e) {
+    error_log("[Client Orders Fetch Error] " . $e->getMessage());
     $orders = [];
 }
 ?>
@@ -126,10 +130,8 @@ try {
     <?php else: ?>
         <div style="display: grid; gap: 1.5rem;">
             <?php foreach ($orders as $ord): 
-                $itemsInOrder = [];
-                try {
-                    $itemsInOrder = $db->fetchAll("SELECT * FROM order_items WHERE order_id = :oid", ['oid' => $ord['id']]);
-                } catch (\Throwable $e) {}
+                // Orders in MongoDB Atlas embed order items directly inside 'items' array
+                $itemsInOrder = $ord['items'] ?? [];
             ?>
                 <div class="order-card">
                     <!-- Top Order Info Bar -->

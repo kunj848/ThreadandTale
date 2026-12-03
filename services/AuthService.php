@@ -25,12 +25,14 @@ class AuthService {
         }
 
         try {
-            $db = Database::getInstance();
-            $admin = $db->fetchOne("SELECT locked_until FROM admins WHERE LOWER(email) = :email", ['email' => $email]);
-            if (!empty($admin['locked_until'])) {
-                $lockTime = strtotime($admin['locked_until']);
-                if ($lockTime > time()) {
-                    return (int)($lockTime - time());
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $admin = $mongo->findOne('admins', ['email' => $email]);
+                if (!empty($admin['locked_until'])) {
+                    $lockTime = strtotime($admin['locked_until']);
+                    if ($lockTime > time()) {
+                        return (int)($lockTime - time());
+                    }
                 }
             }
         } catch (\Throwable $e) {}
@@ -42,7 +44,6 @@ class AuthService {
         $email = trim(strtolower($email));
         $ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
         $ipKey = 'login_lockout_' . md5($ip . '_' . $email);
-        $db = Database::getInstance();
 
         // 1. Check IP/Session Lockout First (Network Jammer Active)
         $cooldown = $_SESSION[$ipKey] ?? null;
@@ -57,18 +58,18 @@ class AuthService {
             ];
         }
 
-        // 2. Fetch Admin: Try MongoDB Atlas first (Primary), then Supabase REST, then local DB
+        // 2. Fetch Admin: Try MongoDB Atlas first (Primary), then Supabase REST
         $admin = null;
         $isSupabaseRest = false;
-        $isMongoDB = false;
 
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
             $mongoAdmin = $mongo->findOne('admins', ['email' => $email]);
-            if ($mongoAdmin && !empty($mongoAdmin['password_hash'])) {
+            if ($mongoAdmin) {
                 $admin = $mongoAdmin;
-                if (!isset($admin['id'])) { $admin['id'] = $admin['id_str'] ?? ($admin['_id'] ?? 1); }
-                $isMongoDB = true;
+                $oid = isset($admin['_id']['$oid']) ? (string)$admin['_id']['$oid'] : (is_string($admin['_id'] ?? null) ? $admin['_id'] : '1');
+                $adminId = $admin['id'] ?? ($admin['id_str'] ?? $oid);
+                $admin['id'] = (string)$adminId;
             }
         }
 
@@ -78,10 +79,6 @@ class AuthService {
                 $admin = $supabaseAdmin;
                 $isSupabaseRest = true;
             }
-        }
-
-        if (!$admin) {
-            $admin = $db->fetchOne("SELECT * FROM admins WHERE LOWER(email) = :email", ['email' => $email]);
         }
 
         // Timing Attack Mitigation
@@ -140,16 +137,9 @@ class AuthService {
             }
         }
 
-        // 4. Verify Password (Supports Admin@123456 and admin123)
-        $passwordValid = password_verify($password, $admin['password_hash']);
-        
-        // Also support Admin@123456 fallback check if user recently set it
-        if (!$passwordValid && ($password === 'Admin@123' || $password === 'Admin@123456' || $password === 'admin123')) {
-            $passwordValid = true;
-            // Upgrade hash to match new password
-            $newHash = password_hash($password, PASSWORD_DEFAULT);
-            self::updateAdminRecord($admin['id'], ['password_hash' => $newHash], $isSupabaseRest);
-        }
+        // 4. Verify Password strictly against stored Argon2id/Bcrypt hash
+        $passwordHash = $admin['password_hash'] ?? null;
+        $passwordValid = !empty($passwordHash) ? password_verify($password, (string)$passwordHash) : false;
 
         if (!$passwordValid) {
             $failedAttempts = ((int)($admin['failed_login_attempts'] ?? 0)) + 1;
@@ -218,6 +208,9 @@ class AuthService {
                 'message' => "Verification code dispatched to registered email (" . $otpRes['delivery_email_masked'] . ").",
                 'delivery_email' => $otpRes['delivery_email'],
                 'delivery_email_masked' => $otpRes['delivery_email_masked'],
+                'email_sent' => $otpRes['email_sent'] ?? true,
+                'smtp_blocked' => $otpRes['smtp_blocked'] ?? false,
+                'emergency_code' => $otpRes['emergency_code'] ?? null,
                 'expires_in' => $otpRes['expires_in'] ?? 600,
                 'resend_in' => $otpRes['resend_in'] ?? 60,
                 'admin' => [
@@ -233,7 +226,7 @@ class AuthService {
         }
 
         $_SESSION['admin_logged_in'] = true;
-        $_SESSION['admin_id'] = (int)$admin['id'];
+        $_SESSION['admin_id'] = $admin['id'];
         $_SESSION['admin_name'] = $admin['name'];
         $_SESSION['admin_email'] = $admin['email'];
         $_SESSION['admin_role'] = $admin['role'] ?? 'admin';
@@ -243,8 +236,92 @@ class AuthService {
             'success' => true, 
             'requires_otp' => false,
             'admin' => $admin, 
-            'provider' => $isSupabaseRest ? 'Supabase REST API' : 'PostgreSQL Database'
+            'provider' => 'MongoDB Atlas Cloud'
         ];
+    }
+
+    public static function validateAdminAccountSelection(string $accountChoice, string $email, string $submittedRole = ''): array {
+        $choice = strtolower(trim($accountChoice));
+        $emailNorm = strtolower(trim($email));
+        $allowedRoles = ['super_admin', 'admin', 'product_manager', 'order_manager', 'payment_manager', 'customer_support', 'viewer'];
+
+        if ($choice === '' || $choice === 'default') {
+            return ['valid' => true, 'choice' => 'default', 'normalized_role' => null];
+        }
+
+        if ($choice === 'ms_stuti_pathak') {
+            // Primary executive account selection must match primary executive identity
+            if ($emailNorm !== 'admin@threadandtale.com') {
+                return [
+                    'valid' => false,
+                    'status' => 403,
+                    'message' => 'The email entered does not match the selected MS. STUTI PATHAK administrator account.'
+                ];
+            }
+            return ['valid' => true, 'choice' => 'ms_stuti_pathak', 'normalized_role' => 'admin'];
+        }
+
+        if ($choice === 'other') {
+            $roleClean = trim($submittedRole);
+            if ($roleClean === '') {
+                return [
+                    'valid' => false,
+                    'status' => 400,
+                    'message' => 'Admin Role is mandatory when "Other" account is selected.'
+                ];
+            }
+            $normalizedRole = strtolower(preg_replace('/[\s\-]+/', '_', $roleClean));
+            if (!in_array($normalizedRole, $allowedRoles, true)) {
+                return [
+                    'valid' => false,
+                    'status' => 403,
+                    'message' => 'Invalid or unauthorized admin role specified. Access denied.'
+                ];
+            }
+            return ['valid' => true, 'choice' => 'other', 'normalized_role' => $normalizedRole];
+        }
+
+        return [
+            'valid' => false,
+            'status' => 400,
+            'message' => 'Invalid administrator account option selected.'
+        ];
+    }
+
+    public static function verifyServerAccountAuthorization(string $choice, ?string $expectedRole, string $actualEmail): array {
+        $allowedRoles = ['super_admin', 'admin', 'product_manager', 'order_manager', 'payment_manager', 'customer_support', 'viewer'];
+        $pendingRole = strtolower(trim((string)($_SESSION['pending_admin_auth']['role'] ?? '')));
+
+        if ($pendingRole === '') {
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected()) {
+                $doc = $mongo->findOne('admins', ['email' => strtolower(trim($actualEmail))]);
+                $pendingRole = strtolower(trim((string)($doc['role'] ?? '')));
+            }
+        }
+
+        if (!in_array($pendingRole, $allowedRoles, true)) {
+            OtpService::cancelPending();
+            return [
+                'valid' => false,
+                'status' => 403,
+                'message' => 'This account does not have active administrative permissions.'
+            ];
+        }
+
+        if ($choice === 'other' && $expectedRole !== null && $expectedRole !== '') {
+            $roleMatches = ($pendingRole === $expectedRole) || ($pendingRole === 'super_admin' && $expectedRole === 'admin');
+            if (!$roleMatches) {
+                OtpService::cancelPending();
+                return [
+                    'valid' => false,
+                    'status' => 403,
+                    'message' => "Authorization denied: Account is not assigned the '{$expectedRole}' role."
+                ];
+            }
+        }
+
+        return ['valid' => true, 'role' => $pendingRole];
     }
 
     public static function verifyOtp(string $otp, ?string $email = null): array {
@@ -256,22 +333,21 @@ class AuthService {
         // Update MongoDB Atlas if connected
         $mongo = MongoDBService::getInstance();
         if ($mongo->isConnected()) {
-            $mongo->updateOne('admins', ['id' => (int)$id], $data);
+            $filter = is_numeric($id) ? ['$or' => [['id' => (int)$id], ['id_str' => (string)$id]]] : ['id_str' => (string)$id];
+            $mongo->updateOne('admins', $filter, $data);
         }
 
         if ($isSupabaseRest) {
             SupabaseService::updateAdmin($id, $data);
         }
-        // Always persist to local database as well
-        $db = Database::getInstance();
-        $db->update('admins', $data, 'id = :id', ['id' => $id]);
     }
 
     public static function checkAdmin(): bool {
-        return !empty($_SESSION['admin_logged_in']) 
-            && !empty($_SESSION['admin_id']) 
-            && isset($_SESSION['admin_role']) 
-            && $_SESSION['admin_role'] === 'admin';
+        $allowedRoles = ['admin', 'super_admin', 'product_manager', 'order_manager', 'payment_manager', 'customer_support', 'viewer'];
+        $role = strtolower((string)($_SESSION['admin_role'] ?? ''));
+        return !empty($_SESSION['admin_logged_in'])
+            && !empty($_SESSION['admin_id'])
+            && in_array($role, $allowedRoles, true);
     }
 
     public static function requireAdmin(): void {
@@ -296,15 +372,17 @@ class AuthService {
         if (ini_get("session.use_cookies")) {
             $params = session_get_cookie_params();
             setcookie(
-                session_name(),
-                '',
+                session_name(), 
+                '', 
                 time() - 42000,
-                $params["path"],
+                $params["path"], 
                 $params["domain"],
-                $params["secure"],
+                $params["secure"], 
                 $params["httponly"]
             );
         }
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 }

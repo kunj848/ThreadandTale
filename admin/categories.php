@@ -4,7 +4,6 @@ require_once dirname(__DIR__) . '/services/ProductService.php';
 require_once dirname(__DIR__) . '/services/MongoDBService.php';
 require_once dirname(__DIR__) . '/services/ImageStorageService.php';
 
-$db = Database::getInstance();
 $mongo = MongoDBService::getInstance();
 $flashes = function_exists('get_flashes') ? get_flashes() : [];
 
@@ -12,21 +11,26 @@ $flashes = function_exists('get_flashes') ? get_flashes() : [];
 if (isset($_GET['action']) && $_GET['action'] === 'delete' && !empty($_GET['id'])) {
     $delId = $_GET['id'];
     try {
-        if (is_numeric($delId)) {
-            $db->delete('categories', 'id = :id', ['id' => (int)$delId]);
-        }
         if ($mongo && $mongo->isConnected()) {
+            if (preg_match('/^[a-f\d]{24}$/i', $delId)) {
+                try {
+                    $mongo->delete('categories', ['_id' => new MongoDB\BSON\ObjectId($delId)]);
+                } catch (\Throwable $e) {}
+            }
             $mongo->delete('categories', ['_id' => $delId]);
-            $mongo->delete('categories', ['id' => (int)$delId]);
+            $mongo->delete('categories', ['id_str' => $delId]);
+            if (is_numeric($delId)) {
+                $mongo->delete('categories', ['id' => (int)$delId]);
+            }
         }
-        set_flash('success', 'Category removed successfully.');
+        set_flash('success', 'Category removed successfully from MongoDB Atlas.');
     } catch (Exception $e) {
         set_flash('error', 'Error removing category: ' . $e->getMessage());
     }
     redirect(base_url('admin/categories.php'));
 }
 
-// Fetch categories from MongoDB Atlas (with SQLite fallback)
+// Fetch categories directly and exclusively from MongoDB Atlas
 $categories = [];
 try {
     if ($mongo && $mongo->isConnected()) {
@@ -45,13 +49,6 @@ try {
             foreach ($atlasCats as $ac) {
                 $cId = (string)($ac['id'] ?? ($ac['id_str'] ?? ($ac['_id'] ?? 1)));
                 $pCount = $catProductCounts[$cId] ?? 0;
-                // Check if SQLite also has products with this category id
-                try {
-                    $sqlCount = $db->fetchOne("SELECT COUNT(*) as c FROM products WHERE category_id = :cid", ['cid' => $cId]);
-                    if (!empty($sqlCount['c']) && $sqlCount['c'] > $pCount) {
-                        $pCount = (int)$sqlCount['c'];
-                    }
-                } catch (Exception $e) {}
 
                 $categories[] = [
                     'id' => $ac['id'] ?? ($ac['id_str'] ?? ($ac['_id'] ?? 1)),
@@ -64,19 +61,8 @@ try {
             }
         }
     }
-} catch (Exception $e) {}
-
-if (empty($categories)) {
-    try {
-        $categories = $db->fetchAll("
-            SELECT c.*, 
-                   (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) as products_count
-            FROM categories c
-            ORDER BY c.created_at DESC
-        ");
-    } catch (Exception $e) {
-        $categories = [];
-    }
+} catch (Exception $e) {
+    error_log("[Categories Fetch Error] " . $e->getMessage());
 }
 ?>
 <!DOCTYPE html>

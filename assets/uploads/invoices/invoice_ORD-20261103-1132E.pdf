@@ -9,7 +9,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 2025 >>
+<< /Length 1931 >>
 stream
 BT
 /F1 10 Tf
@@ -19,7 +19,7 @@ BT
 (================================================================================) '
 (Invoice / Order No: ORD-20261103-1132E               Date: 2026-11-03 11:42:29) '
 (Payment Mode:       CASH ON DELIVERY \(White-Glove Handover Verified\)) '
-(Status:             CONFIRMED - EXPRESS 1-2 DAYS DISPATCH) '
+(Status:             CONFIRMED - ORDER WITHIN 7 DAYS DISPATCH) '
 (--------------------------------------------------------------------------------) '
 (CUSTOMER / BUYER DETAILS:) '
 (Full Name:          kunj) '
@@ -29,10 +29,9 @@ BT
 (Permanent Address:  Mig 94) '
 (Location Hierarchy: Bhavnagar, Bhavnagar, Gujarat - PIN: 364001) '
 (--------------------------------------------------------------------------------) '
-(No.  Product Name / SKU                   Qty      Price \(INR\)  Total \(INR\)   ) '
+(No.  Product Name                         Qty      Price \(INR\)  Total \(INR\)   ) '
 (--------------------------------------------------------------------------------) '
-(1    tishrt                               1        559.44       559.44        ) '
-(2    blue balesar                         2        350.00       700.00        ) '
+(1    Handcrafted Royal Ensemble           1        1259.44      1259.44       ) '
 (--------------------------------------------------------------------------------) '
 (Subtotal:                                                      1259.44       ) '
 (White-Glove Shipping & Handling:                               FREE / 0.00   ) '
@@ -41,7 +40,7 @@ BT
 (================================================================================) '
 () '
 (DELIVERY NOTICE:) '
-(Your bespoke attire order will arrive within 1 to 2 business days.) '
+(Your bespoke attire order will arrive within 7 days.) '
 (Please keep exact cash ready for the White-Glove concierge delivery.) '
 () '
 (Certified Authentic - Handcrafted in Pure Festive & Haute Couture Fabrics.) '
@@ -50,7 +49,7 @@ ET
 endstream
 endobj
 5 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 xref
 0 6
@@ -59,9 +58,9 @@ xref
 0000000058 00000 n 
 0000000115 00000 n 
 0000000241 00000 n 
-0000002317 00000 n 
+0000002223 00000 n 
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-2385
+2293
 %%EOF

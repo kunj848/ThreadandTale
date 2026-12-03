@@ -8,18 +8,20 @@
 // ==============================================================================
 
 header('Content-Type: application/json; charset=UTF-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-API-Key');
+
+require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/config/rbac.php';
+require_once dirname(__DIR__, 3) . '/services/ImageKitService.php';
+require_once dirname(__DIR__, 3) . '/services/CloudinaryService.php';
+require_once dirname(__DIR__, 3) . '/services/AuthService.php';
+require_once dirname(__DIR__, 3) . '/services/SecurityService.php';
+
+tt_apply_cors(['POST', 'OPTIONS']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
-
-require_once dirname(__DIR__, 3) . '/config/app.php';
-require_once dirname(__DIR__, 3) . '/services/CloudinaryService.php';
-require_once dirname(__DIR__, 3) . '/services/AuthService.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -27,17 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Check admin authentication: Admin Session OR API Key (or if auth is not strictly required in dev)
-$isAdmin = AuthService::checkAdmin();
-$apiKeyHeader = $_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-$configuredKey = env('API_KEY', '');
-$authRequired = env('API_AUTH_REQUIRED', false);
-
-if ($authRequired && !$isAdmin && (empty($configuredKey) || !str_contains($apiKeyHeader, $configuredKey))) {
-    http_response_code(401);
-    echo json_encode(['success' => false, 'error' => 'Unauthorized. Admin session or API key required.']);
-    exit;
-}
+tt_rate_limit('upload_product_images', 30, 60);
+tt_require_admin_or_api_key('products.create');
 
 try {
     // Normalize $_FILES for single and multiple file inputs
@@ -78,8 +71,38 @@ try {
             continue;
         }
 
+        // Strict server-side upload defense (extension, MIME finfo, size, executable block)
+        $check = SecurityService::validateFileUpload($file, ['jpg', 'jpeg', 'png', 'webp', 'gif'], 10485760);
+        if (empty($check['valid'])) {
+            $errors[] = [
+                'file' => basename((string)($file['name'] ?? "file_$idx")),
+                'message' => (string)($check['error'] ?? 'Invalid image file.')
+            ];
+            continue;
+        }
+
         $altText = trim($_POST['alt_text'][$idx] ?? $_POST['alt_text'] ?? '');
-        $result  = CloudinaryService::uploadProductImage($file, $altText);
+        
+        // 1. Upload to ImageKit.io REST API (Primary)
+        $ikResult = ImageKitService::uploadProductImage($file);
+        if ($ikResult['success']) {
+            $uploaded[] = [
+                'secure_url' => $ikResult['image_url'],
+                'public_id'  => $ikResult['file_id'] ?? null,
+                'alt_text'   => $altText,
+                'width'      => $ikResult['imagekit']['width'] ?? null,
+                'height'     => $ikResult['imagekit']['height'] ?? null,
+                'format'     => $ikResult['imagekit']['fileType'] ?? 'webp',
+                'bytes'      => $ikResult['imagekit']['size'] ?? null,
+                'is_primary' => (count($uploaded) === 0),
+                'sort_order' => count($uploaded),
+                'provider'   => 'ImageKit.io'
+            ];
+            continue;
+        }
+
+        // 2. Fallback to Cloudinary if ImageKit fails
+        $result = CloudinaryService::uploadProductImage($file, $altText);
 
         if ($result['success']) {
             $uploaded[] = [
@@ -92,11 +115,12 @@ try {
                 'bytes'      => $result['bytes'] ?? null,
                 'is_primary' => (count($uploaded) === 0),
                 'sort_order' => count($uploaded),
+                'provider'   => 'Cloudinary'
             ];
         } else {
             $errors[] = [
                 'file'    => $file['name'] ?? "file_$idx",
-                'message' => $result['message'],
+                'message' => $ikResult['message'] . ' | ' . $result['message'],
             ];
         }
     }

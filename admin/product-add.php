@@ -30,18 +30,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
     $tags = trim($_POST['tags'] ?? '');
     $description = trim($_POST['description'] ?? '');
 
-    // Variants handling
+    // Variants handling with Incremental Size Pricing
+    // S: +5, M: +10, L: +15, XL: +20, XXL: +25
+    $sizeIncrementMap = [
+        'S' => 5.0,
+        'M' => 10.0,
+        'L' => 15.0,
+        'XL' => 20.0,
+        'XXL' => 25.0
+    ];
+
     $enableVariants = isset($_POST['enable_variants']) ? 1 : 0;
     $variants = [];
+    $sizePrices = [];
     if ($enableVariants && !empty($_POST['sizes']) && is_array($_POST['sizes'])) {
         $variantStock = $_POST['variant_stock'] ?? [];
+        $variantPrice = $_POST['variant_price'] ?? [];
         $totalVariantStock = 0;
         foreach ($_POST['sizes'] as $size) {
+            $upperSize = strtoupper(trim($size));
+            $increment = $sizeIncrementMap[$upperSize] ?? 0.0;
+            
+            // Check if user entered a custom price for this size
+            if (isset($variantPrice[$size]) && is_numeric($variantPrice[$size]) && (float)$variantPrice[$size] > 0) {
+                $customPrice = round((float)$variantPrice[$size], 2);
+                $calculatedSizePrice = $customPrice;
+                $increment = round($customPrice - $sellingPrice, 2);
+            } else {
+                $calculatedSizePrice = round($sellingPrice + $increment, 2);
+            }
+
+            $sizePrices[$upperSize] = $calculatedSizePrice;
+
             $stk = isset($variantStock[$size]) ? (int)$variantStock[$size] : 10;
             $variants[] = [
-                'size' => $size,
+                'size' => $upperSize,
                 'stock' => $stk,
-                'price_delta' => 0.0
+                'price_delta' => $increment,
+                'price' => $calculatedSizePrice
             ];
             $totalVariantStock += $stk;
         }
@@ -50,16 +76,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
-    // Color Variants handling
+    // Color Variants handling with Multi-Image Support
     $colors = [];
     if (!empty($_POST['colors']) && is_array($_POST['colors'])) {
-        foreach ($_POST['colors'] as $c) {
+        foreach ($_POST['colors'] as $cKey => $c) {
             $cName = trim($c['name'] ?? '');
             $cHex = trim($c['hex'] ?? '#000000');
+            $cImage = trim($c['image'] ?? '');
+            $cGallery = !empty($c['gallery']) ? (is_array($c['gallery']) ? $c['gallery'] : json_decode($c['gallery'], true)) : [];
+            if (!is_array($cGallery)) $cGallery = [];
+            
+            // Check if file was uploaded for this color
+            if (!empty($_FILES['color_images']['tmp_name'][$cKey])) {
+                $cFile = [
+                    'name' => $_FILES['color_images']['name'][$cKey],
+                    'type' => $_FILES['color_images']['type'][$cKey],
+                    'tmp_name' => $_FILES['color_images']['tmp_name'][$cKey],
+                    'error' => $_FILES['color_images']['error'][$cKey],
+                    'size' => $_FILES['color_images']['size'][$cKey]
+                ];
+                $upRes = ImageStorageService::uploadProductImage($cFile);
+                if (!empty($upRes['success']) && !empty($upRes['image_url'])) {
+                    $cImage = $upRes['image_url'];
+                    array_unshift($cGallery, $cImage);
+                }
+            }
+
+            $cSizes = !empty($c['sizes']) && is_array($c['sizes']) ? $c['sizes'] : [];
+
             if ($cName !== '') {
                 $colors[] = [
                     'name' => $cName,
-                    'hex' => $cHex
+                    'hex' => $cHex,
+                    'image' => $cImage,
+                    'sizes' => $cSizes,
+                    'gallery' => array_values(array_unique(array_filter($cGallery)))
                 ];
             }
         }
@@ -124,6 +175,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
 
         try {
+
+
+            // Extract Product Highlights array
+            $cleanHighlights = [];
+            if (!empty($_POST['highlights']) && is_array($_POST['highlights'])) {
+                foreach ($_POST['highlights'] as $hlItem) {
+                    $val = trim(strip_tags($hlItem));
+                    if (!empty($val)) {
+                        $cleanHighlights[] = $val;
+                    }
+                }
+            }
+
             $productId = ProductService::createProduct([
                 'name' => $name,
                 'sku' => $sku,
@@ -137,8 +201,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 'image_url' => $imageUrl,
                 'short_description' => $shortSummary,
                 'description' => $description,
+                'highlights' => $cleanHighlights,
                 'sizes' => !empty($_POST['sizes']) && is_array($_POST['sizes']) ? array_values($_POST['sizes']) : [],
                 'variants' => $variants,
+                'size_prices' => $sizePrices,
                 'colors' => $colors,
                 'gallery_images' => $galleryImages
             ]);
@@ -178,20 +244,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             align-items: center;
             gap: 8px;
             font-size: 13px;
-            color: #796856;
+            color: #6B7280;
             font-weight: 500;
         }
         .padd-breadcrumbs a {
-            color: #796856;
+            color: #6B7280;
             text-decoration: none;
             transition: color 0.2s;
         }
         .padd-breadcrumbs a:hover {
-            color: #c59b27;
+            color: #7C3AED;
         }
         .padd-breadcrumbs span.curr {
-            color: #2b1f17;
-            font-weight: 600;
+            color: #111827;
+            font-weight: 700;
         }
 
         /* Top Action Bar with Title & Discard/Save Buttons */
@@ -207,29 +273,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             gap: 14px;
         }
         .padd-title-icon-box {
-            width: 44px;
-            height: 44px;
+            width: 48px;
+            height: 48px;
             border-radius: 14px;
-            background: #FDFBF7;
-            border: 1px solid #EADCCB;
+            background: #EDE9FE;
+            border: 1px solid #DDD6FE;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #b5832e;
-            font-size: 18px;
-            box-shadow: 0 4px 12px rgba(60, 40, 20, 0.04);
+            color: #7C3AED;
+            font-size: 22px;
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.12);
         }
         .padd-title-h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 26px;
-            font-weight: 700;
-            color: #1a120c;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            color: #111827;
             margin: 0;
-            letter-spacing: -0.3px;
+            letter-spacing: -0.5px;
         }
         .padd-title-sub {
-            font-size: 13px;
-            color: #83705f;
+            font-size: 13.5px;
+            color: #6B7280;
             margin: 3px 0 0 0;
         }
         .padd-header-actions {
@@ -239,61 +305,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .btn-padd-discard {
             background: #ffffff;
-            color: #4a3b2c;
-            border: 1px solid #D9CBBA;
+            color: #374151;
+            border: 1px solid #D1D5DB;
             border-radius: 12px;
-            padding: 10px 22px;
-            font-size: 13.5px;
+            padding: 10px 24px;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
             transition: all 0.2s;
         }
         .btn-padd-discard:hover {
-            background: #F7F2EB;
-            color: #2b1f17;
+            background: #F3F4F6;
+            color: #111827;
         }
         .btn-padd-save {
-            background: #23180F;
+            background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
             color: #ffffff;
             border: none;
             border-radius: 12px;
-            padding: 10px 24px;
-            font-size: 13.5px;
-            font-weight: 600;
+            padding: 10px 26px;
+            font-size: 14px;
+            font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
             gap: 8px;
             transition: all 0.25s;
-            box-shadow: 0 6px 18px rgba(35, 24, 15, 0.2);
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.35);
         }
         .btn-padd-save:hover {
-            background: #3e2c1c;
+            background: linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%);
             transform: translateY(-2px);
-            box-shadow: 0 8px 22px rgba(35, 24, 15, 0.3);
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45);
         }
 
         /* 2-Column Main Layout Grid strictly matching mockup 2 */
         .padd-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 22px;
+            grid-template-columns: minmax(0, 1.65fr) minmax(310px, 1fr);
+            gap: 20px;
             align-items: start;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .padd-col-left, .padd-col-right {
             display: flex;
             flex-direction: column;
-            gap: 22px;
+            gap: 24px;
         }
 
         /* Reusable Card */
         .padd-card {
             background: #ffffff;
             border-radius: 20px;
-            border: 1px solid rgba(225, 214, 200, 0.7);
-            padding: 24px 26px;
-            box-shadow: 0 6px 20px rgba(60, 40, 20, 0.03);
+            border: 1px solid #E5E7EB;
+            padding: 24px 28px;
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.04);
         }
         .padd-card-header {
             display: flex;
@@ -307,39 +376,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             gap: 12px;
         }
         .padd-card-icon {
-            width: 36px;
-            height: 36px;
+            width: 38px;
+            height: 38px;
             border-radius: 10px;
-            background: #FAF3EB;
-            border: 1px solid #EADBCC;
-            color: #b5832e;
+            background: #F5F3FF;
+            border: 1px solid #EDE9FE;
+            color: #7C3AED;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 15px;
+            font-size: 16px;
         }
         .padd-card-title {
-            font-family: 'Playfair Display', serif;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             font-size: 18px;
-            font-weight: 700;
-            color: #1b120c;
+            font-weight: 800;
+            color: #111827;
             margin: 0;
         }
         .padd-card-sub {
-            font-size: 12px;
-            color: #8c7866;
+            font-size: 12.5px;
+            color: #6B7280;
             margin: 2px 0 0 0;
         }
 
         /* Header Right Buttons */
         .btn-add-multiple-items {
-            background: #FDFBF8;
-            border: 1px solid #E2D3C0;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
             border-radius: 10px;
             padding: 6px 14px;
             font-size: 12.5px;
-            font-weight: 600;
-            color: #2b1f17;
+            font-weight: 700;
+            color: #7C3AED;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -347,9 +416,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .btn-add-multiple-items:hover {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
         }
 
         /* Form Fields */
@@ -359,12 +428,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-label {
             display: block;
             font-size: 13px;
-            font-weight: 600;
-            color: #2b1f17;
+            font-weight: 700;
+            color: #1F2937;
             margin-bottom: 7px;
         }
         .padd-label span.req {
-            color: #d93838;
+            color: #EF4444;
         }
         .padd-input-wrap {
             position: relative;
@@ -374,19 +443,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             left: 14px;
             top: 50%;
             transform: translateY(-50%);
-            font-size: 13px;
-            color: #9e8975;
+            font-size: 14px;
+            color: #8B5CF6;
         }
         .padd-input-wrap input,
         .padd-input-wrap select,
         .padd-input-wrap textarea {
             width: 100%;
             border-radius: 12px;
-            background: #FAF8F5;
-            border: 1px solid #E5D9CB;
-            padding: 10px 14px 10px 38px;
-            font-size: 13px;
-            color: #1a120c;
+            background: #F8F7FD;
+            border: 1px solid #E5E7EB;
+            padding: 11px 14px 11px 40px;
+            font-size: 13.5px;
+            color: #111827;
             outline: none;
             transition: all 0.2s;
             font-family: inherit;
@@ -395,8 +464,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-input-wrap select:focus,
         .padd-input-wrap textarea:focus {
             background: #ffffff;
-            border-color: #b5832e;
-            box-shadow: 0 0 0 3px rgba(181, 131, 46, 0.12);
+            border-color: #7C3AED;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
         }
 
         /* Row Grids */
@@ -413,19 +482,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         /* Tip Callout Note */
         .padd-tip-box {
-            background: #FDF9F2;
-            border: 1px solid #F0E3D1;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
             border-radius: 12px;
             padding: 10px 14px;
             display: flex;
             align-items: center;
             gap: 10px;
             font-size: 12px;
-            color: #88725d;
+            color: #6D28D9;
             margin-top: 14px;
         }
         .padd-tip-box i {
-            color: #c59b27;
+            color: #7C3AED;
         }
 
         /* Size Variants Pills matching mockup */
@@ -444,12 +513,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             height: 38px;
             padding: 0 12px;
             border-radius: 10px;
-            background: #FAF8F5;
-            border: 1px solid #E0D3C3;
+            background: #F8F7FD;
+            border: 1px solid #E5E7EB;
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
-            color: #3e2f20;
+            color: #374151;
             transition: all 0.2s;
             user-select: none;
         }
@@ -458,14 +527,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
         .size-pill-label.active,
         .size-pill-label:has(input:checked) {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
         }
         .btn-custom-size {
-            background: #FAF3EB;
-            border: 1px dashed #C59B27;
-            color: #9d7524;
+            background: #F5F3FF;
+            border: 1px dashed #7C3AED;
+            color: #6D28D9;
             border-radius: 10px;
             height: 38px;
             padding: 0 14px;
@@ -478,35 +548,412 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .btn-custom-size:hover {
-            background: #F5EAE0;
-            color: #795712;
+            background: #EDE9FE;
+            color: #5B21B6;
         }
 
-        /* Size Stock Distribution Boxes */
+        /* Neumorphic Modern Color Variant Row matching reference UI */
+        .color-variant-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: #FFFFFF;
+            padding: 12px 16px;
+            border-radius: 20px;
+            border: 1px solid #F0EEF8;
+            box-shadow: 0 10px 30px rgba(124, 58, 237, 0.05), 0 1px 3px rgba(0,0,0,0.02);
+            position: relative;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            flex-wrap: nowrap;
+            width: 100%;
+            box-sizing: border-box;
+            min-width: 0;
+            overflow: visible;
+        }
+        .color-variant-row:hover {
+            border-color: #DDD6FE;
+            box-shadow: 0 14px 38px rgba(124, 58, 237, 0.09);
+            transform: translateY(-2px);
+        }
+        .color-row-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+        .color-row-checkbox {
+            width: 18px;
+            height: 18px;
+            border-radius: 6px;
+            border: 1.5px solid #D1D5DB;
+            cursor: pointer;
+            accent-color: #7C3AED;
+        }
+        .color-avatar-img-wrap {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #F3F4F6;
+            border: 1px solid #EDE9FE;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .color-avatar-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .color-avatar-img-wrap svg {
+            width: 38px;
+            height: 38px;
+        }
+        .color-circle-and-name {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .color-circle-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .color-circle-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+            transition: transform 0.2s;
+        }
+        .color-circle-dot:hover {
+            transform: scale(1.15);
+        }
+        .color-name-text {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1F2937;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: inherit;
+            width: 105px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .color-status-dropdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #EDFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11.5px;
+            font-weight: 700;
+            width: fit-content;
+            cursor: pointer;
+        }
+        .color-status-dropdown-pill .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+        }
+
+        /* Center Section: Size & Stock Card */
+        /* Compact Size & Stock Dropdown Pill Card */
+        .color-size-stock-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .color-size-dropdown-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #FAF9FD;
+            border: 1.5px solid #EDE9FE;
+            border-radius: 14px;
+            padding: 6px 14px;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.04);
+            transition: all 0.2s;
+        }
+        .color-size-dropdown-wrap:hover, .color-size-dropdown-wrap:focus-within {
+            border-color: #C4B5FD;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.12);
+        }
+        .color-size-select {
+            height: 32px;
+            border: 1.5px solid #DDD6FE;
+            border-radius: 8px;
+            background: #FFFFFF;
+            padding: 0 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #5B21B6;
+            outline: none;
+            cursor: pointer;
+        }
+        .color-size-stock-input-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            border: 1.5px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 0 8px;
+            height: 32px;
+        }
+        .color-size-stock-input-box:focus-within {
+            border-color: #8B5CF6;
+        }
+        
+        .color-size-low-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 800;
+            background: #FEE2E2;
+            color: #DC2626;
+            border: 1px solid #FCA5A5;
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .color-size-select option:disabled {
+            color: #9CA3AF;
+            background: #F3F4F6;
+        }
+
+        .color-size-stock-input-box span {
+            font-size: 11px;
+            font-weight: 700;
+            color: #6B7280;
+            text-transform: uppercase;
+        }
+        .color-size-stock-input-box input {
+            width: 48px;
+            border: none;
+            outline: none;
+            font-size: 13px;
+            font-weight: 800;
+            color: #111827;
+            text-align: center;
+            background: transparent;
+        }
+
+        /* Total Stock Pill */
+        .color-total-stock-pill {
+            background: #FAF7FD;
+            border: 1.5px solid #EDE9FE;
+            border-radius: 14px;
+            padding: 5px 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(124, 58, 237, 0.04);
+            flex-shrink: 0;
+        }
+        .color-total-stock-icon {
+            font-size: 16px;
+            color: #8B5CF6;
+        }
+        .color-total-stock-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #6B7280;
+            line-height: 1.1;
+        }
+        .color-total-stock-val {
+            font-size: 16px;
+            font-weight: 900;
+            color: #111827;
+            line-height: 1.1;
+        }
+
+        /* Actions Pill Group */
+        .color-action-pill-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #FAF9FD;
+            border: 1.5px solid #F0EEF8;
+            padding: 4px 6px;
+            border-radius: 14px;
+            flex-shrink: 0;
+        }
+        .color-action-icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: transparent;
+            border: none;
+            color: #6B7280;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .color-action-icon-btn:hover {
+            background: #FFFFFF;
+            color: #7C3AED;
+            box-shadow: 0 2px 8px rgba(124, 58, 237, 0.12);
+        }
+        .color-action-icon-btn.trash-btn:hover {
+            background: #FEF2F2;
+            color: #EF4444;
+            box-shadow: 0 2px 8px rgba(239, 68, 68, 0.15);
+        }
+            position: relative;
+        }
+        .color-preview-tshirt-svg {
+            width: 38px;
+            height: 38px;
+            transition: transform 0.25s ease;
+        }
+        .color-variant-row:hover .color-preview-tshirt-svg {
+            transform: scale(1.08);
+        }
+        .color-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            padding: 5px 12px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .color-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #10B981;
+            box-shadow: 0 0 6px #10B981;
+        }
+        .color-action-btn-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .color-act-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: #FAF8F5;
+            border: 1px solid #EDE6DB;
+            color: #6B7280;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .color-act-btn.eye-btn:hover {
+            background: #EDE9FE;
+            color: #7C3AED;
+            border-color: #DDD6FE;
+        }
+        .color-act-btn.edit-btn:hover {
+            background: #EDE9FE;
+            color: #7C3AED;
+            border-color: #DDD6FE;
+        }
+        .color-act-btn.trash-btn {
+            color: #EF4444;
+            background: #FEF2F2;
+            border-color: #FEE2E2;
+        }
+        .color-act-btn.trash-btn:hover {
+            background: #FEE2E2;
+            color: #DC2626;
+            border-color: #FCA5A5;
+            transform: scale(1.05);
+        }
         .variant-stock-grid {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
             gap: 12px;
             margin-top: 16px;
             padding-top: 14px;
-            border-top: 1px dashed #E5D7C6;
+            border-top: 1px dashed #E5E7EB;
         }
         .variant-stock-item {
             background: #FAF8F5;
-            border: 1px solid #EADBCC;
-            border-radius: 10px;
-            padding: 8px 10px;
+            border: 1.5px solid #E8DFD4;
+            border-radius: 12px;
+            padding: 10px 12px;
             text-align: center;
+            transition: all 0.2s ease;
+        }
+        .variant-stock-item:hover {
+            border-color: #B68620;
+            box-shadow: 0 4px 12px rgba(182, 134, 32, 0.08);
         }
         .variant-stock-title {
-            font-size: 11px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #1a120c;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .variant-input-group {
+            margin-bottom: 6px;
+            text-align: left;
+        }
+        .variant-input-label {
+            font-size: 9.5px;
             font-weight: 700;
-            color: #b5832e;
-            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #7A6958;
+            margin-bottom: 3px;
+            display: block;
+        }
+        .variant-price-input {
+            width: 100%;
+            height: 30px;
+            border-radius: 6px;
+            border: 1.5px solid #D9CBBA;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #1a120c;
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .variant-price-input:focus {
+            border-color: #B68620;
+            box-shadow: 0 0 0 2px rgba(182, 134, 32, 0.15);
         }
         .variant-stock-input {
             width: 100%;
-            height: 28px;
+            height: 30px;
             border-radius: 6px;
             border: 1px solid #D9CBBA;
             text-align: center;
@@ -516,59 +963,109 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             background: #ffffff;
             outline: none;
         }
+        .variant-stock-input:focus {
+            border-color: #B68620;
+        }
 
-        /* Description Toolbar matching mockup */
+        /* Description Card & WYSIWYG Editor */
+        .desc-editor-container {
+            border: 1.5px solid #F3EDFF;
+            border-radius: 16px;
+            overflow: hidden;
+            background: #FFFFFF;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.03);
+        }
+        .desc-editor-container:focus-within {
+            border-color: #8B5CF6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
         .desc-toolbar {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding: 8px 12px;
-            background: #FAF8F5;
-            border: 1px solid #E5D9CB;
-            border-bottom: none;
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #FBF9FE;
+            border-bottom: 1.5px solid #F3EDFF;
             flex-wrap: wrap;
+            position: relative;
         }
         .desc-tool-btn {
             background: none;
             border: none;
-            color: #6d5b4a;
-            padding: 4px 8px;
-            border-radius: 6px;
+            color: #4B5563;
+            padding: 6px 10px;
+            border-radius: 8px;
             cursor: pointer;
-            font-size: 13px;
-            transition: all 0.2s;
+            font-size: 13.5px;
+            transition: all 0.18s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
         }
         .desc-tool-btn:hover {
-            background: #EDE2D3;
-            color: #1a120c;
+            background: #EDE9FE;
+            color: #7C3AED;
+        }
+        .desc-tool-btn.active {
+            background: #EDE9FE;
+            color: #7C3AED;
+            font-weight: 700;
         }
         .desc-toolbar-divider {
             width: 1px;
             height: 18px;
-            background: #DDCFC0;
+            background: #E5E7EB;
             margin: 0 4px;
         }
-        .padd-textarea-desc {
-            width: 100%;
-            min-height: 120px;
-            border: 1px solid #E5D9CB;
-            border-bottom-left-radius: 12px;
-            border-bottom-right-radius: 12px;
-            padding: 12px 14px;
-            font-size: 13px;
-            color: #1a120c;
+        .desc-paragraph-select {
+            border: 1px solid #E5E7EB;
+            background: #FFFFFF;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #374151;
             outline: none;
-            background: #ffffff;
+            cursor: pointer;
+        }
+        .desc-wysiwyg-content {
+            min-height: 140px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 14px 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #1F2937;
+            outline: none;
             font-family: inherit;
-            resize: vertical;
+        }
+        .desc-wysiwyg-content:empty::before {
+            content: attr(placeholder);
+            color: #9CA3AF;
+            pointer-events: none;
+            display: block;
+        }
+        .desc-wysiwyg-content p {
+            margin-bottom: 10px;
+        }
+        .desc-wysiwyg-content ul, .desc-wysiwyg-content ol {
+            padding-left: 24px;
+            margin-bottom: 10px;
+        }
+        .desc-wysiwyg-content code {
+            background: #F3F4F6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12.5px;
+            color: #7C3AED;
         }
 
         /* Image Dropzone matching mockup 2 */
         .padd-dropzone {
-            border: 1.5px dashed #D6C2AA;
-            background: #FAF7F2;
+            border: 1.5px dashed #C4B5FD;
+            background: #F8F7FD;
             border-radius: 16px;
             padding: 28px 18px;
             text-align: center;
@@ -577,27 +1074,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             position: relative;
         }
         .padd-dropzone:hover {
-            background: #F5EFE6;
-            border-color: #b5832e;
+            background: #EDE9FE;
+            border-color: #7C3AED;
         }
         .padd-dropzone-cloud-icon {
             font-size: 34px;
-            color: #CCA36D;
+            color: #8B5CF6;
             margin-bottom: 8px;
         }
         .padd-dropzone-title {
             font-size: 13.5px;
             font-weight: 700;
-            color: #23180F;
+            color: #111827;
             margin-bottom: 2px;
         }
         .padd-dropzone-title span.click-browse {
-            color: #b5832e;
+            color: #7C3AED;
             text-decoration: underline;
         }
         .padd-dropzone-sub {
             font-size: 11px;
-            color: #927e6b;
+            color: #6B7280;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -605,34 +1102,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             margin-top: 6px;
         }
         .padd-dropzone-sub i {
-            color: #16a34a;
+            color: #10B981;
         }
 
         /* Gallery Thumbnails Grid matching mockup 2 */
         .padd-gallery-preview-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
             margin-top: 14px;
         }
         .padd-gallery-thumb-box {
             position: relative;
-            aspect-ratio: 3/4;
-            border-radius: 12px;
+            aspect-ratio: 1/1;
+            max-height: 110px;
+            border-radius: 14px;
             overflow: hidden;
-            border: 1px solid #EADBCC;
-            background: #FAF8F5;
+            border: 1.5px solid rgba(139, 92, 246, 0.2);
+            background: #F9FAFB;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            transition: all 0.2s ease;
+        }
+        .padd-gallery-thumb-box:hover {
+            border-color: #8B5CF6;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(139, 92, 246, 0.15);
         }
         .padd-gallery-thumb-box img {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
+            background: #F8F9FA;
+            padding: 4px;
         }
         .padd-thumb-main-badge {
             position: absolute;
             top: 6px;
             left: 6px;
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
             font-size: 9.5px;
             font-weight: 700;
@@ -647,8 +1157,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             height: 22px;
             border-radius: 6px;
             background: #ffffff;
-            color: #dc2626;
-            border: 1px solid #EADCCB;
+            color: #EF4444;
+            border: 1px solid #E5E7EB;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -657,7 +1167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             transition: all 0.2s;
         }
         .padd-thumb-trash-btn:hover {
-            background: #dc2626;
+            background: #EF4444;
             color: #ffffff;
         }
 
@@ -680,7 +1190,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             left: 0;
             right: 0;
             bottom: 0;
-            background-color: #d5c8b8;
+            background-color: #D1D5DB;
             transition: .3s;
             border-radius: 24px;
         }
@@ -697,7 +1207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             box-shadow: 0 2px 4px rgba(0,0,0,0.15);
         }
         .switch-toggle input:checked + .switch-slider {
-            background-color: #b5832e;
+            background-color: #7C3AED;
         }
         .switch-toggle input:checked + .switch-slider:before {
             transform: translateX(20px);
@@ -709,7 +1219,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             align-items: center;
             justify-content: space-between;
             padding: 12px 0;
-            border-bottom: 1px solid #F3ECE1;
+            border-bottom: 1px solid #F3F4F6;
         }
         .padd-setting-row:last-child {
             border-bottom: none;
@@ -723,36 +1233,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         .padd-setting-title {
             font-size: 13px;
             font-weight: 600;
-            color: #1a120c;
+            color: #111827;
         }
         .padd-setting-sub {
             font-size: 11px;
-            color: #8c7866;
+            color: #6B7280;
         }
 
         /* Fashion Tag Chip Badges */
         .tag-chip {
-            background: #FAF5ED;
-            border: 1px solid #EADCCB;
-            color: #795712;
-            padding: 3px 9px;
+            background: #F5F3FF;
+            border: 1px solid #DDD6FE;
+            color: #6D28D9;
+            padding: 4px 10px;
             border-radius: 8px;
-            font-size: 11px;
+            font-size: 11.5px;
             font-weight: 600;
             cursor: pointer;
             user-select: none;
             transition: all 0.2s;
         }
         .tag-chip:hover {
-            background: #23180F;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #23180F;
+            border-color: #7C3AED;
             transform: translateY(-1px);
         }
         .tag-chip.active {
-            background: #b5832e;
+            background: #7C3AED;
             color: #ffffff;
-            border-color: #b5832e;
+            border-color: #7C3AED;
         }
 
         @media (max-width: 1024px) {
@@ -763,6 +1273,168 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 grid-template-columns: 1fr 1fr;
             }
         }
+        @media (max-width: 640px) {
+            .grid-3-col, .grid-4-col {
+                grid-template-columns: 1fr;
+            }
+            .padd-topbar-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+            }
+            .padd-header-actions {
+                width: 100%;
+            }
+            .btn-padd-discard, .btn-padd-save {
+                flex: 1;
+                text-align: center;
+                justify-content: center;
+            }
+        }
+    
+        /* === ULTRA-PREMIUM GLASSMORPHIC ADMIN THEME & HIGHLIGHTS STYLING === */
+        .admin-content {
+            padding: 1.25rem 1.5rem 2rem !important;
+            overflow-x: hidden !important;
+            box-sizing: border-box !important;
+        }
+
+        .padd-container {
+            width: 100%;
+            max-width: 100% !important;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        
+        .padd-card {
+            background: rgba(255, 255, 255, 0.88) !important;
+            backdrop-filter: blur(16px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+            border: 1.5px solid rgba(255, 255, 255, 0.6) !important;
+            box-shadow: 0 8px 24px -4px rgba(99, 102, 241, 0.06), 0 2px 8px rgba(0, 0, 0, 0.02) !important;
+            border-radius: 18px !important;
+            padding: 18px 22px !important;
+            box-sizing: border-box !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .padd-card:hover {
+            box-shadow: 0 14px 36px -5px rgba(99, 102, 241, 0.12), 0 6px 16px rgba(0, 0, 0, 0.04) !important;
+        }
+
+        /* Product Highlights Card Styles matching mockup */
+        .padd-highlights-card {
+            border: 1.5px solid rgba(139, 92, 246, 0.22) !important;
+        }
+
+        .highlight-items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .highlight-row-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #FFFFFF;
+            border: 1.5px solid #F1F3F5;
+            padding: 8px 14px;
+            border-radius: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .highlight-row-item:hover {
+            border-color: #C4B5FD;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.06);
+            transform: translateX(2px);
+        }
+
+        .hl-drag-handle {
+            color: #9CA3AF;
+            cursor: grab;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2px 4px;
+        }
+
+        .hl-drag-handle:hover {
+            color: #6B7280;
+        }
+
+        .hl-feature-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .hl-input-field {
+            flex: 1;
+            border: none !important;
+            outline: none !important;
+            background: transparent !important;
+            font-size: 13.5px !important;
+            font-weight: 500 !important;
+            color: #1F2937 !important;
+            padding: 6px 4px !important;
+            font-family: inherit !important;
+        }
+
+        .hl-input-field::placeholder {
+            color: #9CA3AF !important;
+        }
+
+        .hl-delete-btn {
+            background: transparent;
+            border: none;
+            color: #EF4444;
+            opacity: 0.6;
+            cursor: pointer;
+            padding: 6px;
+            font-size: 15px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hl-delete-btn:hover {
+            opacity: 1;
+            background: #FEE2E2;
+            color: #DC2626;
+        }
+
+        .btn-add-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #FFFFFF;
+            border: 1.5px dashed #C4B5FD;
+            color: #7C3AED;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-add-highlight:hover {
+            background: #F5F3FF;
+            border-color: #7C3AED;
+            transform: translateY(-1px);
+        }
+
+
+
     </style>
 </head>
 <body>
@@ -770,7 +1442,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 <?php require_once __DIR__ . '/includes/sidebar.php'; ?>
 
 <div class="admin-main">
-    <?php require_once __DIR__ . '/includes/topbar.php'; ?>
 
     <main class="admin-content" role="main">
         <div class="padd-container">
@@ -836,22 +1507,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </button>
                             </div>
 
-                            <!-- Product Name * -->
+                            <!-- Product Name * with Live Spell Correction -->
                             <div class="padd-field-group">
-                                <label class="padd-label" for="pName">Product Name <span class="req">*</span></label>
-                                <div class="padd-input-wrap">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <label class="padd-label" for="pName" style="margin-bottom: 0;">Product Name <span class="req">*</span></label>
+                                    <span id="spellCheckBadge" style="display: none; font-size: 11.5px; font-weight: 700; color: #10B981; background: #ECFDF5; border: 1px solid #A7F3D0; padding: 2px 10px; border-radius: 50px;">
+                                        <i class="fas fa-magic"></i> Spelling Auto-Corrected
+                                    </span>
+                                </div>
+                                <div class="padd-input-wrap" style="position: relative; margin-top: 6px;">
                                     <i class="fas fa-tag field-icon"></i>
-                                    <input type="text" name="name" id="pName" placeholder="e.g. Embroidered Royal Kurti" required oninput="debounceAiSummary(this.value)">
+                                    <input type="text" name="name" id="pName" placeholder="e.g. Embroidered Royal Kurti" required oninput="handleProductNameInput(this.value)" onblur="autoCorrectSpellNameNow(this.value)">
+                                    <span id="spellSuggestionPill" style="display: none; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 11.5px; color: #7C3AED; background: #F3EDFF; border: 1px solid #DDD6FE; padding: 3px 10px; border-radius: 8px; cursor: pointer;" onclick="acceptSpellSuggestion()">
+                                        <i class="fas fa-check-circle"></i> <span id="spellSuggestionText"></span>
+                                    </span>
                                 </div>
                             </div>
 
                             <!-- 3 Columns: SKU *, Category *, Brand -->
                             <div class="grid-3-col">
                                 <div class="padd-field-group">
-                                    <label class="padd-label" for="pSku">SKU (Unique Code) <span class="req">*</span></label>
+                                    <label class="padd-label" for="pSku">
+                                        SKU (Unique Code) <span class="req">*</span>
+                                        <button type="button" onclick="handleCategorySelect()" style="margin-left: 8px; background: none; border: 1px solid #C59B27; border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 600; color: #B68620; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                                            <i class="fas fa-magic"></i> Auto SKU
+                                        </button>
+                                    </label>
                                     <div class="padd-input-wrap">
                                         <i class="fas fa-barcode field-icon"></i>
-                                        <input type="text" name="sku" id="pSku" placeholder="e.g. WK-001" required>
+                                        <input type="text" name="sku" id="pSku" placeholder="Select category to generate 12-digit SKU" required>
                                     </div>
                                 </div>
 
@@ -984,12 +1668,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                     </button>
                                 </div>
 
-                                <!-- Dynamic stock inputs per size -->
+                                <!-- Dynamic price & stock inputs per size -->
                                 <div class="variant-stock-grid" id="variantStockGrid">
                                     <?php foreach (['S', 'M', 'L', 'XL', 'XXL'] as $sz): ?>
                                         <div class="variant-stock-item" id="stockBox_<?= $sz ?>" style="display: none;">
-                                            <div class="variant-stock-title">Size <?= $sz ?></div>
-                                            <input type="number" min="0" name="variant_stock[<?= $sz ?>]" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                            <div class="variant-stock-title"><i class="fas fa-tag" style="color:#B68620; font-size:10px;"></i> Size <?= $sz ?></div>
+                                            <div class="variant-input-group">
+                                                <label class="variant-input-label">Price (₹)</label>
+                                                <input type="number" step="0.01" min="0" name="variant_price[<?= $sz ?>]" id="variantPrice_<?= $sz ?>" class="variant-price-input" placeholder="₹0.00" data-size="<?= $sz ?>" data-user-edited="false" oninput="onSizePriceManualChange('<?= $sz ?>')">
+                                            </div>
+                                            <div class="variant-input-group" style="margin-bottom:0;">
+                                                <label class="variant-input-label">Stock Qty</label>
+                                                <input type="number" min="0" name="variant_stock[<?= $sz ?>]" id="variantStock_<?= $sz ?>" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                                            </div>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
@@ -997,40 +1688,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
                         </div>
 
-                        <!-- 3b. Color Variants Card -->
+                        <!-- 3b. Color Variants Card matching Mockup -->
                         <div class="padd-card">
-                            <div class="padd-card-header">
+                            <div class="padd-card-header" style="align-items: center; margin-bottom: 16px;">
                                 <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-palette"></i></div>
+                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-palette"></i></div>
                                     <div>
-                                        <h2 class="padd-card-title">Color Variants</h2>
-                                        <p class="padd-card-sub">Add available product colors with preview swatches</p>
+                                        <h2 class="padd-card-title" style="font-size: 19px; font-weight: 800;">Color Variants</h2>
+                                        <p class="padd-card-sub" style="font-size: 12.5px;">Add and manage product color options with live preview</p>
                                     </div>
                                 </div>
-                                <button type="button" class="btn-custom-size" onclick="addColorRow()" style="margin-top:0;">
-                                    <i class="fas fa-plus"></i> Add Color
+                                <button type="button" class="btn-padd-save" onclick="handleUserAddColorVariantClick()" style="padding: 9px 20px; font-size: 13.5px; border-radius: 12px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);">
+                                    <i class="fas fa-plus"></i> Add Color Variant
                                 </button>
                             </div>
 
-                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[0][hex]" value="#1E3A8A" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[0][name]" value="Royal Navy Blue" placeholder="Color Name (e.g. Royal Navy Blue)" class="padd-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
-                                </div>
-                                <div class="color-variant-row" style="display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;">
-                                    <input type="color" name="colors[1][hex]" value="#B68620" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-                                    <input type="text" name="colors[1][name]" value="Antique Gold" placeholder="Color Name (e.g. Antique Gold)" class="padd-input" style="flex: 1; height: 38px;">
-                                    <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
-                                </div>
+                            <div id="colorsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                                <!-- Dynamic Color Variant rows will appear here when added by admin or AI -->
                             </div>
                         </div>
 
-                        <!-- 4. Product Description Card -->
+                        <!-- 4. Product Description Card with Interactive WYSIWYG Editor -->
                         <div class="padd-card">
                             <div class="padd-card-header" style="margin-bottom: 14px;">
                                 <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-file-invoice"></i></div>
+                                    <div class="padd-card-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-file-invoice"></i></div>
                                     <div>
                                         <h2 class="padd-card-title">Product Description</h2>
                                         <p class="padd-card-sub">Write detailed information about your product</p>
@@ -1038,23 +1720,135 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </div>
                             </div>
 
-                            <!-- Formatting Toolbar matching mockup -->
-                            <div class="desc-toolbar">
-                                <button type="button" class="desc-tool-btn" style="font-weight: 600;">Paragraph <i class="fas fa-chevron-down" style="font-size: 10px;"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Bold" onclick="wrapText('descriptionInput', '<b>', '</b>')"><i class="fas fa-bold"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Italic" onclick="wrapText('descriptionInput', '<i>', '</i>')"><i class="fas fa-italic"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Underline" onclick="wrapText('descriptionInput', '<u>', '</u>')"><i class="fas fa-underline"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Bullet List" onclick="wrapText('descriptionInput', '<ul>\n<li>', '</li>\n</ul>')"><i class="fas fa-list-ul"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Numbered List" onclick="wrapText('descriptionInput', '<ol>\n<li>', '</li>\n</ol>')"><i class="fas fa-list-ol"></i></button>
-                                <span class="desc-toolbar-divider"></span>
-                                <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkPrompt()"><i class="fas fa-link"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Insert Image" onclick="alert('Image inserted into description.')"><i class="fas fa-image"></i></button>
-                                <button type="button" class="desc-tool-btn" title="Code" onclick="wrapText('descriptionInput', '<code>', '</code>')"><i class="fas fa-code"></i></button>
+                            <!-- Interactive Formatting Toolbar matching mockup -->
+                            <div class="desc-editor-container">
+                                <div class="desc-toolbar">
+                                    <select class="desc-paragraph-select" onchange="formatDoc('formatBlock', this.value); this.selectedIndex=0;" title="Text Format">
+                                        <option value="p">Paragraph</option>
+                                        <option value="h1">Heading 1</option>
+                                        <option value="h2">Heading 2</option>
+                                        <option value="h3">Heading 3</option>
+                                        <option value="blockquote">Quote Block</option>
+                                    </select>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" id="btnBold" title="Bold (Ctrl+B)" onclick="formatDoc('bold')">
+                                        <i class="fas fa-bold"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnItalic" title="Italic (Ctrl+I)" onclick="formatDoc('italic')">
+                                        <i class="fas fa-italic"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" id="btnUnderline" title="Underline (Ctrl+U)" onclick="formatDoc('underline')">
+                                        <i class="fas fa-underline"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Bullet List" onclick="formatDoc('insertUnorderedList')">
+                                        <i class="fas fa-list-ul"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Numbered List" onclick="formatDoc('insertOrderedList')">
+                                        <i class="fas fa-list-ol"></i>
+                                    </button>
+                                    
+                                    <span class="desc-toolbar-divider"></span>
+                                    
+                                    <button type="button" class="desc-tool-btn" title="Insert Link" onclick="insertLinkInDoc()">
+                                        <i class="fas fa-link"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Insert Image" onclick="insertImageInDoc()">
+                                        <i class="fas fa-image"></i>
+                                    </button>
+                                    <button type="button" class="desc-tool-btn" title="Code Format" onclick="formatCodeBlock()">
+                                        <i class="fas fa-code"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Live Rich Editable Content Area -->
+                                <div class="desc-wysiwyg-content" id="wysiwygEditor" contenteditable="true" placeholder="Write detailed product description..." oninput="syncEditorToTextarea()">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</div>
+                                
+                                <!-- Hidden form textarea synchronized for PHP $_POST['description'] -->
+                                <textarea name="description" id="descriptionInput" style="display: none;">Indulge in effortless sophistication with the Royal Collection. Cut from superior hand-picked textiles, this piece balances modern comfort with classical grandeur.</textarea>
+                            </div>
+                        </div>
+
+                        <!-- 5. Product Highlights Card (Matches mockup exactly with drag grip, icons, trash, + Add Highlight, Max 10) -->
+                        <div class="padd-card padd-highlights-card" id="highlightsCard">
+                            <div class="padd-card-header">
+                                <div class="padd-card-title-left">
+                                    <div class="padd-card-icon" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(168, 85, 247, 0.2)); color: #7C3AED;">
+                                        <i class="fas fa-star"></i>
+                                    </div>
+                                    <div>
+                                        <h2 class="padd-card-title">Product Highlights</h2>
+                                        <p class="padd-card-sub">Add key features of this product (shown on product page)</p>
+                                    </div>
+                                </div>
+                                <span class="highlight-count-pill" id="highlightCounterBadge" style="font-size: 12px; font-weight: 700; color: #7C3AED; background: #F3E8FF; padding: 4px 10px; border-radius: 9999px;">
+                                    <i class="fas fa-list-check" style="margin-right: 4px;"></i> <span id="highlightCountNumber">6</span>/10 Highlights
+                                </span>
                             </div>
 
-                            <textarea name="description" id="descriptionInput" class="padd-textarea-desc" placeholder="Write detailed product description..."></textarea>
+                            <div class="highlight-items-list" id="highlightItemsList">
+                                <!-- Default Item 1 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #EDE9FE; color: #7C3AED;"><i class="fas fa-seedling"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Premium Cotton Fabric" placeholder="e.g. 100% Pure Organic Cotton" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 2 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #E0E7FF; color: #4F46E5;"><i class="fas fa-feather-alt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Comfortable Regular Fit" placeholder="e.g. Breathable tailored silhouette" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 3 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #FCE7F3; color: #DB2777;"><i class="fas fa-palette"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Elegant Solid Color Palette" placeholder="e.g. Vibrant rich color contrast" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 4 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #FEF3C7; color: #D97706;"><i class="fas fa-tshirt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Half Sleeve Design" placeholder="e.g. Modern collar & placket" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 5 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #CCFBF1; color: #0D9488;"><i class="fas fa-soap"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Easy Machine Wash Care" placeholder="e.g. Hand & gentle machine wash" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+
+                                <!-- Default Item 6 -->
+                                <div class="highlight-row-item">
+                                    <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+                                    <div class="hl-feature-icon" style="background: #DCFCE7; color: #16A34A;"><i class="fas fa-shield-alt"></i></div>
+                                    <input type="text" name="highlights[]" class="hl-input-field" value="Perfect for Casual & Festive Wear" placeholder="e.g. Durable double-stitched hem" maxlength="120" oninput="updateHighlightCounter()">
+                                    <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Action Row with "+ Add Highlight" and "Max 10 highlights" -->
+                            <div class="highlight-bottom-actions" style="display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(139, 92, 246, 0.2);">
+                                <button type="button" class="btn-add-highlight" id="btnAddHighlight" onclick="addNewHighlightRow()">
+                                    <i class="fas fa-plus" style="margin-right: 6px;"></i> Add Highlight
+                                </button>
+                                <span class="highlight-max-hint" style="font-size: 12px; color: #8C7866; font-weight: 500;">
+                                    <i class="fas fa-info-circle" style="color: #7C3AED; margin-right: 4px;"></i> Max 10 highlights
+                                </span>
+                            </div>
                         </div>
 
                     </div>
@@ -1074,81 +1868,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                                 </div>
                             </div>
 
-                            <!-- Cloud Upload Dropzone -->
-                            <div class="padd-dropzone" onclick="document.getElementById('multiImageInput').click();">
+                            <!-- Cloud Upload Dropzone with Multiple Image Support -->
+                            <div class="padd-dropzone" id="imageDropzone" onclick="document.getElementById('multiImageInput').click();">
                                 <div class="padd-dropzone-cloud-icon"><i class="fas fa-cloud-upload-alt"></i></div>
-                                <div class="padd-dropzone-title">Drag & Drop Images Here</div>
-                                <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12.5px;">or <span class="click-browse">click to browse</span></div>
-                                <div class="padd-dropzone-sub">
-                                    <i class="fas fa-check-circle"></i> Supports: JPG, PNG, WebP | Max Size: 5MB per image
+                                <div class="padd-dropzone-title">Drag &amp; Drop Multiple Images Here</div>
+                                <div class="padd-dropzone-title" style="font-weight: 500; font-size: 12px; margin-top: 2px;">
+                                    or <span class="click-browse" style="font-weight: 700; text-decoration: underline;">browse multiple files</span>
+                                </div>
+                                <div class="padd-dropzone-sub" style="margin-top: 6px;">
+                                    <i class="fas fa-check-circle" style="color: #10B981;"></i> Supports multiple: JPG, PNG, WebP | Max: 5MB
                                 </div>
                             </div>
-                            <input type="file" name="product_images[]" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
+                            <input type="file" id="multiImageInput" style="display: none;" multiple accept="image/*" onchange="handleMultiImageSelect(this)">
                             <input type="hidden" name="primary_image_index" id="primaryImageIndex" value="0">
+
+                            <!-- Top action bar above gallery preview -->
+                            <div id="galleryActionsBar" style="display: none; align-items: center; justify-content: space-between; margin-top: 14px; padding: 6px 4px;">
+                                <span style="font-size: 12px; font-weight: 700; color: #4B5563;">
+                                    <i class="fas fa-images" style="color: #7C3AED; margin-right: 4px;"></i> Uploaded (<span id="galleryUploadedCount">0</span> images)
+                                </span>
+                                <button type="button" onclick="document.getElementById('multiImageInput').click();" style="background: #F3E8FF; border: 1px dashed #A78BFA; color: #6D28D9; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                                    <i class="fas fa-plus"></i> Add More
+                                </button>
+                            </div>
 
                             <!-- Gallery Preview Grid matching mockup 2 -->
                             <div class="padd-gallery-preview-grid" id="galleryPreviewGrid">
                                 <!-- Populated dynamically when user uploads or selects images -->
                             </div>
-
                         </div>
 
-                        <!-- 2. Product Status Card -->
-                        <div class="padd-card">
-                            <div class="padd-card-header" style="margin-bottom: 14px;">
-                                <div class="padd-card-title-left">
-                                    <div class="padd-card-icon"><i class="fas fa-cog"></i></div>
-                                    <div>
-                                        <h2 class="padd-card-title">Product Status</h2>
-                                        <p class="padd-card-sub">Set product visibility and featured status</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Status Select -->
-                            <div class="padd-field-group">
-                                <label class="padd-label" for="pStatus">Status <span class="req">*</span></label>
-                                <div class="padd-input-wrap">
-                                    <i class="fas fa-circle field-icon" style="color: #16a34a;"></i>
-                                    <select name="status" id="pStatus" required>
-                                        <option value="active" selected>Active</option>
-                                        <option value="draft">Draft</option>
-                                        <option value="archived">Archived</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <!-- Featured Product Toggle -->
-                            <div class="padd-setting-row">
-                                <div class="padd-setting-left">
-                                    <i class="fas fa-star" style="color: #c59b27; font-size: 15px;"></i>
-                                    <div>
-                                        <div class="padd-setting-title">Featured Product</div>
-                                        <div class="padd-setting-sub">Show this product in featured section</div>
-                                    </div>
-                                </div>
-                                <label class="switch-toggle">
-                                    <input type="checkbox" name="is_featured" value="1" checked>
-                                    <span class="switch-slider"></span>
-                                </label>
-                            </div>
-
-                            <!-- Allow Reviews Toggle -->
-                            <div class="padd-setting-row">
-                                <div class="padd-setting-left">
-                                    <i class="far fa-comment-dots" style="color: #9d7524; font-size: 15px;"></i>
-                                    <div>
-                                        <div class="padd-setting-title">Allow Reviews</div>
-                                        <div class="padd-setting-sub">Allow customers to review this product</div>
-                                    </div>
-                                </div>
-                                <label class="switch-toggle">
-                                    <input type="checkbox" name="allow_reviews" value="1" checked>
-                                    <span class="switch-slider"></span>
-                                </label>
-                            </div>
-
-                        </div>
+                        <!-- Product Status Default Values (Active, Featured, Reviews) -->
+                        <input type="hidden" name="status" value="active">
+                        <input type="hidden" name="is_featured" value="1">
+                        <input type="hidden" name="allow_reviews" value="1">
 
                         <!-- 3. Additional Settings Card -->
                         <div class="padd-card">
@@ -1242,6 +1995,97 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    // Product Name Live Spell Checker & AI Summary Handler
+    var spellDebounceTimer = null;
+    var currentSpellSuggestion = '';
+
+    
+    function promptBulkItems() {
+        var items = prompt('Enter multiple item / variant names separated by commas (e.g. Cotton Shirt, Linen Kurti, Silk Sherwani):');
+        if (items && items.trim()) {
+            var pName = document.getElementById('pName');
+            if (pName) {
+                pName.value = items.trim();
+                handleProductNameInput(pName.value);
+            }
+        }
+    }
+
+    function handleProductNameInput(val) {
+        clearTimeout(spellDebounceTimer);
+        var badge = document.getElementById('spellCheckBadge');
+        var pill = document.getElementById('spellSuggestionPill');
+        if (badge) badge.style.display = 'none';
+        if (pill) pill.style.display = 'none';
+
+        if (!val || val.trim().length < 3) return;
+
+        // Debounce spell correction check
+        spellDebounceTimer = setTimeout(function() {
+            checkAndAutoCorrectSpelling(val);
+        }, 800);
+
+        // Also trigger summary AI debounce
+        debounceAiSummary(val);
+    }
+
+    function checkAndAutoCorrectSpelling(val) {
+        if (!val || val.trim().length < 2) return;
+
+        fetch('<?= base_url("api/v1/ai/spell_check_product_name.php") ?>', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'name=' + encodeURIComponent(val)
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            if (data && data.success && data.has_correction && data.corrected) {
+                var nameInput = document.getElementById('pName');
+                var badge = document.getElementById('spellCheckBadge');
+                var pill = document.getElementById('spellSuggestionPill');
+                var text = document.getElementById('spellSuggestionText');
+
+                currentSpellSuggestion = data.corrected;
+
+                // If user stopped typing, auto-replace smoothly
+                if (nameInput && nameInput.value.trim().toLowerCase() === val.trim().toLowerCase()) {
+                    nameInput.value = data.corrected;
+                    if (badge) {
+                        badge.style.display = 'inline-flex';
+                        setTimeout(function() { badge.style.display = 'none'; }, 3000);
+                    }
+                    // Trigger summary update with clean spelling
+                    triggerAiSummary();
+                } else if (pill && text) {
+                    text.textContent = 'Fix to: ' + data.corrected;
+                    pill.style.display = 'inline-flex';
+                }
+            }
+        })
+        .catch(function(err) { console.error('Spellcheck error:', err); });
+    }
+
+    function autoCorrectSpellNameNow(val) {
+        if (!val || val.trim().length < 2) return;
+        checkAndAutoCorrectSpelling(val);
+    }
+
+    function acceptSpellSuggestion() {
+        if (currentSpellSuggestion) {
+            var nameInput = document.getElementById('pName');
+            var pill = document.getElementById('spellSuggestionPill');
+            var badge = document.getElementById('spellCheckBadge');
+
+            if (nameInput) nameInput.value = currentSpellSuggestion;
+            if (pill) pill.style.display = 'none';
+            if (badge) {
+                badge.style.display = 'inline-flex';
+                setTimeout(function() { badge.style.display = 'none'; }, 2500);
+            }
+            triggerAiSummary();
+        }
+    }
+
     // AI Auto-Generated Summary & Description Engine
     var aiDebounceTimer = null;
     function debounceAiSummary(val) {
@@ -1280,8 +2124,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                         summaryInput.style.borderColor = '#10B981';
                         setTimeout(function() { summaryInput.style.borderColor = ''; }, 1200);
                     }
-                    if (descInput && (!descInput.value || descInput.value.trim() === '')) {
-                        descInput.value = data.description || '';
+                    if (descInput) {
+                        var editor = document.getElementById('wysiwygEditor');
+                        if (editor && (!editor.textContent || editor.textContent.trim() === '' || editor.textContent.includes('Indulge in effortless sophistication'))) {
+                            editor.innerHTML = '<p>' + (data.description || '') + '</p>';
+                            descInput.value = editor.innerHTML;
+                        } else if (!descInput.value || descInput.value.trim() === '') {
+                            descInput.value = data.description || '';
+                            if (editor) editor.innerHTML = '<p>' + descInput.value + '</p>';
+                        }
                     }
                 }
             })
@@ -1296,27 +2147,157 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             });
     }
 
-    // Automatic Category-Based Unique SKU Generation
+    // Automatic Category-Based 12-Character Unique SKU Generation
+    // Triggered ONLY when a Category is selected (not on typing product name)
     function handleCategorySelect(sel) {
-        var opt = sel.options[sel.selectedIndex];
-        var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
-        if (!catName || catName.includes('Select')) return;
+        if (!sel) sel = document.getElementById('pCategory');
+        if (!sel) return;
 
+        var opt = sel.options ? sel.options[sel.selectedIndex] : null;
+        var catName = opt ? (opt.getAttribute('data-name') || opt.text || '') : '';
+        var catVal = sel.value || '';
         var skuInput = document.getElementById('pSku');
-        if (skuInput) {
-            skuInput.placeholder = 'Generating unique code...';
+        if (!skuInput) return;
+
+        // If no category selected, do not show any SKU code
+        if (!catVal || catName.includes('Select') || catName.trim() === '') {
+            skuInput.value = '';
+            skuInput.placeholder = 'Select category to generate 12-digit SKU';
+            if (sel && sel.tagName === 'SELECT') {
+                sel.focus();
+                sel.style.borderColor = '#C59B27';
+                setTimeout(function() { sel.style.borderColor = ''; }, 1200);
+            }
+            return;
         }
 
-        fetch('<?= base_url('api/v1/sku/generate.php') ?>?category_name=' + encodeURIComponent(catName))
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data && data.sku && skuInput) {
-                    skuInput.value = data.sku;
-                }
-            })
-            .catch(function(e) {
-                console.error('SKU gen error:', e);
-            });
+        var catLower = catName.toLowerCase().trim();
+        var prefix = '';
+
+        // Detect 3-letter prefix solely from selected Category
+        if (catLower.includes('blazer') || catLower.includes('balesar') || catLower.includes('coat')) prefix = 'BLZ';
+        else if (catLower.includes('kurti') || catLower.includes('kurta')) prefix = 'KUR';
+        else if (catLower.includes('tishrt') || catLower.includes('t-shirt') || catLower.includes('tshirt') || catLower.includes('polo')) prefix = 'TSH';
+        else if (catLower.includes('saree') || catLower.includes('sari')) prefix = 'SAR';
+        else if (catLower.includes('lehenga') || catLower.includes('choli')) prefix = 'LEH';
+        else if (catLower.includes('shirt')) prefix = 'SHT';
+        else if (catLower.includes('dress') || catLower.includes('gown')) prefix = 'DRS';
+        else if (catLower.includes('suit')) prefix = 'SUT';
+        else if (catLower.includes('tradition') || catLower.includes('ethnic')) prefix = 'TRA';
+        else if (catLower.includes('shoe') || catLower.includes('footwear') || catLower.includes('jooti')) prefix = 'SHO';
+        else if (catLower.includes('bag') || catLower.includes('purse') || catLower.includes('clutch')) prefix = 'BAG';
+        else if (catLower.includes('kid') || catLower.includes('child')) prefix = 'KID';
+        else if (catLower.includes('women') || catLower.includes('woman')) prefix = 'WOM';
+        else if (catLower.includes('men') || catLower.includes('man')) prefix = 'MEN';
+        else {
+            var cleanCat = catName.replace(/[^a-zA-Z]/g, '').toUpperCase();
+            prefix = cleanCat.substring(0, 3);
+        }
+
+        if (!prefix || prefix.length < 3) {
+            prefix = ((prefix || 'TTX') + 'XXX').substring(0, 3);
+        }
+        prefix = prefix.toUpperCase();
+
+        var year = new Date().getFullYear();
+
+        // Visual loading feedback
+        skuInput.style.borderColor = '#C59B27';
+        skuInput.style.background = '#FAF7EE';
+
+        // Query server for exact 12-character unique sequence (e.g. BLZ-2026-003)
+        var apiEndpoints = [
+            '../api/v1/sku/generate.php',
+            '/api/v1/sku/generate.php',
+            (window.BASE_URL ? window.BASE_URL.replace(/\/+$/, '') : window.location.origin) + '/api/v1/sku/generate.php'
+        ];
+
+        function tryFetchSku(idx) {
+            if (idx >= apiEndpoints.length) {
+                // Offline fallback: exactly 12 characters (3 + 1 + 4 + 1 + 3 = 12)
+                skuInput.value = prefix + '-' + year + '-001';
+                skuInput.style.borderColor = '';
+                skuInput.style.background = '';
+                return;
+            }
+            var endpoint = apiEndpoints[idx];
+            if (!endpoint) return tryFetchSku(idx + 1);
+
+            var queryParams = '?category_name=' + encodeURIComponent(catName) +
+                              '&prefix=' + encodeURIComponent(prefix) +
+                              '&t=' + Date.now();
+
+            fetch(endpoint + queryParams)
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(data) {
+                    if (data && data.sku) {
+                        skuInput.value = data.sku;
+                        skuInput.style.borderColor = '#10B981';
+                        skuInput.style.background = '#F0FDF4';
+                        setTimeout(function() {
+                            skuInput.style.borderColor = '';
+                            skuInput.style.background = '';
+                        }, 1200);
+                    }
+                })
+                .catch(function() {
+                    tryFetchSku(idx + 1);
+                });
+        }
+
+        tryFetchSku(0);
+    }
+
+    // Attach automated category event listeners ONLY (never on typing product name)
+    document.addEventListener('DOMContentLoaded', function() {
+        var catSel = document.getElementById('pCategory');
+        if (catSel) {
+            catSel.addEventListener('change', function() { handleCategorySelect(this); });
+            // Only trigger if an actual category is already pre-selected
+            if (catSel.value && catSel.selectedIndex > 0) {
+                handleCategorySelect(catSel);
+            }
+        }
+    });
+
+    // Standard size price increments: S (+5), M (+10), L (+15), XL (+20), XXL (+25), custom (+30)
+    const SIZE_INCREMENTS = {
+        'S': 5.0,
+        'M': 10.0,
+        'L': 15.0,
+        'XL': 20.0,
+        'XXL': 25.0,
+        'XS': 0.0,
+        '3XL': 30.0
+    };
+
+    function onSizePriceManualChange(size) {
+        var input = document.getElementById('variantPrice_' + size);
+        if (input) {
+            input.setAttribute('data-user-edited', 'true');
+            input.style.borderColor = '#B68620';
+            input.style.backgroundColor = '#FFFDF5';
+        }
+    }
+
+    function syncSizePricesFromBase(sellingPrice) {
+        var base = parseFloat(sellingPrice) || 0;
+        if (base <= 0) return;
+
+        var priceInputs = document.querySelectorAll('.variant-price-input');
+        priceInputs.forEach(function(inp) {
+            var sz = inp.getAttribute('data-size');
+            var isUserEdited = inp.getAttribute('data-user-edited') === 'true';
+            // Only update if not manually edited by user or field is currently empty
+            if (!isUserEdited || !inp.value || parseFloat(inp.value) === 0) {
+                var inc = SIZE_INCREMENTS[sz] !== undefined ? SIZE_INCREMENTS[sz] : 10.0;
+                var calculated = (base + inc).toFixed(2);
+                inp.value = calculated;
+            }
+        });
     }
 
     // Discount percentage auto-calculation
@@ -1329,6 +2310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
 
         if (sale > 0 && reg > 0) {
             sellingInput.value = sale.toFixed(2);
+            syncSizePricesFromBase(sale);
             if (reg > sale) {
                 var pct = Math.round(((reg - sale) / reg) * 100);
                 tipBox.style.background = '#ECFDF5';
@@ -1341,6 +2323,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             }
         } else if (reg > 0) {
             sellingInput.value = reg.toFixed(2);
+            syncSizePricesFromBase(reg);
             tipBox.style.background = '#FDF9F2';
             tipBox.style.borderColor = '#F0E3D1';
             tipText.textContent = 'If you are running a discount, set the original price higher than the selling price.';
@@ -1365,7 +2348,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         if (cb && cb.parentElement) {
             cb.parentElement.classList.toggle('active', checked);
         }
+        if (checked) {
+            var pInp = document.getElementById('variantPrice_' + size);
+            if (pInp && (!pInp.value || parseFloat(pInp.value) === 0)) {
+                var base = parseFloat(document.getElementById('pSellingPrice') ? document.getElementById('pSellingPrice').value : 0) || 0;
+                if (base > 0) {
+                    var inc = SIZE_INCREMENTS[size] !== undefined ? SIZE_INCREMENTS[size] : 10.0;
+                    pInp.value = (base + inc).toFixed(2);
+                }
+            }
+        }
         recalcTotalVariantStock();
+        // Dynamically update Color Variants dropdown sizes
+        syncColorVariantsWithSelectedSizes();
     }
 
     function recalcTotalVariantStock() {
@@ -1382,18 +2377,469 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    // Color Dictionary for Automatic Name Detection
+    const COLOR_DICTIONARY = [
+        { name: "Pure White", hex: "#FFFFFF" },
+        { name: "Snow White", hex: "#FFFAFA" },
+        { name: "Ivory Silk", hex: "#FFFFF0" },
+        { name: "Cream", hex: "#FFFDD0" },
+        { name: "Champagne Gold", hex: "#F7E7CE" },
+        { name: "Antique Gold", hex: "#C9A227" },
+        { name: "Royal Gold", hex: "#D4AF37" },
+        { name: "Metallic Gold", hex: "#FFD700" },
+        { name: "Mustard Yellow", hex: "#E1AD01" },
+        { name: "Golden Yellow", hex: "#FBBF24" },
+        { name: "Amber", hex: "#F59E0B" },
+        { name: "Sunset Orange", hex: "#F97316" },
+        { name: "Rust Copper", hex: "#B45309" },
+        { name: "Coral Peach", hex: "#FB7185" },
+        { name: "Crimson Red", hex: "#DC2626" },
+        { name: "Ruby Red", hex: "#991B1B" },
+        { name: "Maroon Velvet", hex: "#800000" },
+        { name: "Burgundy Wine", hex: "#831843" },
+        { name: "Rose Pink", hex: "#F43F5E" },
+        { name: "Hot Pink", hex: "#EC4899" },
+        { name: "Pastel Pink", hex: "#F472B6" },
+        { name: "Blush Lilac", hex: "#E879F9" },
+        { name: "Lavender Violet", hex: "#A855F7" },
+        { name: "Royal Purple", hex: "#7C3AED" },
+        { name: "Deep Violet", hex: "#5B21B6" },
+        { name: "Indigo", hex: "#4338CA" },
+        { name: "Electric Indigo", hex: "#4400FF" },
+        { name: "Cobalt Blue", hex: "#0047AB" },
+        { name: "Royal Blue", hex: "#4169E1" },
+        { name: "Royal Navy Blue", hex: "#162D88" },
+        { name: "Navy Blue", hex: "#1E3A8A" },
+        { name: "Midnight Blue", hex: "#0F172A" },
+        { name: "Sapphire Blue", hex: "#2563EB" },
+        { name: "Sky Blue", hex: "#38BDF8" },
+        { name: "Baby Blue", hex: "#93C5FD" },
+        { name: "Cyan Teal", hex: "#06B6D4" },
+        { name: "Ocean Turquoise", hex: "#0D9488" },
+        { name: "Emerald Green", hex: "#059669" },
+        { name: "Forest Green", hex: "#15803D" },
+        { name: "Olive Green", hex: "#4D7C0F" },
+        { name: "Sage Mint", hex: "#10B981" },
+        { name: "Mint Green", hex: "#34D399" },
+        { name: "Khaki Beige", hex: "#D4C5B9" },
+        { name: "Warm Taupe", hex: "#A89F91" },
+        { name: "Chocolate Brown", hex: "#78350F" },
+        { name: "Espresso", hex: "#451A03" },
+        { name: "Silver Grey", hex: "#9CA3AF" },
+        { name: "Slate Grey", hex: "#64748B" },
+        { name: "Charcoal Grey", hex: "#374151" },
+        { name: "Obsidian Black", hex: "#111827" },
+        { name: "Jet Black", hex: "#000000" }
+    ];
+
+    function hexToRgb(hex) {
+        hex = hex.replace('#', '');
+        if (hex.length === 3) {
+            hex = hex.split('').map(c => c + c).join('');
+        }
+        var intVal = parseInt(hex, 16);
+        return {
+            r: (intVal >> 16) & 255,
+            g: (intVal >> 8) & 255,
+            b: intVal & 255
+        };
+    }
+
+    function getClosestColorName(hex) {
+        var targetRgb = hexToRgb(hex);
+        var closest = COLOR_DICTIONARY[0];
+        var minDistance = Infinity;
+
+        for (var i = 0; i < COLOR_DICTIONARY.length; i++) {
+            var currRgb = hexToRgb(COLOR_DICTIONARY[i].hex);
+            // Euclidean distance in RGB color space
+            var dist = Math.sqrt(
+                Math.pow(targetRgb.r - currRgb.r, 2) +
+                Math.pow(targetRgb.g - currRgb.g, 2) +
+                Math.pow(targetRgb.b - currRgb.b, 2)
+            );
+            if (dist < minDistance) {
+                minDistance = dist;
+                closest = COLOR_DICTIONARY[i];
+            }
+        }
+        return closest.name;
+    }
+
+    function updateColorRow(idx, hexVal) {
+        var swatch = document.getElementById('colorSwatch_' + idx);
+        var hexText = document.getElementById('colorHexText_' + idx);
+        var nameInput = document.getElementById('colorName_' + idx);
+        var tshirtSvg = document.getElementById('tshirtSvg_' + idx);
+
+        if (swatch) swatch.style.backgroundColor = hexVal;
+        if (hexText) hexText.textContent = hexVal.toUpperCase();
+        if (tshirtSvg) tshirtSvg.setAttribute('fill', hexVal);
+
+        // Auto-detect and populate color name based on selected hex
+        var detectedName = getClosestColorName(hexVal);
+        if (nameInput) {
+            nameInput.value = detectedName;
+            // flash highlight animation to show user it auto-updated
+            nameInput.style.transition = 'color 0.2s';
+            nameInput.style.color = '#7C3AED';
+            setTimeout(function() {
+                nameInput.style.color = '#111827';
+            }, 600);
+        }
+    }
+
+    function handleUserAddColorVariantClick() {
+        if (uploadedMasterImageBase64) {
+            showAiColorVariantPrompt(uploadedMasterImageBase64);
+        } else {
+            // Check if there is an image uploaded in galleryPreviewGrid
+            var firstThumb = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box img');
+            if (firstThumb && firstThumb.src) {
+                uploadedMasterImageBase64 = firstThumb.src;
+                showAiColorVariantPrompt(firstThumb.src);
+            } else {
+                // Prompt user to upload clothes product image first
+                alert('⚠️ Please upload a clothing product image first in "Product Images" section above.\nમહેરબાની કરીને પહેલાં પ્રોડક્ટ ઈમેજ અપલોડ કરો જેથી AI કલર વેરિઅન્ટ જનરેટ કરી શકે.');
+                var dropzone = document.getElementById('imageDropzone');
+                if (dropzone) {
+                    dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    dropzone.style.transition = 'all 0.3s ease';
+                    dropzone.style.borderColor = '#8B5CF6';
+                    dropzone.style.boxShadow = '0 0 0 4px rgba(139,92,246,0.3)';
+                    setTimeout(function() {
+                        dropzone.style.borderColor = '';
+                        dropzone.style.boxShadow = '';
+                    }, 2000);
+                }
+            }
+        }
+    }
+
+    function getSelectedSizesList() {
+        var sizes = [];
+        var checkedBoxes = document.querySelectorAll('input[name="sizes[]"]:checked');
+        if (checkedBoxes.length > 0) {
+            checkedBoxes.forEach(function(cb) {
+                if (cb.value) sizes.push(cb.value);
+            });
+        }
+        if (sizes.length === 0) {
+            sizes = ['M'];
+        }
+        return sizes;
+    }
+
+    function buildSizeStockHtml(idx) {
+        var sizes = getSelectedSizesList();
+        var activeSize = sizes[0] || 'M';
+        var totalStock = 0;
+
+        // Dropdown options for selected sizes with real-time < 5 check
+        var optionsHtml = '';
+        var hiddenInputsHtml = '';
+        sizes.forEach(function(sz, sIdx) {
+            var defaultVal = 10;
+            totalStock += defaultVal;
+            var isLow = defaultVal < 5;
+            var label = isLow ? `Size ${sz} (Low Stock - Disabled)` : `Size ${sz}`;
+            optionsHtml += `<option value="${sz}" ${sz === activeSize ? 'selected' : ''} ${isLow ? 'disabled' : ''}>${label}</option>`;
+            hiddenInputsHtml += `<input type="hidden" id="sizeStock_${idx}_${sz}" name="colors[${idx}][sizes][${sz}]" value="${defaultVal}">`;
+        });
+
+        var html = `
+            <div class="color-size-stock-card">
+                <div class="color-size-dropdown-wrap">
+                    <select class="color-size-select" id="sizeSelect_${idx}" onchange="handleVariantSizeChange('${idx}', this.value)" title="Select active size">
+                        ${optionsHtml}
+                    </select>
+                    <div class="color-size-stock-input-box">
+                        <span>Stock:</span>
+                        <input type="number" min="0" id="sizeStockInput_${idx}" value="10" oninput="handleVariantSizeStockInput('${idx}')">
+                    </div>
+                    <span id="lowStockBadge_${idx}" class="color-size-low-badge" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i> Low Stock (&lt; 5)
+                    </span>
+                    <div id="hiddenSizeInputs_${idx}">
+                        ${hiddenInputsHtml}
+                    </div>
+                </div>
+            </div>
+            <div class="color-total-stock-pill" id="totalStockPill_${idx}">
+                <i class="fas fa-box-open color-total-stock-icon"></i>
+                <div>
+                    <div class="color-total-stock-label">Total Stock</div>
+                    <div class="color-total-stock-val" id="totalStockVal_${idx}">${totalStock}</div>
+                </div>
+            </div>
+        `;
+        return html;
+    }
+
+    function handleVariantSizeChange(idx, size) {
+        var hiddenInput = document.getElementById(`sizeStock_${idx}_${size}`);
+        var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        var lowBadge = document.getElementById(`lowStockBadge_${idx}`);
+        if (hiddenInput && stockDisplayInput) {
+            var val = parseInt(hiddenInput.value, 10) || 0;
+            stockDisplayInput.value = val;
+
+            if (val < 5) {
+                if (lowBadge) {
+                    lowBadge.style.display = 'inline-flex';
+                    lowBadge.innerHTML = val === 0 
+                        ? '<i class="fas fa-ban"></i> OUT OF STOCK' 
+                        : `<i class="fas fa-exclamation-triangle"></i> LOW STOCK (${val} Left)`;
+                }
+            } else {
+                if (lowBadge) lowBadge.style.display = 'none';
+            }
+        }
+    }
+
+    function handleVariantSizeStockInput(idx) {
+        var select = document.getElementById(`sizeSelect_${idx}`);
+        var stockDisplayInput = document.getElementById(`sizeStockInput_${idx}`);
+        var lowBadge = document.getElementById(`lowStockBadge_${idx}`);
+        if (!select || !stockDisplayInput) return;
+
+        var activeSize = select.value;
+        var currentVal = parseInt(stockDisplayInput.value, 10);
+        if (isNaN(currentVal)) currentVal = 0;
+
+        var hiddenInput = document.getElementById(`sizeStock_${idx}_${activeSize}`);
+        if (hiddenInput) {
+            hiddenInput.value = currentVal;
+        }
+
+        // Check if stock < 5: Disable size & show low stock badge
+        var opt = select.querySelector(`option[value="${activeSize}"]`);
+        if (currentVal < 5) {
+            if (lowBadge) {
+                lowBadge.style.display = 'inline-flex';
+                lowBadge.innerHTML = currentVal === 0 
+                    ? '<i class="fas fa-ban"></i> OUT OF STOCK' 
+                    : `<i class="fas fa-exclamation-triangle"></i> LOW STOCK (${currentVal} Left)`;
+            }
+            if (opt) {
+                opt.disabled = true;
+                opt.textContent = `Size ${activeSize} (Low Stock: ${currentVal})`;
+            }
+
+            // Automatically dispatch out-of-stock / low-stock email alert to registered email
+            triggerLowStockEmailAlert(idx, activeSize, currentVal);
+        } else {
+            if (lowBadge) lowBadge.style.display = 'none';
+            if (opt) {
+                opt.disabled = false;
+                opt.textContent = `Size ${activeSize}`;
+            }
+        }
+
+        updateRowTotalStock(idx);
+    }
+
+    var _stockAlertDebounce = {};
+    function triggerLowStockEmailAlert(idx, size, stock) {
+        var pNameInput = document.getElementById('pName');
+        var productName = pNameInput ? pNameInput.value.trim() : 'Thread & Tale Couture Cloths';
+        if (!productName) productName = 'Couture Garment';
+
+        // Variant Color Name
+        var colInput = document.querySelector(`input[name="colors[${idx}][name]"]`);
+        var colorName = colInput ? colInput.value.trim() : 'Variant';
+
+        // Variant Image
+        var imgThumb = document.querySelector(`#tshirtWrap_${idx} img`);
+        var imageUrl = imgThumb ? imgThumb.src : '';
+
+        var alertKey = `${productName}_${colorName}_${size}_${stock}`;
+        if (_stockAlertDebounce[alertKey]) return;
+        _stockAlertDebounce[alertKey] = true;
+
+        fetch('../api/v1/notify-low-stock.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                product_name: productName,
+                size: size,
+                color_name: colorName,
+                stock: stock,
+                image_url: imageUrl
+            })
+        }).then(r => r.json()).then(data => {
+            console.log('Low stock alert dispatched to registered email:', data);
+        }).catch(err => console.warn('Alert dispatch note:', err));
+    }
+
+    function updateRowTotalStock(idx) {
+        var inputs = document.querySelectorAll(`input[name^="colors[${idx}][sizes]"]`);
+        var sum = 0;
+        inputs.forEach(function(inp) {
+            var v = parseInt(inp.value, 10);
+            if (!isNaN(v) && v > 0) sum += v;
+        });
+        var valElem = document.getElementById('totalStockVal_' + idx);
+        if (valElem) valElem.textContent = sum;
+    }
+
+    function syncColorVariantsWithSelectedSizes() {
+        var currentSizes = getSelectedSizesList();
+        var allRows = document.querySelectorAll('#colorsContainer .color-variant-row');
+        allRows.forEach(function(row) {
+            var rId = row.id.replace('colorRow_', '');
+            var select = document.getElementById(`sizeSelect_${rId}`);
+            var hiddenContainer = document.getElementById(`hiddenSizeInputs_${rId}`);
+            if (!select || !hiddenContainer) return;
+
+            var prevSelectedSize = select.value;
+            // Preserve existing stock values
+            var existingStock = {};
+            currentSizes.forEach(function(sz) {
+                var inp = document.getElementById(`sizeStock_${rId}_${sz}`);
+                existingStock[sz] = inp ? inp.value : 10;
+            });
+
+            // Rebuild options
+            var optionsHtml = '';
+            var hiddenHtml = '';
+            currentSizes.forEach(function(sz) {
+                var val = existingStock[sz] || 10;
+                optionsHtml += `<option value="${sz}">${sz}</option>`;
+                hiddenHtml += `<input type="hidden" id="sizeStock_${rId}_${sz}" name="colors[${rId}][sizes][${sz}]" value="${val}">`;
+            });
+
+            select.innerHTML = optionsHtml;
+            hiddenContainer.innerHTML = hiddenHtml;
+
+            // Restore selection or pick first
+            if (currentSizes.includes(prevSelectedSize)) {
+                select.value = prevSelectedSize;
+            } else if (currentSizes.length > 0) {
+                select.value = currentSizes[0];
+            }
+            handleVariantSizeChange(rId, select.value);
+            updateRowTotalStock(rId);
+        });
+    }
+
     function addColorRow() {
         var container = document.getElementById('colorsContainer');
-        var idx = container.children.length;
+        var idx = new Date().getTime(); // unique index
+        var defaultHex = '#8B5CF6';
+        var autoName = getClosestColorName(defaultHex);
+        var sizeStockHtml = buildSizeStockHtml(idx);
+
+        // Check if master image is uploaded so we display it instead of blank SVG
+        var currentImgSrc = uploadedMasterImageBase64;
+        if (!currentImgSrc) {
+            var firstThumb = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box img');
+            if (firstThumb && firstThumb.src) {
+                currentImgSrc = firstThumb.src;
+            }
+        }
+
+        var avatarContent = currentImgSrc 
+            ? `<img src="${currentImgSrc}" alt="${autoName}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`
+            : `<svg viewBox="0 0 100 100" fill="${defaultHex}">
+                    <path d="M 32 18 C 36 28 64 28 68 18 L 84 28 L 74 44 L 66 38 L 66 82 C 66 84 64 86 62 86 L 38 86 C 36 86 34 84 34 82 L 34 38 L 26 44 L 16 28 Z" id="tshirtSvg_${idx}"/>
+               </svg>`;
+
         var div = document.createElement('div');
         div.className = 'color-variant-row';
-        div.style.cssText = 'display: flex; align-items: center; gap: 12px; background: #FAF8F5; padding: 10px 14px; border-radius: 12px; border: 1px solid #E8DFD1;';
+        div.id = 'colorRow_' + idx;
         div.innerHTML = `
-            <input type="color" name="colors[${idx}][hex]" value="#9C27B0" style="width: 42px; height: 38px; border: none; border-radius: 8px; cursor: pointer; background: transparent;">
-            <input type="text" name="colors[${idx}][name]" value="" placeholder="Color Name (e.g. Lavender Violet)" class="padd-input" style="flex: 1; height: 38px;">
-            <button type="button" onclick="this.parentElement.remove()" style="background: none; border: none; color: #DC2626; cursor: pointer; font-size: 15px; padding: 6px;"><i class="fas fa-trash-alt"></i></button>
+            <div class="color-row-left">
+                <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
+                <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
+                    ${avatarContent}
+                </div>
+                <div class="color-circle-and-name">
+                    <div class="color-circle-title-row">
+                        <div class="color-circle-dot" id="colorSwatch_${idx}" style="background-color: ${defaultHex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${defaultHex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" onchange="updateColorRow('${idx}', this.value)">
+                        </div>
+                        <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${autoName}" placeholder="Color Name" class="color-name-text" required>
+                    </div>
+                    <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
+                        <span class="dot"></span>
+                        <span id="colorStatusText_${idx}">Active</span>
+                        <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                    </div>
+                </div>
+            </div>
+
+            ${sizeStockHtml}
+
+            <div class="color-action-pill-group">
+                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            </div>
         `;
         container.appendChild(div);
+    }
+
+    function toggleColorVariantStatus(idx) {
+        var textElem = document.getElementById('colorStatusText_' + idx);
+        var pill = textElem ? textElem.closest('.color-status-dropdown-pill') : null;
+        if (!textElem || !pill) return;
+        var dot = pill.querySelector('.dot');
+        if (textElem.textContent.trim() === 'Active') {
+            textElem.textContent = 'Inactive';
+            pill.style.background = '#FEF2F2';
+            pill.style.borderColor = '#FCA5A5';
+            pill.style.color = '#DC2626';
+            if (dot) dot.style.background = '#EF4444';
+        } else {
+            textElem.textContent = 'Active';
+            pill.style.background = '#EDFDF5';
+            pill.style.borderColor = '#A7F3D0';
+            pill.style.color = '#059669';
+            if (dot) dot.style.background = '#10B981';
+        }
+    }
+
+    function duplicateColorRow(idx) {
+        var nameElem = document.getElementById('colorName_' + idx);
+        var hexElem = document.getElementById('colorInput_' + idx);
+        var imgElem = document.querySelector(`input[name="colors[${idx}][image]"]`);
+        var name = (nameElem ? nameElem.value : 'Variant') + ' Copy';
+        var hex = hexElem ? hexElem.value : '#8B5CF6';
+        var img = imgElem ? imgElem.value : '';
+
+        if (img) {
+            addColorRowWithImage(name, hex, img);
+        } else {
+            addColorRow();
+        }
+    }
+
+    function copyColorHex(hex) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(hex).then(function() {
+                alert('Copied ' + hex + ' to clipboard!');
+            });
+        }
+    }
+
+    function previewColorInModal(idx) {
+        var hexInput = document.getElementById('colorInput_' + idx);
+        var nameInput = document.getElementById('colorName_' + idx);
+        var hex = hexInput ? hexInput.value : '#162D88';
+        var name = nameInput ? nameInput.value : 'Color Variant';
+        alert('Color Variant Preview:\n' + name + ' (' + hex + ')');
+    }
+
+    function filterColorVariants(query) {
+        query = (query || '').toLowerCase().trim();
+        var rows = document.querySelectorAll('#colorsContainer .color-variant-row');
+        rows.forEach(function(r) {
+            var text = r.textContent.toLowerCase();
+            var input = r.querySelector('.color-name-input');
+            if (input) text += ' ' + input.value.toLowerCase();
+            r.style.display = (!query || text.indexOf(query) !== -1) ? 'flex' : 'none';
+        });
     }
 
     function addCustomSizePrompt() {
@@ -1404,18 +2850,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             var btn = document.querySelector('.btn-custom-size');
             
             var label = document.createElement('label');
-            label.className = 'size-pill-label';
+            label.className = 'size-pill-label active';
             label.innerHTML = '<input type="checkbox" name="sizes[]" value="' + size + '" checked onchange="toggleSizeStockBox(\'' + size + '\', this.checked)"><span>' + size + '</span>';
             row.insertBefore(label, btn);
+
+            var base = parseFloat(document.getElementById('pSellingPrice') ? document.getElementById('pSellingPrice').value : 0) || 0;
+            var inc = SIZE_INCREMENTS[size] !== undefined ? SIZE_INCREMENTS[size] : 30.0;
+            var initPrice = base > 0 ? (base + inc).toFixed(2) : '';
 
             var grid = document.getElementById('variantStockGrid');
             var box = document.createElement('div');
             box.className = 'variant-stock-item';
             box.id = 'stockBox_' + size;
-            box.innerHTML = '<div class="variant-stock-title">Size ' + size + '</div><input type="number" min="0" name="variant_stock[' + size + ']" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">';
+            box.innerHTML = `
+                <div class="variant-stock-title"><i class="fas fa-tag" style="color:#B68620; font-size:10px;"></i> Size ${size}</div>
+                <div class="variant-input-group">
+                    <label class="variant-input-label">Price (₹)</label>
+                    <input type="number" step="0.01" min="0" name="variant_price[${size}]" id="variantPrice_${size}" value="${initPrice}" class="variant-price-input" placeholder="₹0.00" data-size="${size}" data-user-edited="false" oninput="onSizePriceManualChange('${size}')">
+                </div>
+                <div class="variant-input-group" style="margin-bottom:0;">
+                    <label class="variant-input-label">Stock Qty</label>
+                    <input type="number" min="0" name="variant_stock[${size}]" id="variantStock_${size}" value="10" class="variant-stock-input" oninput="recalcTotalVariantStock()">
+                </div>
+            `;
             grid.appendChild(box);
 
             recalcTotalVariantStock();
+            syncColorVariantsWithSelectedSizes();
         }
     }
 
@@ -1449,143 +2910,820 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
                 }
             }, false);
         }
+
+        var spInput = document.getElementById('pSellingPrice');
+        if (spInput) {
+            spInput.addEventListener('input', function() {
+                syncSizePricesFromBase(this.value);
+            });
+            spInput.addEventListener('change', function() {
+                syncSizePricesFromBase(this.value);
+            });
+        }
     });
 
+    var uploadedMasterImageBase64 = null;
+    var accumulatedProductFiles = []; // Persistent store for all selected/uploaded files
+
+    function syncAccumulatedFilesToForm() {
+        var form = document.getElementById('productForm') || document.querySelector('form');
+        if (!form) return;
+
+        // Remove old hidden file inputs
+        var oldInputs = form.querySelectorAll('input.synced-product-file');
+        oldInputs.forEach(function(el) { el.remove(); });
+
+        var dt = new DataTransfer();
+        accumulatedProductFiles.forEach(function(f) {
+            dt.items.add(f);
+        });
+
+        // Create or update real form input with all accumulated files
+        var existingReal = document.getElementById('realProductFilesInput');
+        if (!existingReal) {
+            existingReal = document.createElement('input');
+            existingReal.type = 'file';
+            existingReal.name = 'product_images[]';
+            existingReal.id = 'realProductFilesInput';
+            existingReal.multiple = true;
+            existingReal.style.display = 'none';
+            form.appendChild(existingReal);
+        }
+        existingReal.files = dt.files;
+
+        // Update count badge & show/hide action bar
+        var countSpan = document.getElementById('galleryUploadedCount');
+        var actionsBar = document.getElementById('galleryActionsBar');
+        if (countSpan) countSpan.textContent = accumulatedProductFiles.length;
+        if (actionsBar) {
+            actionsBar.style.display = accumulatedProductFiles.length > 0 ? 'flex' : 'none';
+        }
+    }
+
     function handleMultiImageSelect(input) {
-    if (input.files && input.files.length > 0) {
-        var firstFile = input.files[0];
-        if (firstFile && firstFile.name) {
-            // Strip file extension
-            var rawName = firstFile.name.replace(/\.[^/.]+$/, "");
-            // Clean up separators and special symbols
-            var cleanName = rawName.replace(/[-_.]+/g, " ").trim();
-            // Title case formatting
-            cleanName = cleanName.replace(/\b\w/g, function(l){ return l.toUpperCase(); });
-            
-            var nameInput = document.querySelector('input[name="name"]');
-            if (nameInput) {
-                nameInput.value = cleanName;
-                nameInput.style.transition = 'all 0.3s ease';
-                nameInput.style.borderColor = '#10B981';
-                nameInput.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.25)';
-                setTimeout(function() {
-                    nameInput.style.borderColor = '';
-                    nameInput.style.boxShadow = '';
-                }, 1500);
+        if (!input || !input.files || input.files.length === 0) return;
+
+        var newFiles = Array.from(input.files);
+        // Reset picker so same file can be re-selected if needed
+        input.value = '';
+
+        // Validate first new file for garment verification
+        var primaryCandidate = newFiles[0];
+        var valReader = new FileReader();
+        valReader.onload = function(ve) {
+            var base64Data = ve.target.result;
+
+            var dropzone = document.getElementById('imageDropzone');
+            var originalDropzoneHtml = dropzone ? dropzone.innerHTML : '';
+            if (dropzone) {
+                dropzone.innerHTML = `
+                    <div style="padding: 16px 0; text-align: center;">
+                        <i class="fas fa-microchip fa-spin" style="font-size: 28px; color: #8B5CF6; margin-bottom: 8px;"></i>
+                        <div style="font-size: 13px; font-weight: 700; color: #1F2937;">AI Checking Garment Images...</div>
+                        <div style="font-size: 11.5px; color: #6B7280; margin-top: 3px;">કપડાં (Clothing) ની ઇમેજ વેરિફાય થઈ રહી છે...</div>
+                    </div>
+                `;
             }
-        }
-    }
-        var grid = document.getElementById('galleryPreviewGrid');
-        if (input.files && input.files.length > 0) {
-            grid.innerHTML = '';
-            var firstFile = input.files[0];
 
-            for (var i = 0; i < input.files.length; i++) {
-                (function(file, idx) {
-                    var reader = new FileReader();
-                    reader.onload = function(e) {
-                        var box = document.createElement('div');
-                        box.className = 'padd-gallery-thumb-box' + (idx === 0 ? ' is-primary' : '');
-                        box.id = 'thumb_box_' + idx;
-                        box.setAttribute('data-idx', idx);
-                        box.onclick = function() { setPrimaryImage(idx); };
-                        box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
-                            '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (idx === 0 ? 'background:#1c140e;' : 'background:rgba(0,0,0,0.6);') + '">' + (idx === 0 ? 'Main' : 'Gallery') + '</span>' +
-                            '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBox(this)"><i class="fas fa-trash-alt"></i></button>';
-                        grid.appendChild(box);
+            var vfd = new FormData();
+            vfd.append('image_base64', base64Data);
 
-                        // If primary image (idx === 0), trigger AI Vision Name Detection
-                        if (idx === 0) {
-                            runAiProductVisionDetection(file.name, e.target.result);
-                        }
-                    };
-                    reader.readAsDataURL(file);
-                })(input.files[i], i);
-            }
-            document.getElementById('primaryImageIndex').value = '0';
-        }
-    }
+            fetch('<?= base_url('admin/api/validate_garment.php') ?>', { method: 'POST', body: vfd })
+                .then(r => r.json())
+                .then(res => {
+                    if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
 
-    // AI Vision Product Name & Metadata Detection
-    function runAiProductVisionDetection(filename, base64Data) {
-        var nameInput = document.getElementById('pName');
-        if (!nameInput) return;
+                    if (res.success && res.is_garment === false) {
+                        alert('❌ AI Validation Error:\nઆ ઈમેજ કપડાં (Clothing/Garments) ની નથી!\n' +
+                              (res.message || 'માત્ર કપડાં ની ઇમેજ જ અપલોડ કરી શકાશે.'));
+                        return;
+                    }
 
-        // Visual indicator that AI is reading the image
-        var originalPlaceholder = nameInput.placeholder;
-        nameInput.placeholder = '✨ AI analyzing image & generating product name...';
-        nameInput.style.borderColor = '#B68620';
-        nameInput.style.background = '#FAF7EE';
-        nameInput.style.boxShadow = '0 0 12px rgba(182, 134, 32, 0.35)';
-
-        // Pass clean filename and sample image base64
-        var payload = {
-            filename: filename || '',
-            image_base64: base64Data ? base64Data.slice(0, 4000) : ''
+                    // Append new files to accumulated list
+                    newFiles.forEach(function(f) {
+                        accumulatedProductFiles.push(f);
+                    });
+                    renderAccumulatedGalleryPreviews();
+                })
+                .catch(err => {
+                    if (dropzone) dropzone.innerHTML = originalDropzoneHtml;
+                    newFiles.forEach(function(f) {
+                        accumulatedProductFiles.push(f);
+                    });
+                    renderAccumulatedGalleryPreviews();
+                });
         };
+        valReader.readAsDataURL(primaryCandidate);
+    }
 
-        fetch('<?= base_url("api/v1/ai/detect_product_name.php") ?>', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        })
-        .then(function(res) { 
-            return res.text().then(function(text) {
-                try {
-                    return JSON.parse(text.trim());
-                } catch(e) {
-                    console.error('AI API response was not JSON:', text);
-                    return { success: false };
+    function renderAccumulatedGalleryPreviews() {
+        var grid = document.getElementById('galleryPreviewGrid');
+        if (!grid) return;
+
+        grid.innerHTML = '';
+        var pIdxInput = document.getElementById('primaryImageIndex');
+        var primaryIdx = parseInt(pIdxInput ? pIdxInput.value : 0) || 0;
+        if (primaryIdx >= accumulatedProductFiles.length) {
+            primaryIdx = 0;
+            if (pIdxInput) pIdxInput.value = '0';
+        }
+
+        accumulatedProductFiles.forEach(function(file, idx) {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var isPrimary = (idx === primaryIdx);
+                var box = document.createElement('div');
+                box.className = 'padd-gallery-thumb-box' + (isPrimary ? ' is-primary' : '');
+                box.id = 'thumb_box_' + idx;
+                box.setAttribute('data-idx', idx);
+                box.onclick = function() { setPrimaryImage(idx); };
+                box.innerHTML = '<img src="' + e.target.result + '" alt="Upload Preview">' +
+                    '<span class="padd-thumb-main-badge" id="badge_' + idx + '" style="' + (isPrimary ? 'background:#7C3AED;' : 'background:rgba(0,0,0,0.6);') + '">' + (isPrimary ? 'Main' : 'Gallery') + '</span>' +
+                    '<button type="button" class="padd-thumb-trash-btn" onclick="event.stopPropagation(); removeThumbBoxByIdx(' + idx + ')"><i class="fas fa-trash-alt"></i></button>';
+                grid.appendChild(box);
+
+                // If primary image, trigger auto-copy & recolor assistant
+                if (isPrimary) {
+                    uploadedMasterImageBase64 = e.target.result;
+                    updateColorVariantsPreviewWithUploadedImage(e.target.result);
+                    autoGenerateCopyFromImage(file.name, e.target.result);
                 }
-            });
-        })
-        .then(function(data) {
-            if (data && data.success && data.product_name) {
-                // Instantly auto-type or populate the detected product name
-                nameInput.value = data.product_name;
-                nameInput.style.borderColor = '#10B981';
-                nameInput.style.background = '#F0FDF4';
-                nameInput.style.boxShadow = '0 0 14px rgba(16, 185, 129, 0.4)';
+            };
+            reader.readAsDataURL(file);
+        });
 
-                // Trigger change event so any listeners update
-                nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+        syncAccumulatedFilesToForm();
+    }
 
-                setTimeout(function() {
-                    nameInput.style.borderColor = '';
-                    nameInput.style.background = '';
-                    nameInput.style.boxShadow = '';
-                }, 2000);
+    function removeThumbBoxByIdx(idx) {
+        if (idx >= 0 && idx < accumulatedProductFiles.length) {
+            accumulatedProductFiles.splice(idx, 1);
+            renderAccumulatedGalleryPreviews();
+        }
+    }
 
-                // Auto-match category dropdown if available
-                var catSelect = document.getElementById('pCategory');
-                if (catSelect && data.category) {
-                    for (var c = 0; c < catSelect.options.length; c++) {
-                        var optText = catSelect.options[c].text.toUpperCase();
-                        if (optText.includes(data.category.toUpperCase()) || data.category.toUpperCase().includes(optText)) {
-                            catSelect.selectedIndex = c;
-                            if (typeof handleCategorySelect === 'function') {
-                                handleCategorySelect(catSelect);
-                            }
-                            break;
+    // Function to update the small garment preview in Color Variants with uploaded clothes image
+    function updateColorVariantsPreviewWithUploadedImage(imgSrc) {
+        if (!imgSrc) return;
+        var wraps = document.querySelectorAll('.color-avatar-img-wrap, .color-preview-tshirt-wrap');
+        wraps.forEach(function(wrap) {
+            // Only update if it currently contains an SVG (i.e. has not yet been given a specific recolor)
+            if (wrap.querySelector('svg')) {
+                wrap.innerHTML = '<img src="' + imgSrc + '" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">';
+            }
+        });
+    }
+
+    // AI Recolor Assistant Prompt Dialog
+    function showAiColorVariantPrompt(imgSrc) {
+        if (!imgSrc) {
+            var firstThumb = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box img');
+            if (firstThumb && firstThumb.src) {
+                imgSrc = firstThumb.src;
+            }
+        }
+
+        if (imgSrc) {
+            uploadedMasterImageBase64 = imgSrc;
+        }
+
+        let oldModal = document.getElementById('aiRecolorAssistantModal');
+        if (oldModal) {
+            oldModal.remove();
+        }
+
+        let modal = document.createElement('div');
+        modal.id = 'aiRecolorAssistantModal';
+        modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:9999999;';
+        modal.innerHTML = `
+            <div style="background:#FFF; width:640px; max-width:92vw; border-radius:22px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.45); border:1.5px solid #8B5CF6; font-family:'Plus Jakarta Sans',sans-serif;">
+                <div style="background:linear-gradient(135deg, #2E1065 0%, #4C1D95 100%); padding:20px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px solid #8B5CF6;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:38px; height:38px; border-radius:10px; background:rgba(139,92,246,0.3); border:1px solid #C4B5FD; display:flex; align-items:center; justify-content:center; color:#DDD6FE; font-size:17px;">
+                            <i class="fas fa-magic"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:800; font-size:16px; color:#FAF5EE; letter-spacing:0.5px;">AI Color Variant Generator</div>
+                            <div style="font-size:12px; color:#C4B5FD;">તમારે કેવા કલરમાં આ કપડાંની ઇમેજ જનરેટ કરાવવી છે?</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeAiAssistantModal()" style="background:none; border:none; color:#C4B5FD; font-size:24px; cursor:pointer;">&times;</button>
+                </div>
+
+                <div style="padding:24px; max-height:82vh; overflow-y:auto;">
+                    <div style="display:flex; gap:18px; align-items:center; background:#FAF9FD; padding:14px; border-radius:14px; border:1px solid #EDE9FE; margin-bottom:18px;">
+                        <img id="aiAssistantSourcePreview" src="${imgSrc}" style="width:75px; height:95px; object-fit:cover; border-radius:10px; border:1.5px solid #C4B5FD; box-shadow:0 4px 10px rgba(0,0,0,0.08);">
+                        <div style="flex:1;">
+                            <div style="font-weight:700; font-size:13.5px; color:#1F2937; margin-bottom:4px;">✨ Universal Fashion AI Active</div>
+                            <div style="font-size:12px; color:#6B7280; line-height:1.45;">SegFormer Deep Learning મોડલ ફેબ્રિક ડિટેક્ટ કરે છે. સ્કીન, હેર, ચહેરો અને બેકગ્રાઉન્ડ ૧૦૦% સુરક્ષિત રહે છે.</div>
+                            <div id="aiDetectedGarmentsBox" style="margin-top:10px; display:none;">
+                                <div style="font-size:11.5px; font-weight:800; color:#6D28D9; margin-bottom:6px; display:flex; align-items:center; gap:5px;">
+                                    <i class="fas fa-crosshairs"></i> Select Garment to Recolor:
+                                </div>
+                                <div id="aiDetectedGarmentsChips" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Color Batch Selection Bar -->
+                    <div style="background:#FDFBFF; border:1.5px solid #DDD6FE; border-radius:14px; padding:14px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                            <label style="font-size:12.5px; font-weight:800; color:#4C1D95; display:flex; align-items:center; gap:6px;">
+                                <i class="fas fa-layer-group"></i> Multiple Color Variants (એકસાથે ઘણા કલર્સ પસંદ કરો):
+                            </label>
+                            <span id="batchCountBadge" style="background:#8B5CF6; color:#FFF; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px;">0 Selected</span>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="aiMultiColorPills">
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #FCA5A5; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#DC2626" data-name="Crimson Red" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#DC2626;"></span> Crimson Red
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #FED7AA; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#CB9F01" data-name="Mustard Yellow" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#CB9F01;"></span> Mustard Yellow
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #A7F3D0; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#10B981" data-name="Emerald Green" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span> Emerald Green
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #BFDBFE; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#4400FF" data-name="Electric Indigo" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#4400FF;"></span> Electric Indigo
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #93C5FD; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#1D4ED8" data-name="Royal Navy Blue" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#1D4ED8;"></span> Royal Navy
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #DDD6FE; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#8B5CF6" data-name="Lavender Violet" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#8B5CF6;"></span> Lavender
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #D1D5DB; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#000000" data-name="Jet Black" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#000000;"></span> Jet Black
+                            </label>
+                            <label class="ai-batch-chip" style="padding:6px 12px; border-radius:20px; border:1.5px solid #E5E7EB; background:#FFF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                                <input type="checkbox" value="#FFFFFF" data-name="Pure White" onchange="updateBatchSelection()" style="cursor:pointer;">
+                                <span style="width:10px; height:10px; border-radius:50%; background:#FFFFFF; border:1px solid #CCC;"></span> Pure White
+                            </label>
+                        </div>
+                        <button type="button" id="btnRunBatchAi" onclick="generateAndSaveBatchAiVariants()" style="display:none; margin-top:12px; width:100%; height:40px; background:linear-gradient(135deg, #059669 0%, #047857 100%); color:#FFF; font-weight:800; font-size:13.5px; border:none; border-radius:10px; cursor:pointer; align-items:center; justify-content:center; gap:8px;">
+                            <i class="fas fa-magic"></i> Generate &amp; Store All Selected Variants at Once
+                        </button>
+                    </div>
+
+                    <!-- Single / Custom Color Input with Add to Multiple Selection -->
+                    <div style="background:#F9FAFB; border:1.5px dashed #C4B5FD; border-radius:14px; padding:14px; margin-bottom:18px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                            <span style="font-size:12.5px; font-weight:800; color:#4C1D95; display:flex; align-items:center; gap:6px;">
+                                <i class="fas fa-palette"></i> કસ્ટમ કલર બનાવો (Custom Color Picker):
+                            </span>
+                            <button type="button" onclick="addCustomColorToBatchList()" style="background:#EDE9FE; border:1.5px solid #8B5CF6; color:#6D28D9; font-size:11.5px; font-weight:800; border-radius:8px; padding:4px 10px; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                <i class="fas fa-plus-circle"></i> Add to Multiple List
+                            </button>
+                        </div>
+
+                        <!-- Target Color input -->
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:12px;">
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target Color Name:</label>
+                                <input type="text" id="aiAssistantColorName" class="padd-input" style="width:100%; height:40px; font-weight:600;" value="Cyan Teal">
+                            </div>
+                            <div>
+                                <label style="font-size:12px; font-weight:700; color:#374151; display:block; margin-bottom:6px;">Target HEX Color:</label>
+                                <div style="display:flex; gap:10px; align-items:center;">
+                                    <input type="color" id="aiAssistantColorHex" value="#2FA8C6" style="width:40px; height:40px; border-radius:8px; border:1.5px solid #D1D5DB; cursor:pointer;" oninput="onAiTargetColorInput(this.value)" onchange="onAiTargetColorInput(this.value)">
+                                    <input type="text" id="aiAssistantHexText" value="#2FA8C6" class="padd-input" style="flex:1; height:40px; font-family:monospace; font-weight:700;" oninput="onAiTargetHexTextInput(this.value)" onchange="onAiTargetHexTextInput(this.value)">
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btnRunAiAssistant" onclick="generateAiVariantFromUploadedImage()" style="width:100%; height:42px; background:linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color:#FFF; font-weight:700; font-size:13.5px; border:none; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                            <i class="fas fa-sparkles"></i> Generate AI Preview for This Custom Color
+                        </button>
+                    </div>
+
+                    <div id="aiAssistantLoader" style="display:none; text-align:center; padding:18px;">
+                        <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
+                        <div style="margin-top:8px; font-size:13px; font-weight:600; color:#4B5563;">AI Computer Vision Engine is segmenting fabric &amp; generating recolored clothing...</div>
+                    </div>
+
+                    <!-- Side by Side Preview Section -->
+                    <div id="aiAssistantResultSection" style="display:none; margin-top:20px; border-top:1px solid #E5E7EB; padding-top:16px;">
+                        <div style="font-weight:700; font-size:13px; color:#111827; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                            <span>Side-by-Side Comparison:</span>
+                            <span style="font-size:11.5px; color:#059669; font-weight:700;"><i class="fas fa-shield-alt"></i> Model &amp; Background 100% Preserved</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                            <div style="text-align:center;">
+                                <div style="font-size:11.5px; font-weight:700; color:#6B7280; margin-bottom:6px;">Original Image</div>
+                                <img id="aiAssistImgOrig" src="${imgSrc}" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:12px; border:1px solid #E5E7EB;">
+                            </div>
+                            <div style="text-align:center;">
+                                <div style="font-size:11.5px; font-weight:700; color:#8B5CF6; margin-bottom:6px;">Generated Color Variant</div>
+                                <img id="aiAssistImgResult" src="" style="width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:12px; border:2px solid #8B5CF6; box-shadow:0 8px 20px rgba(139,92,246,0.25);">
+                            </div>
+                        </div>
+
+                        <!-- Multi-View Previews Container -->
+                        <div id="aiMultiViewPreviewsContainer" style="display:none; margin-top:14px; background:#F8F7FD; border:1.5px solid #DDD6FE; border-radius:14px; padding:12px 14px;">
+                            <div style="font-size:12px; font-weight:800; color:#5B21B6; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;">
+                                <span><i class="fas fa-images"></i> Multi-View Angles Recolored (<span id="multiViewCountText">0 Views</span>)</span>
+                                <span style="font-size:11px; color:#059669; font-weight:700;"><i class="fas fa-check-circle"></i> All Angles Ready</span>
+                            </div>
+                            <div id="aiMultiViewThumbStrip" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px;"></div>
+                        </div>
+                        <div style="display:flex; gap:12px; margin-top:18px;">
+                            <button type="button" onclick="closeAiAssistantModal()" style="flex:1; height:42px; background:#F3F4F6; border:1px solid #D1D5DB; color:#4B5563; font-weight:700; border-radius:10px; cursor:pointer;">Discard</button>
+                            <button type="button" onclick="approveAndStoreAiVariant()" style="flex:1; height:42px; background:#059669; border:none; color:#FFF; font-weight:700; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                                <i class="fas fa-check"></i> Approve &amp; Add To Color Variants
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.style.display = 'flex';
+
+        selectedTargetGarmentId = null;
+        // Background detect garment instances (Top wear, Bottom wear, Dress, Dupatta)
+        var detectFd = new FormData();
+        detectFd.append('action', 'detect_garments');
+        detectFd.append('image_base64', imgSrc);
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: detectFd })
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success && d.garments && d.garments.length > 0) {
+                    var box = document.getElementById('aiDetectedGarmentsBox');
+                    var chipsContainer = document.getElementById('aiDetectedGarmentsChips');
+                    if (box && chipsContainer) {
+                        chipsContainer.innerHTML = '';
+                        d.garments.forEach(function(g, idx) {
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'ai-garment-select-chip';
+                            btn.dataset.gid = g.garment_id;
+                            var isSelected = (idx === 0);
+                            if (isSelected) selectedTargetGarmentId = g.garment_id;
+                            btn.style.cssText = isSelected 
+                                ? 'padding:5px 12px; border-radius:20px; border:2px solid #6D28D9; background:#7C3AED; color:#FFF; font-size:11px; font-weight:700; cursor:pointer;'
+                                : 'padding:5px 12px; border-radius:20px; border:1.5px solid #DDD6FE; background:#FFF; color:#4C1D95; font-size:11px; font-weight:700; cursor:pointer;';
+                            btn.innerHTML = `<i class="fas fa-tshirt"></i> ${g.label} (${Math.round((g.confidence || 0.95)*100)}%)`;
+                            btn.onclick = function() {
+                                document.querySelectorAll('.ai-garment-select-chip').forEach(c => {
+                                    c.style.borderColor = '#DDD6FE';
+                                    c.style.background = '#FFF';
+                                    c.style.color = '#4C1D95';
+                                });
+                                btn.style.borderColor = '#6D28D9';
+                                btn.style.background = '#7C3AED';
+                                btn.style.color = '#FFF';
+                                selectedTargetGarmentId = g.garment_id;
+                            };
+                            chipsContainer.appendChild(btn);
+                        });
+                        if (d.garments.length > 1) {
+                            box.style.display = 'block';
                         }
                     }
                 }
+            })
+            .catch(() => {});
+    }
 
-                // Auto-fill Highlights summary
-                var summaryInput = document.getElementById('pSummary');
-                var counter = document.getElementById('summaryCounter');
-                if (summaryInput && data.summary && (!summaryInput.value || summaryInput.value.length < 5)) {
-                    summaryInput.value = data.summary;
-                    if (counter) counter.textContent = data.summary.length + '/150';
-                }
+    function addCustomColorToBatchList() {
+        var nameInput = document.getElementById('aiAssistantColorName');
+        var hexInput = document.getElementById('aiAssistantHexText');
+        var name = (nameInput ? nameInput.value.trim() : '') || 'Custom Color';
+        var hex = (hexInput ? hexInput.value.trim() : '') || '#2FA8C6';
+        if (!hex.startsWith('#')) hex = '#' + hex;
+
+        var container = document.getElementById('aiMultiColorPills');
+        if (!container) return;
+
+        // Check if already in list
+        var existing = container.querySelector(`input[value="${hex}"]`);
+        if (existing) {
+            existing.checked = true;
+            updateBatchSelection();
+            alert('Custom Color "' + name + '" is already in the list and has been selected!');
+            return;
+        }
+
+        var label = document.createElement('label');
+        label.className = 'ai-batch-chip';
+        label.style.cssText = 'padding:6px 12px; border-radius:20px; border:2px solid #8B5CF6; background:#F5F3FF; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:6px;';
+        label.innerHTML = `
+            <input type="checkbox" value="${hex}" data-name="${name}" checked onchange="updateBatchSelection()" style="cursor:pointer;">
+            <span style="width:10px; height:10px; border-radius:50%; background:${hex}; border:1px solid #CCC;"></span> ${name}
+        `;
+        container.appendChild(label);
+        updateBatchSelection();
+        alert('✨ Added "' + name + ' (' + hex + ')" to Multiple Color Variants list!');
+    }
+
+    function closeAiAssistantModal() {
+        var modal = document.getElementById('aiRecolorAssistantModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function onAiTargetColorInput(hexVal) {
+        var hexInput = document.getElementById('aiAssistantHexText');
+        var nameInput = document.getElementById('aiAssistantColorName');
+        if (hexInput) hexInput.value = hexVal.toUpperCase();
+        if (nameInput) {
+            var autoName = getClosestColorName(hexVal);
+            nameInput.value = autoName;
+        }
+    }
+
+    function onAiTargetHexTextInput(val) {
+        if (!val.startsWith('#')) val = '#' + val;
+        var colorInput = document.getElementById('aiAssistantColorHex');
+        var nameInput = document.getElementById('aiAssistantColorName');
+        if (/^#[0-9A-F]{6}$/i.test(val)) {
+            if (colorInput) colorInput.value = val;
+            if (nameInput) {
+                var autoName = getClosestColorName(val);
+                nameInput.value = autoName;
             }
-        })
-        .catch(function(err) {
-            console.error('AI Product Name recognition error:', err);
-        })
-        .finally(function() {
-            nameInput.placeholder = originalPlaceholder;
+        }
+    }
+
+    function selectAiColorSuggestion(name, hex) {
+        document.getElementById('aiAssistantColorName').value = name;
+        document.getElementById('aiAssistantColorHex').value = hex;
+        document.getElementById('aiAssistantHexText').value = hex.toUpperCase();
+    }
+
+    function updateBatchSelection() {
+        var checked = document.querySelectorAll('#aiMultiColorPills input[type="checkbox"]:checked');
+        var countBadge = document.getElementById('batchCountBadge');
+        var runBtn = document.getElementById('btnRunBatchAi');
+        if (countBadge) {
+            countBadge.textContent = checked.length + ' Selected';
+        }
+        if (runBtn) {
+            if (checked.length > 0) {
+                runBtn.style.display = 'flex';
+                runBtn.innerHTML = `<i class="fas fa-magic"></i> Generate & Store ${checked.length} Variants at Once`;
+            } else {
+                runBtn.style.display = 'none';
+            }
+        }
+    }
+
+    function getAllUploadedImagesList() {
+        var list = [];
+        var thumbs = document.querySelectorAll('#galleryPreviewGrid .padd-gallery-thumb-box img');
+        thumbs.forEach(function(img) {
+            if (img && img.src && (img.src.startsWith('data:') || img.src.startsWith('http') || img.src.includes('assets/'))) {
+                list.push(img.src);
+            }
         });
+        if (list.length === 0 && uploadedMasterImageBase64) {
+            list.push(uploadedMasterImageBase64);
+        }
+        return list;
+    }
+
+    function generateAndSaveBatchAiVariants() {
+        var checked = document.querySelectorAll('#aiMultiColorPills input[type="checkbox"]:checked');
+        if (checked.length === 0) {
+            alert('Please select at least one color variant.');
+            return;
+        }
+
+        var allImages = getAllUploadedImagesList();
+        if (allImages.length === 0 && !uploadedMasterImageBase64) {
+            alert('Please upload a clothing product image first.');
+            return;
+        }
+
+        var variants = [];
+        checked.forEach(function(cb) {
+            variants.push({
+                hex: cb.value,
+                name: cb.getAttribute('data-name') || getClosestColorName(cb.value)
+            });
+        });
+
+        var btn = document.getElementById('btnRunBatchAi');
+        var loader = document.getElementById('aiAssistantLoader');
+        if (btn) btn.style.display = 'none';
+        if (loader) {
+            loader.style.display = 'block';
+            loader.innerHTML = `
+                <i class="fas fa-circle-notch fa-spin" style="font-size:26px; color:#8B5CF6;"></i>
+                <div style="margin-top:8px; font-size:13px; font-weight:700; color:#4B5563;">
+                    Generating ${variants.length} AI color variants across all view angles and storing them into Color Variants table...
+                </div>
+            `;
+        }
+
+        var fd = new FormData();
+        fd.append('action', 'batch_preview');
+        if (allImages.length > 0) {
+            fd.append('images_base64', JSON.stringify(allImages));
+        } else {
+            fd.append('image_base64', uploadedMasterImageBase64);
+        }
+        fd.append('variants', JSON.stringify(variants));
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (loader) loader.style.display = 'none';
+                if (btn) btn.style.display = 'flex';
+                if (data.success && data.variants && data.variants.length > 0) {
+                    data.variants.forEach(function(v) {
+                        addColorRowWithImage(v.color_name, v.hex, v.image_url, v.gallery || [v.image_url]);
+                    });
+                    closeAiAssistantModal();
+                    alert(`🎉 Success! ${data.variants.length} AI Color Variants with all angle views generated & stored!`);
+                } else {
+                    alert('Error generating batch variants: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                if (loader) loader.style.display = 'none';
+                if (btn) btn.style.display = 'flex';
+                alert('Server error processing batch recolor: ' + err.message);
+            });
+    }
+
+    var currentAiGeneratedData = null;
+
+    function generateAiVariantFromUploadedImage() {
+        var allImages = getAllUploadedImagesList();
+        if (allImages.length === 0 && !uploadedMasterImageBase64) {
+            alert('Please upload a product image first.');
+            return;
+        }
+
+        var colName = document.getElementById('aiAssistantColorName').value;
+        var colHex = document.getElementById('aiAssistantHexText').value;
+
+        var btn = document.getElementById('btnRunAiAssistant');
+        var loader = document.getElementById('aiAssistantLoader');
+        var resSec = document.getElementById('aiAssistantResultSection');
+
+        btn.style.display = 'none';
+        loader.style.display = 'block';
+        resSec.style.display = 'none';
+
+        var fd = new FormData();
+        fd.append('action', 'preview');
+        fd.append('target_hex', colHex);
+        fd.append('color_name', colName);
+        if (allImages.length > 0) {
+            fd.append('images_base64', JSON.stringify(allImages));
+        } else {
+            fd.append('image_base64', uploadedMasterImageBase64);
+        }
+        if (selectedTargetGarmentId) {
+            fd.append('garment_id', selectedTargetGarmentId);
+        }
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                loader.style.display = 'none';
+                btn.style.display = 'flex';
+                if (data.success) {
+                    currentAiGeneratedData = data;
+                    var origSrc = data.original_url ? (data.original_url.startsWith('data:') ? data.original_url : ('../' + data.original_url)) : uploadedMasterImageBase64;
+                    document.getElementById('aiAssistImgOrig').src = origSrc;
+                    document.getElementById('aiAssistImgResult').src = '../' + data.preview_url + '?t=' + new Date().getTime();
+
+                    // Render multi-view strip
+                    var multiBox = document.getElementById('aiMultiViewPreviewsContainer');
+                    var multiStrip = document.getElementById('aiMultiViewThumbStrip');
+                    var countText = document.getElementById('multiViewCountText');
+                    if (data.gallery_previews && data.gallery_previews.length > 1) {
+                        if (multiBox) multiBox.style.display = 'block';
+                        if (countText) countText.textContent = data.gallery_previews.length + ' Views';
+                        if (multiStrip) {
+                            multiStrip.innerHTML = '';
+                            data.gallery_previews.forEach(function(pv, pIdx) {
+                                var vBtn = document.createElement('div');
+                                vBtn.style.cssText = 'flex-shrink:0; cursor:pointer; text-align:center; padding:4px; border:2px solid ' + (pIdx === 0 ? '#8B5CF6' : '#DDD6FE') + '; border-radius:10px; background:#FFF; transition:all 0.2s;';
+                                var vOrigSrc = pv.original_url.startsWith('data:') ? pv.original_url : ('../' + pv.original_url);
+                                var recolorSrc = '../' + pv.preview_url + '?t=' + new Date().getTime();
+                                vBtn.innerHTML = `
+                                    <img src="${recolorSrc}" style="width:65px; height:80px; object-fit:cover; border-radius:6px; display:block;">
+                                    <span style="font-size:10px; font-weight:700; color:#5B21B6; display:block; margin-top:3px;">View ${pIdx + 1}</span>
+                                `;
+                                vBtn.onclick = function() {
+                                    document.getElementById('aiAssistImgOrig').src = vOrigSrc;
+                                    document.getElementById('aiAssistImgResult').src = recolorSrc;
+                                    multiStrip.querySelectorAll('div').forEach(function(d) { d.style.borderColor = '#DDD6FE'; });
+                                    vBtn.style.borderColor = '#8B5CF6';
+                                };
+                                multiStrip.appendChild(vBtn);
+                            });
+                        }
+                    } else if (multiBox) {
+                        multiBox.style.display = 'none';
+                    }
+
+                    resSec.style.display = 'block';
+                } else {
+                    alert('AI Generation error: ' + (data.message || 'Unknown error'));
+                }
+            })
+            .catch(err => {
+                loader.style.display = 'none';
+                btn.style.display = 'flex';
+                alert('Server error generating AI recolor: ' + err.message);
+            });
+    }
+
+    var activeEditingVariantRowId = null;
+
+    function openAiRecolorForVariant(rowId) {
+        activeEditingVariantRowId = rowId;
+        
+        // Find existing row's color & name if present
+        var hexInput = document.getElementById('colorInput_' + rowId);
+        var nameInput = document.getElementById('colorName_' + rowId);
+        var existingHex = hexInput ? hexInput.value : '#DC2626';
+        var existingName = nameInput ? nameInput.value : 'Crimson Red';
+
+        // Check if master image is ready
+        if (!uploadedMasterImageBase64) {
+            var firstThumb = document.querySelector('#galleryPreviewGrid .padd-gallery-thumb-box img');
+            if (firstThumb && firstThumb.src) {
+                uploadedMasterImageBase64 = firstThumb.src;
+            }
+        }
+
+        if (!uploadedMasterImageBase64) {
+            alert('⚠️ Please upload a clothing product image first in "Product Images" section above.\nમહેરબાની કરીને પહેલાં ઉપર પ્રોડક્ટ ઈમેજ અપલોડ કરો જેથી AI દ્વારા કલર વેરિઅન્ટ જનરેટ કરી શકાય.');
+            var dropzone = document.getElementById('imageDropzone');
+            if (dropzone) {
+                dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                dropzone.style.borderColor = '#8B5CF6';
+                dropzone.style.boxShadow = '0 0 0 4px rgba(139,92,246,0.3)';
+                setTimeout(function() {
+                    dropzone.style.borderColor = '';
+                    dropzone.style.boxShadow = '';
+                }, 2000);
+            }
+            return;
+        }
+
+        // Show AI modal
+        showAiColorVariantPrompt(uploadedMasterImageBase64);
+
+        // Prepopulate with this row's color
+        setTimeout(function() {
+            var mName = document.getElementById('aiAssistantColorName');
+            var mHex = document.getElementById('aiAssistantColorHex');
+            var mText = document.getElementById('aiAssistantHexText');
+            if (mName && existingName) mName.value = existingName;
+            if (mHex && existingHex) mHex.value = existingHex;
+            if (mText && existingHex) mText.value = existingHex.toUpperCase();
+        }, 50);
+    }
+
+    function approveAndStoreAiVariant() {
+        if (!currentAiGeneratedData) return;
+
+        var fd = new FormData();
+        fd.append('action', 'approve');
+        fd.append('target_hex', currentAiGeneratedData.target_hex);
+        fd.append('color_name', currentAiGeneratedData.color_name);
+
+        if (currentAiGeneratedData.gallery_previews && currentAiGeneratedData.gallery_previews.length > 0) {
+            var prevList = currentAiGeneratedData.gallery_previews.map(function(p) { return p.preview_url; });
+            fd.append('preview_urls', JSON.stringify(prevList));
+        } else {
+            fd.append('preview_url', currentAiGeneratedData.preview_url);
+        }
+
+        fetch('api/ai_recolor_action.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    var gallery = data.gallery || [data.image_url];
+                    if (activeEditingVariantRowId !== null && document.getElementById('colorRow_' + activeEditingVariantRowId)) {
+                        // Update existing row
+                        var rId = activeEditingVariantRowId;
+                        var swatch = document.getElementById('colorSwatch_' + rId);
+                        if (swatch) swatch.style.backgroundColor = data.hex;
+                        var colInput = document.getElementById('colorInput_' + rId);
+                        if (colInput) colInput.value = data.hex;
+                        var colName = document.getElementById('colorName_' + rId);
+                        if (colName) colName.value = data.color_name;
+                        var colHexTxt = document.getElementById('colorHexText_' + rId);
+                        if (colHexTxt) colHexTxt.textContent = data.hex.toUpperCase();
+
+                        // Update thumbnail preview
+                        var wrap = document.getElementById('tshirtWrap_' + rId);
+                        if (wrap) {
+                            var imgSrc = (data.image_url.startsWith('http://') || data.image_url.startsWith('https://')) ? data.image_url : ('../' + data.image_url.replace(/^\.\.\//, '').replace(/^\//, ''));
+                            wrap.innerHTML = `<img src="${imgSrc}" alt="${data.color_name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">`;
+                        }
+
+                        // Update hidden image and gallery inputs
+                        var hiddenImg = document.querySelector(`input[name="colors[${rId}][image]"]`);
+                        if (hiddenImg) {
+                            hiddenImg.value = data.image_url;
+                        } else {
+                            var infoCol = document.querySelector(`#colorRow_${rId} .color-circle-and-name`);
+                            if (infoCol) {
+                                var newHidden = document.createElement('input');
+                                newHidden.type = 'hidden';
+                                newHidden.name = `colors[${rId}][image]`;
+                                newHidden.value = data.image_url;
+                                infoCol.appendChild(newHidden);
+                            }
+                        }
+                        var hiddenGal = document.querySelector(`input[name="colors[${rId}][gallery]"]`);
+                        if (hiddenGal) {
+                            hiddenGal.value = JSON.stringify(gallery);
+                        } else {
+                            var infoCol2 = document.querySelector(`#colorRow_${rId} .color-circle-and-name`);
+                            if (infoCol2) {
+                                var newHiddenGal = document.createElement('input');
+                                newHiddenGal.type = 'hidden';
+                                newHiddenGal.name = `colors[${rId}][gallery]`;
+                                newHiddenGal.value = JSON.stringify(gallery);
+                                infoCol2.appendChild(newHiddenGal);
+                            }
+                        }
+
+                        closeAiAssistantModal();
+                        alert('✨ Success! Row updated with AI generated ' + data.color_name + ' garment across all ' + gallery.length + ' views!');
+                        activeEditingVariantRowId = null;
+                    } else {
+                        // Add this approved color variant row in Color Variants card with the generated multi-view images
+                        addColorRowWithImage(data.color_name, data.hex, data.image_url, gallery);
+                        closeAiAssistantModal();
+                        alert('✨ Success! ' + data.color_name + ' variant with all ' + gallery.length + ' recolored views has been stored and added to Color Variants!');
+                    }
+                } else {
+                    alert('Error saving variant: ' + data.message);
+                }
+            })
+            .catch(err => {
+                alert('Save error: ' + err.message);
+            });
+    }
+
+    // Function to add a color row with an actual image preview, gallery, and hidden inputs
+    function addColorRowWithImage(name, hex, imgUrl, galleryUrls) {
+        var container = document.getElementById('colorsContainer');
+        var idx = new Date().getTime() + Math.floor(Math.random() * 1000);
+        var sizeStockHtml = buildSizeStockHtml(idx);
+        var div = document.createElement('div');
+        div.className = 'color-variant-row';
+        div.id = 'colorRow_' + idx;
+        var validImgSrc = (imgUrl && (imgUrl.startsWith('http://') || imgUrl.startsWith('https://'))) 
+            ? imgUrl 
+            : ('../' + (imgUrl || '').replace(/^\.\.\//, '').replace(/^\//, ''));
+
+        var galleryArr = Array.isArray(galleryUrls) ? galleryUrls : (imgUrl ? [imgUrl] : []);
+        var galleryJson = JSON.stringify(galleryArr).replace(/"/g, '&quot;');
+        var multiBadge = galleryArr.length > 1 ? `<span style="display:inline-block; font-size:10px; font-weight:700; color:#059669; background:#ECFDF5; border:1px solid #A7F3D0; padding:1px 6px; border-radius:6px;"><i class="fas fa-layer-group"></i> ${galleryArr.length} Views</span>` : '';
+
+        div.innerHTML = `
+            <div class="color-row-left">
+                <input type="checkbox" class="color-row-checkbox" checked title="Select variant">
+                <div class="color-avatar-img-wrap" id="tshirtWrap_${idx}">
+                    <img src="${validImgSrc}" alt="${name}" style="width:100%; height:100%; object-fit:cover; border-radius:10px;">
+                </div>
+                <div class="color-circle-and-name">
+                    <div class="color-circle-title-row">
+                        <div class="color-circle-dot" id="colorSwatch_${idx}" style="background-color: ${hex};" onclick="document.getElementById('colorInput_${idx}').click()" title="Click to pick color">
+                            <input type="color" name="colors[${idx}][hex]" id="colorInput_${idx}" value="${hex}" style="position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px;" onchange="updateColorRow('${idx}', this.value)">
+                        </div>
+                        <input type="text" name="colors[${idx}][name]" id="colorName_${idx}" value="${name}" placeholder="Color Name" class="color-name-text" required>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <div class="color-status-dropdown-pill" onclick="toggleColorVariantStatus('${idx}')" title="Click to toggle status">
+                            <span class="dot"></span>
+                            <span id="colorStatusText_${idx}">Active</span>
+                            <i class="fas fa-chevron-down" style="font-size: 9px; margin-left: 2px;"></i>
+                        </div>
+                        ${multiBadge}
+                    </div>
+                </div>
+                <input type="hidden" name="colors[${idx}][image]" value="${imgUrl}">
+                <input type="hidden" name="colors[${idx}][gallery]" value="${galleryJson}">
+            </div>
+
+            ${sizeStockHtml}
+
+            <div class="color-action-pill-group">
+                <button type="button" class="color-action-icon-btn eye-btn" onclick="previewColorInModal('${idx}')" title="Preview Swatch"><i class="fas fa-eye"></i></button>
+                <button type="button" class="color-action-icon-btn edit-btn" onclick="openAiRecolorForVariant('${idx}')" title="Pick Color with AI"><i class="fas fa-pen"></i></button>
+                <button type="button" class="color-action-icon-btn trash-btn" onclick="this.closest('.color-variant-row').remove()" title="Delete variant"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `;
+        container.appendChild(div);
     }
 
     function setPrimaryImage(idx) {
@@ -1621,6 +3759,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
         }
     }
 
+    // WYSIWYG Live Formatting Engine for Product Description
+    function formatDoc(cmd, val = null) {
+        var editor = document.getElementById('wysiwygEditor');
+        if (editor) editor.focus();
+        document.execCommand(cmd, false, val);
+        syncEditorToTextarea();
+        updateToolbarState();
+    }
+
+    function formatCodeBlock() {
+        var editor = document.getElementById('wysiwygEditor');
+        if (!editor) return;
+        var selection = window.getSelection();
+        if (selection.rangeCount > 0) {
+            var range = selection.getRangeAt(0);
+            var selectedText = range.toString();
+            if (selectedText) {
+                var codeNode = document.createElement('code');
+                codeNode.textContent = selectedText;
+                range.deleteContents();
+                range.insertNode(codeNode);
+            } else {
+                document.execCommand('formatBlock', false, 'pre');
+            }
+        }
+        syncEditorToTextarea();
+    }
+
+    function insertLinkInDoc() {
+        var url = prompt('Enter website link URL:', 'https://');
+        if (url && url.trim()) {
+            formatDoc('createLink', url.trim());
+        }
+    }
+
+    function insertImageInDoc() {
+        var url = prompt('Enter public image URL to embed:', 'https://');
+        if (url && url.trim()) {
+            formatDoc('insertImage', url.trim());
+        }
+    }
+
+    function syncEditorToTextarea() {
+        var editor = document.getElementById('wysiwygEditor');
+        var input = document.getElementById('descriptionInput');
+        if (editor && input) {
+            input.value = editor.innerHTML;
+        }
+    }
+
+    function updateToolbarState() {
+        var btnB = document.getElementById('btnBold');
+        var btnI = document.getElementById('btnItalic');
+        var btnU = document.getElementById('btnUnderline');
+        if (btnB) btnB.classList.toggle('active', document.queryCommandState('bold'));
+        if (btnI) btnI.classList.toggle('active', document.queryCommandState('italic'));
+        if (btnU) btnU.classList.toggle('active', document.queryCommandState('underline'));
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var editor = document.getElementById('wysiwygEditor');
+        if (editor) {
+            ['keyup', 'mouseup', 'click'].forEach(function(evt) {
+                editor.addEventListener(evt, updateToolbarState);
+            });
+        }
+    });
+
     function wrapText(id, before, after) {
         var area = document.getElementById(id);
         if (!area) return;
@@ -1638,6 +3844,183 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_product'])) {
             wrapText('descriptionInput', '<a href="' + url + '" target="_blank">', '</a>');
         }
     }
+
+
+    // =========================================================================
+    // PRODUCT HIGHLIGHTS INTERACTIVE LOGIC (Add, Delete, Max 10, Counter)
+    // =========================================================================
+    var highlightFeatureIcons = [
+        { icon: 'fas fa-seedling', bg: '#EDE9FE', color: '#7C3AED' },
+        { icon: 'fas fa-feather-alt', bg: '#E0E7FF', color: '#4F46E5' },
+        { icon: 'fas fa-palette', bg: '#FCE7F3', color: '#DB2777' },
+        { icon: 'fas fa-tshirt', bg: '#FEF3C7', color: '#D97706' },
+        { icon: 'fas fa-soap', bg: '#CCFBF1', color: '#0D9488' },
+        { icon: 'fas fa-shield-alt', bg: '#DCFCE7', color: '#16A34A' },
+        { icon: 'fas fa-gem', bg: '#F3E8FF', color: '#9333EA' },
+        { icon: 'fas fa-magic', bg: '#FFE4E6', color: '#E11D48' },
+        { icon: 'fas fa-crown', bg: '#FEF9C3', color: '#CA8A04' }
+    ];
+
+    
+    // =========================================================================
+    // AI FASHION VISION & AUTOMATED DESCRIPTION + HIGHLIGHTS GENERATOR
+    // =========================================================================
+    function autoPopulateHighlightsList(highlightsArray) {
+        var list = document.getElementById('highlightItemsList');
+        if (!list || !Array.isArray(highlightsArray) || highlightsArray.length === 0) return;
+
+        list.innerHTML = '';
+        highlightsArray.slice(0, 10).forEach(function(hlText) {
+            addNewHighlightRow(hlText);
+        });
+        updateHighlightCounter();
+    }
+
+    function autoGenerateCopyFromImage(filename, base64Data) {
+        var nameInput = document.getElementById('pName');
+        var currName = nameInput ? nameInput.value.trim() : '';
+
+        // If product name is empty, auto-detect product title from image
+        var pNameParam = currName;
+        if (!pNameParam && filename) {
+            var clean = filename.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+            pNameParam = clean;
+        }
+
+        var fd = new FormData();
+        fd.append('name', pNameParam);
+        fd.append('filename', filename || '');
+        if (base64Data && base64Data.indexOf('data:image') === 0) {
+            fd.append('image_base64', base64Data);
+        }
+
+        var catSel = document.getElementById('pCategory');
+        if (catSel && catSel.selectedIndex > 0) {
+            fd.append('category', catSel.options[catSel.selectedIndex].text);
+        }
+
+        // Visual pulsing indicator on Description & Highlights
+        var editor = document.getElementById('wysiwygEditor');
+        var hCard = document.getElementById('highlightsCard');
+        if (editor) editor.style.opacity = '0.6';
+        if (hCard) hCard.style.opacity = '0.7';
+
+        fetch('<?= base_url("api/v1/ai/generate_summary.php") ?>', {
+            method: 'POST',
+            body: fd
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (res && res.success) {
+                // 1. Auto-fill Product Name if currently empty
+                if (nameInput && (!nameInput.value || nameInput.value.trim() === '')) {
+                    if (res.product_name) {
+                        nameInput.value = res.product_name;
+                        // flash soft gold highlight
+                        nameInput.style.borderColor = '#10B981';
+                        setTimeout(function() { nameInput.style.borderColor = ''; }, 1500);
+                    }
+                }
+
+                // 2. Auto-fill Short Summary
+                var summaryInput = document.getElementById('pSummary');
+                var counter = document.getElementById('summaryCounter');
+                if (summaryInput && res.summary) {
+                    summaryInput.value = res.summary;
+                    if (counter) counter.textContent = res.summary.length + '/150';
+                    summaryInput.style.borderColor = '#10B981';
+                    setTimeout(function() { summaryInput.style.borderColor = ''; }, 1500);
+                }
+
+                // 3. Auto-fill Rich Product Description
+                var descInput = document.getElementById('descriptionInput');
+                if (editor && res.description) {
+                    editor.innerHTML = '<p>' + res.description + '</p>';
+                    if (descInput) descInput.value = editor.innerHTML;
+                    editor.style.borderColor = '#10B981';
+                    setTimeout(function() { editor.style.borderColor = ''; }, 1500);
+                }
+
+                // 4. Auto-fill Product Highlights list
+                if (res.highlights && Array.isArray(res.highlights)) {
+                    autoPopulateHighlightsList(res.highlights);
+                }
+            }
+        })
+        .catch(function(err) {
+            console.error('Auto AI copy generation error:', err);
+        })
+        .finally(function() {
+            if (editor) editor.style.opacity = '1';
+            if (hCard) hCard.style.opacity = '1';
+        });
+    }
+
+    function updateHighlightCounter() {
+        var list = document.getElementById('highlightItemsList');
+        var badge = document.getElementById('highlightCounterBadge');
+        var num = document.getElementById('highlightCountNumber');
+        var addBtn = document.getElementById('btnAddHighlight');
+        if (!list) return;
+
+        var count = list.querySelectorAll('.highlight-row-item').length;
+        if (num) num.textContent = count;
+        if (badge) {
+            badge.style.color = count >= 10 ? '#DC2626' : '#7C3AED';
+            badge.style.background = count >= 10 ? '#FEE2E2' : '#F3E8FF';
+        }
+        if (addBtn) {
+            if (count >= 10) {
+                addBtn.disabled = true;
+                addBtn.style.opacity = '0.5';
+                addBtn.style.cursor = 'not-allowed';
+            } else {
+                addBtn.disabled = false;
+                addBtn.style.opacity = '1';
+                addBtn.style.cursor = 'pointer';
+            }
+        }
+    }
+
+    function addNewHighlightRow(customText) {
+        var list = document.getElementById('highlightItemsList');
+        if (!list) return;
+
+        var currentItems = list.querySelectorAll('.highlight-row-item');
+        if (currentItems.length >= 10) {
+            alert('મહત્તમ 10 હાઈલાઈટ્સ ઉમેરી શકાય છે (Max 10 highlights reached).');
+            return;
+        }
+
+        var randIcon = highlightFeatureIcons[currentItems.length % highlightFeatureIcons.length];
+        var itemDiv = document.createElement('div');
+        itemDiv.className = 'highlight-row-item';
+        itemDiv.innerHTML = `
+            <div class="hl-drag-handle" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></div>
+            <div class="hl-feature-icon" style="background: ${randIcon.bg}; color: ${randIcon.color};"><i class="${randIcon.icon}"></i></div>
+            <input type="text" name="highlights[]" class="hl-input-field" value="${customText || ''}" placeholder="Enter product feature highlight..." maxlength="120" oninput="updateHighlightCounter()">
+            <button type="button" class="hl-delete-btn" onclick="removeHighlightRow(this)" title="Delete highlight"><i class="fas fa-trash-alt"></i></button>
+        `;
+        list.appendChild(itemDiv);
+        updateHighlightCounter();
+
+        var input = itemDiv.querySelector('.hl-input-field');
+        if (input && !customText) input.focus();
+    }
+
+    function removeHighlightRow(btn) {
+        var row = btn.closest('.highlight-row-item');
+        if (row) {
+            row.style.transition = 'all 0.2s ease';
+            row.style.opacity = '0';
+            row.style.transform = 'scale(0.9)';
+            setTimeout(function() {
+                if (row.parentNode) row.parentNode.removeChild(row);
+                updateHighlightCounter();
+            }, 200);
+        }
+    }
+
 </script>
 
 </body>

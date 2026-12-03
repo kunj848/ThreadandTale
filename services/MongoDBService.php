@@ -35,23 +35,31 @@ class MongoDBService {
             return;
         }
 
-        try {
-            // Initialize MongoDB Driver Manager
-            $this->manager = new MongoDB\Driver\Manager($uri, [
-                'serverSelectionTimeoutMS' => 1200,
-                'connectTimeoutMS' => 1200,
-            ]);
+        // Optional Direct Shard Replica Set Fallback configured via environment
+        $shardUri = (string)env('MONGODB_SHARD_URI', '');
 
-            // Test connection using ping command
-            $cmd = new MongoDB\Driver\Command(['ping' => 1]);
-            $this->manager->executeCommand($this->databaseName, $cmd);
-            $this->isConnected = true;
-            $this->lastError = null;
-        } catch (\Throwable $e) {
-            $this->isConnected = false;
-            $this->lastError = $e->getMessage();
-            error_log("MongoDB Atlas Connection Failed: " . $e->getMessage());
+        $urisToTry = array_values(array_filter([$uri, $shardUri], static function ($u) {
+            return is_string($u) && trim($u) !== '';
+        }));
+        foreach ($urisToTry as $u) {
+            try {
+                $this->manager = new MongoDB\Driver\Manager($u, [
+                    'serverSelectionTimeoutMS' => 4000,
+                    'connectTimeoutMS' => 4000,
+                ]);
+
+                $cmd = new MongoDB\Driver\Command(['ping' => 1]);
+                $this->manager->executeCommand($this->databaseName, $cmd);
+                $this->isConnected = true;
+                $this->lastError = null;
+                $this->connectionUri = $u;
+                return;
+            } catch (\Throwable $e) {
+                $this->isConnected = false;
+                $this->lastError = $e->getMessage();
+            }
         }
+        error_log("MongoDB Atlas Connection Failed: " . $this->lastError);
     }
 
     public function isConnected(): bool {
@@ -176,6 +184,10 @@ class MongoDBService {
             $oid = $bulk->insert($document);
             $namespace = "{$this->databaseName}.{$collection}";
             $this->manager->executeBulkWrite($namespace, $bulk);
+            $this->notifySecondarySync($collection, 'insertOne', [
+                'document' => $document,
+                'inserted_id' => (string)$oid,
+            ]);
             return (string)$oid;
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
@@ -190,15 +202,26 @@ class MongoDBService {
         if (!$this->isConnected || !$this->manager || empty($documents)) return 0;
         try {
             $bulk = new MongoDB\Driver\BulkWrite();
+            $docsToSync = [];
             foreach ($documents as $doc) {
                 if (!isset($doc['created_at'])) {
                     $doc['created_at'] = date('Y-m-d H:i:s');
                 }
-                $bulk->insert($doc);
+                $oid = $bulk->insert($doc);
+                if (!isset($doc['_id'])) {
+                    $doc['_id'] = (string)$oid;
+                }
+                $docsToSync[] = $doc;
             }
             $namespace = "{$this->databaseName}.{$collection}";
             $result = $this->manager->executeBulkWrite($namespace, $bulk);
-            return $result->getInsertedCount();
+            $insertedCount = $result->getInsertedCount();
+            if ($insertedCount > 0) {
+                $this->notifySecondarySync($collection, 'insertMany', [
+                    'documents' => $docsToSync,
+                ]);
+            }
+            return $insertedCount;
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
             return 0;
@@ -217,7 +240,14 @@ class MongoDBService {
             $bulk->update($filter, $payload, $updateOptions);
             $namespace = "{$this->databaseName}.{$collection}";
             $result = $this->manager->executeBulkWrite($namespace, $bulk);
-            return $result->getModifiedCount();
+            $modified = $result->getModifiedCount();
+            if ($modified > 0 || $result->getUpsertedCount() > 0) {
+                $this->notifySecondarySync($collection, 'update', [
+                    'filter' => $filter,
+                    'updateData' => $payload,
+                ]);
+            }
+            return $modified;
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
             return 0;
@@ -232,7 +262,14 @@ class MongoDBService {
             $bulk->update($filter, ['$set' => $updateData], $updateOptions);
             $namespace = "{$this->databaseName}.{$collection}";
             $result = $this->manager->executeBulkWrite($namespace, $bulk);
-            return $result->getModifiedCount();
+            $modified = $result->getModifiedCount();
+            if ($modified > 0 || $result->getUpsertedCount() > 0) {
+                $this->notifySecondarySync($collection, 'updateOne', [
+                    'filter' => $filter,
+                    'updateData' => ['$set' => $updateData],
+                ]);
+            }
+            return $modified;
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
             return 0;
@@ -250,10 +287,86 @@ class MongoDBService {
             $bulk->delete($filter, ['limit' => $limit]);
             $namespace = "{$this->databaseName}.{$collection}";
             $result = $this->manager->executeBulkWrite($namespace, $bulk);
-            return $result->getDeletedCount();
+            $deleted = $result->getDeletedCount();
+            if ($deleted > 0) {
+                $this->notifySecondarySync($collection, 'delete', [
+                    'filter' => $filter,
+                ]);
+            }
+            return $deleted;
         } catch (\Throwable $e) {
             $this->lastError = $e->getMessage();
             return 0;
+        }
+    }
+
+    /**
+     * Trigger non-blocking secondary MySQL synchronization after MongoDB mutations.
+     */
+    private function notifySecondarySync(string $collection, string $operation, array $context = []): void {
+        try {
+            $syncFile = __DIR__ . '/DatabaseSyncService.php';
+            if (file_exists($syncFile)) {
+                require_once $syncFile;
+                DatabaseSyncService::getInstance()->syncMutation($collection, $operation, $context);
+            }
+        } catch (\Throwable $e) {
+            error_log('[Thread&Tale][MongoDBService] Secondary MySQL sync error (ignored): ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Run an aggregation pipeline on a collection
+     */
+    public function aggregate(string $collection, array $pipeline): array {
+        if (!$this->isConnected || !$this->manager) return [];
+        try {
+            $cmd = new MongoDB\Driver\Command([
+                'aggregate' => $collection,
+                'pipeline'  => $pipeline,
+                'cursor'    => new \stdClass()
+            ]);
+            $cursor = $this->manager->executeCommand($this->databaseName, $cmd);
+            $results = [];
+            foreach ($cursor as $doc) {
+                $item = json_decode(json_encode($doc), true);
+                if (isset($item['_id']['$oid'])) {
+                    $item['id_str'] = $item['_id']['$oid'];
+                }
+                $results[] = $item;
+            }
+            return $results;
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            error_log("MongoDB aggregate error on {$collection}: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Create index on a collection
+     */
+    public function createIndex(string $collection, array $keys, array $options = []): bool {
+        if (!$this->isConnected || !$this->manager) return false;
+        try {
+            $indexName = $options['name'] ?? implode('_', array_keys($keys)) . '_idx';
+            $indexDoc = [
+                'key' => (object)$keys,
+                'name' => $indexName
+            ];
+            if (!empty($options['unique'])) {
+                $indexDoc['unique'] = true;
+            }
+            $cmd = new MongoDB\Driver\Command([
+                'createIndexes' => $collection,
+                'indexes' => [$indexDoc]
+            ]);
+            $this->manager->executeCommand($this->databaseName, $cmd);
+            return true;
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            error_log("MongoDB createIndex error on {$collection}: " . $e->getMessage());
+            return false;
         }
     }
 
@@ -287,11 +400,15 @@ class MongoDBService {
 
         // 1. Admins
         if ($this->count('admins') === 0) {
-            $adminHash = password_hash('Admin@123456', PASSWORD_DEFAULT);
+            $seedPassword = (string)env('SEED_ADMIN_PASSWORD', '');
+            if ($seedPassword === '') {
+                $seedPassword = bin2hex(random_bytes(16));
+            }
+            $adminHash = password_hash($seedPassword, PASSWORD_DEFAULT);
             $this->insertOne('admins', [
                 'id' => 1,
-                'name' => 'Admin Administrator',
-                'email' => 'admin@threadandtale.com',
+                'name' => 'MS. STUTI PATHAK',
+                'email' => env('SEED_ADMIN_EMAIL', 'admin@threadandtale.com'),
                 'password_hash' => $adminHash,
                 'role' => 'admin',
                 'failed_login_attempts' => 0,
@@ -299,7 +416,7 @@ class MongoDBService {
                 'last_login_at' => null,
                 'created_at' => date('Y-m-d H:i:s')
             ]);
-            $seeded[] = 'admins (Default: admin@threadandtale.com / Admin@123456)';
+            $seeded[] = 'admins (seeded from environment)';
         }
 
         // 2. Categories

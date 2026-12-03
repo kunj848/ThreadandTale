@@ -37,8 +37,16 @@ function load_env($filePath) {
     }
 }
 
-// Load .env from project root
-load_env(dirname(__DIR__) . '/.env');
+// Load environment configurations
+if (file_exists(dirname(__DIR__) . '/.env')) {
+    load_env(dirname(__DIR__) . '/.env');
+}
+if (file_exists(dirname(__DIR__) . '/.env.production')) {
+    load_env(dirname(__DIR__) . '/.env.production');
+}
+
+// Load Central Security Kernel (Cookies, Headers, CSRF, NoSQL Defense, Rate Limits)
+require_once __DIR__ . '/security.php';
 
 // Helper to read env variables
 function env($key, $default = null) {
@@ -63,22 +71,34 @@ define('ROOT_PATH', dirname(__DIR__));
 function base_url($path = '') {
     $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost:8080';
 
-    // Cloud / Render / Production Reverse Proxy HTTPS Detection
+    // Cloud / Cloudflare / Render / Production Reverse Proxy HTTPS Detection
+    $cfVisitor = isset($_SERVER['HTTP_CF_VISITOR']) ? json_decode($_SERVER['HTTP_CF_VISITOR'], true) : null;
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
         || (isset($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on')
-        || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
+        || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+        || (!empty($cfVisitor['scheme']) && $cfVisitor['scheme'] === 'https')
+        || (strpos($host, 'threadtale.com') !== false)
+        || (strpos($host, 'trycloudflare.com') !== false)
         || (strpos($host, 'onrender.com') !== false)
         || (strpos($host, 'vercel.app') !== false);
 
     $protocol = $isHttps ? "https://" : "http://";
+
+    // Production Root Host Override (threadtale.com is always served at the canonical root)
+    if (str_contains($host, 'threadtale.com')) {
+        $base = $protocol . $host;
+        return rtrim($base, '/') . '/' . ltrim($path, '/');
+    }
     
     // Auto-detect if root or subfolder based on current script URL or request URI
     $scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
     $requestUri = $_SERVER['REQUEST_URI'] ?? '';
     $projectDirName = basename(ROOT_PATH);
     
-    if (strpos($scriptDir, '/' . $projectDirName) !== false || strpos($requestUri, '/' . $projectDirName) !== false) {
+    if (strpos($scriptDir, '/s_website') !== false || strpos($requestUri, '/s_website') !== false) {
+        $base = $protocol . $host . '/s_website';
+    } elseif (strpos($scriptDir, '/' . $projectDirName) !== false || strpos($requestUri, '/' . $projectDirName) !== false) {
         $base = $protocol . $host . '/' . $projectDirName;
     } else {
         $base = $protocol . $host;
@@ -125,12 +145,15 @@ function init_session() {
 
 // Send standard security headers & Block third-party tracking cookies
 function send_security_headers() {
+    if (function_exists('tt_send_security_headers')) {
+        tt_send_security_headers();
+        return;
+    }
     if (!headers_sent()) {
         header("X-Content-Type-Options: nosniff");
         header("X-Frame-Options: SAMEORIGIN");
         header("X-XSS-Protection: 1; mode=block");
         header("Referrer-Policy: strict-origin-when-cross-origin");
-        // Enforce strict Permissions-Policy to disable third-party trackers, microphones, cameras & geolocation
         header("Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()");
     }
 }
@@ -209,8 +232,12 @@ function slugify($text) {
     return empty($text) ? 'n-a' : $text;
 }
 
-// Safe Redirect
+// Safe Redirect (Blocks Open Redirects)
 function redirect($url) {
-    header("Location: " . $url);
+    $fallback = base_url('client/index.php');
+    $safeUrl = function_exists('tt_validate_redirect_url')
+        ? tt_validate_redirect_url((string)$url, $fallback)
+        : (string)$url;
+    header("Location: " . $safeUrl);
     exit;
 }

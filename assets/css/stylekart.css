@@ -229,9 +229,11 @@ img {
 }
 
 .nav-item-link.active {
-    background: #B68620;
-    color: #FFFFFF;
-    box-shadow: 0 4px 12px rgba(182, 134, 32, 0.35);
+    background: linear-gradient(135deg, #FDE68A 0%, #F59E0B 50%, #D97706 100%) !important;
+    color: #1A120B !important;
+    font-weight: 700 !important;
+    padding: 0.5rem 1.4rem !important;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35) !important;
 }
 
 .hot-badge {
@@ -2456,7 +2458,7 @@ img {
 .dept-card-title {
     font-size: 1.15rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
     margin-bottom: 0.25rem !important;
 }
 
@@ -2748,7 +2750,7 @@ html, body {
 .products-grid .product-title {
     font-size: 1.15rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
     margin-bottom: 0.5rem !important;
     text-decoration: none !important;
 }
@@ -2763,7 +2765,7 @@ html, body {
 .products-grid .product-price {
     font-size: 1.35rem !important;
     font-weight: 800 !important;
-    color: #1A120B !important;
+    color: var(--text-primary, #1A120B) !important;
 }
 
 .products-grid .btn-add-bag {
@@ -2832,8 +2834,7 @@ html, body {
 
 /* Completely delete and hide dropdown menus from Collection navigation */
 .nav-dropdown-menu,
-.nav-arrow,
-.bottom-collection-popover {
+.nav-arrow {
     display: none !important;
     visibility: hidden !important;
     opacity: 0 !important;
@@ -2861,27 +2862,41 @@ html, body {
     gap: 1.25rem !important;
 }
 
-.main-header .nav-menu {
-    display: flex !important;
-    align-items: center !important;
-    gap: 1.5rem !important;
-    list-style: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    flex-shrink: 0 !important;
+@media (min-width: 993px) {
+    .main-header .nav-menu {
+        display: flex !important;
+        align-items: center !important;
+        gap: 1.5rem !important;
+        list-style: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        flex-shrink: 0 !important;
+    }
+    .main-header .search-wrapper {
+        display: flex !important;
+        flex: 1 !important;
+        max-width: 420px !important;
+        min-width: 200px !important;
+        margin: 0 1rem !important;
+    }
 }
 
-.main-header .search-wrapper {
-    flex: 1 !important;
-    max-width: 420px !important;
-    min-width: 200px !important;
-    margin: 0 1rem !important;
+@media (max-width: 992px) {
+    .main-header .nav-menu {
+        display: none !important;
+    }
+    .main-header .search-wrapper {
+        display: none !important;
+    }
+    .mobile-search-btn {
+        display: inline-flex !important;
+    }
 }
 
 .main-header .header-actions {
     display: flex !important;
     align-items: center !important;
-    gap: 0.85rem !important;
+    gap: 0.65rem !important;
     flex-shrink: 0 !important;
 }
 
@@ -2966,4 +2981,874 @@ html, body {
 }
 .balesar-catalog-layout {
     grid-template-columns: 1fr !important;
+}
+
+/* ==============================================================================
+   COMPREHENSIVE ROYAL ATELIER DARK THEME TYPOGRAPHY & COMPONENT OVERRIDES
+   Ensures 100% crisp visibility, high contrast, and pristine legibility across
+   all pages (Home, Products, Categories, Product Details, Cart, Checkout, Modals)
+   ============================================================================== */
+[data-theme="dark"] {
+    --bg-page: #0F0A06 !important;
+    --bg-card: #18110B !important;
+    --bg-soft: #201710 !important;
+    --bg-primary: #0F0A06 !important;
+    --bg-secondary: #18110B !important;
+    --text-primary: #FBF8F3 !important;
+    --text-secondary: #D4C3B3 !important;
+    --text-muted: #A39281 !important;
+    --border-color: #332417 !important;
+    --border-light: #251B12 !important;
+    --card-bg: #18110B !important;
+}
+
+[data-theme="dark"] body {
+    background-color: #0F0A06 !important;
+    color: #FBF8F3 !important;
+}
+
+/* 1. Global Headings & Section Titles */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6,
+[data-theme="dark"] .font-heading,
+[data-theme="dark"] .editorial-title,
+[data-theme="dark"] .editorial-title-serif,
+[data-theme="dark"] .editorial-section-heading,
+[data-theme="dark"] .hero-main-title,
+[data-theme="dark"] .section-title,
+[data-theme="dark"] .section-heading,
+[data-theme="dark"] .checkout-section-title,
+[data-theme="dark"] .checkout-wrapper h1,
+[data-theme="dark"] .checkout-wrapper h2,
+[data-theme="dark"] .checkout-wrapper h3 {
+    color: #FBF8F3 !important;
+}
+
+/* 2. Global Body Text, Descriptions & Subtitles */
+[data-theme="dark"] p,
+[data-theme="dark"] label,
+[data-theme="dark"] .editorial-sub-serif,
+[data-theme="dark"] .hero-desc,
+[data-theme="dark"] .card-desc-snippet,
+[data-theme="dark"] .card-sku-text,
+[data-theme="dark"] .card-description-text,
+[data-theme="dark"] .checkout-label,
+[data-theme="dark"] .product-desc,
+[data-theme="dark"] .product-meta-item,
+[data-theme="dark"] .breadcrumb,
+[data-theme="dark"] .breadcrumb span,
+[data-theme="dark"] .balesar-category-tag,
+[data-theme="dark"] .checkout-item-meta {
+    color: #D4C3B3 !important;
+}
+
+/* 3. Product Cards, Titles, and Labels */
+[data-theme="dark"] .products-grid .product-title,
+[data-theme="dark"] .product-card-title,
+[data-theme="dark"] .dept-card-title,
+[data-theme="dark"] .card-title-text,
+[data-theme="dark"] .luxury-product-card .card-title-text,
+[data-theme="dark"] .balesar-card-title,
+[data-theme="dark"] .product-title,
+[data-theme="dark"] .checkout-item-name {
+    color: #FBF8F3 !important;
+}
+
+/* 4. Luxury Prices & Totals */
+[data-theme="dark"] .products-grid .product-price,
+[data-theme="dark"] .card-price-primary,
+[data-theme="dark"] .dept-price-val,
+[data-theme="dark"] .product-detail-price,
+[data-theme="dark"] .checkout-item-price,
+[data-theme="dark"] #checkoutSubtotalText,
+[data-theme="dark"] #cartSubtotal,
+[data-theme="dark"] .price-current {
+    color: #F59E0B !important;
+}
+
+[data-theme="dark"] .card-price-original,
+[data-theme="dark"] .dept-orig-price,
+[data-theme="dark"] .product-orig-price,
+[data-theme="dark"] .price-original {
+    color: #8C7866 !important;
+}
+
+/* 5. Luxury Product & Surface Cards */
+[data-theme="dark"] .luxury-product-card,
+[data-theme="dark"] .product-card,
+[data-theme="dark"] .dept-luxury-card,
+[data-theme="dark"] .checkout-card,
+[data-theme="dark"] .cart-summary-card,
+[data-theme="dark"] .balesar-product-card,
+[data-theme="dark"] .editorial-hero-box,
+[data-theme="dark"] .hero-box {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.28) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 6. Form Inputs, Selects, Textareas & Form Labels */
+[data-theme="dark"] input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea,
+[data-theme="dark"] .checkout-input,
+[data-theme="dark"] .dept-sort-select,
+[data-theme="dark"] .form-control {
+    background-color: #201710 !important;
+    color: #FBF8F3 !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+    color: #8C7866 !important;
+}
+
+[data-theme="dark"] select option {
+    background-color: #18110B !important;
+    color: #FBF8F3 !important;
+}
+
+/* 7. Checkout Page Full Contrast Visibility */
+[data-theme="dark"] .checkout-wrapper .checkout-card {
+    background: #18110B !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.28) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-section-title {
+    color: #FBF8F3 !important;
+    border-bottom: 1px solid rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-label {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-item-row {
+    border-bottom: 1px dashed rgba(197, 155, 39, 0.2) !important;
+}
+
+[data-theme="dark"] .checkout-wrapper .checkout-item-img {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+/* 8. Cart Page Contrast Overrides */
+[data-theme="dark"] .cart-table th {
+    color: #FBF8F3 !important;
+    border-bottom-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .cart-table td {
+    color: #D4C3B3 !important;
+    border-bottom-color: rgba(197, 155, 39, 0.15) !important;
+}
+
+[data-theme="dark"] #cartItemsBody tr td div,
+[data-theme="dark"] #cartItemsBody tr td span {
+    color: #FBF8F3 !important;
+}
+
+/* 9. Product Details Tabs, Accordions & Sizing Table */
+[data-theme="dark"] .product-details-content,
+[data-theme="dark"] .product-meta-box,
+[data-theme="dark"] .accordion-item,
+[data-theme="dark"] .review-card,
+[data-theme="dark"] table.size-chart,
+[data-theme="dark"] .atelier-tab-content-panel {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane,
+[data-theme="dark"] .atelier-tab-content-pane * {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane h3,
+[data-theme="dark"] .atelier-tab-content-pane strong,
+[data-theme="dark"] .atelier-tab-content-pane th {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane div[style*="background"] {
+    background: #201710 !important;
+    border-color: rgba(197, 155, 39, 0.25) !important;
+}
+
+[data-theme="dark"] .atelier-tab-content-pane tr,
+[data-theme="dark"] .atelier-tab-content-pane thead tr {
+    background: #18110B !important;
+    border-color: rgba(197, 155, 39, 0.2) !important;
+}
+
+[data-theme="dark"] table.size-chart th,
+[data-theme="dark"] table.size-chart td {
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.2) !important;
+}
+
+/* 10. Atelier Auth Modal in Dark Mode */
+[data-theme="dark"] .atelier-auth-card {
+    background: rgba(24, 17, 11, 0.95) !important;
+    border: 1.5px solid rgba(229, 203, 153, 0.4) !important;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), 0 0 45px rgba(212, 172, 56, 0.15) !important;
+}
+
+[data-theme="dark"] .atelier-auth-title,
+[data-theme="dark"] .atelier-otp-title {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-auth-subtitle,
+[data-theme="dark"] .atelier-otp-subtitle,
+[data-theme="dark"] .atelier-guard-text {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-field-label {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-pill-box {
+    background: rgba(37, 27, 18, 0.9) !important;
+    border-color: rgba(229, 203, 153, 0.3) !important;
+}
+
+[data-theme="dark"] .atelier-tab-btn {
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-tab-btn.active {
+    background: linear-gradient(135deg, #B68620 0%, #C59B27 50%, #D4AC38 100%) !important;
+    color: #FFFFFF !important;
+}
+
+[data-theme="dark"] .atelier-input-wrapper {
+    background: #201710 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] .atelier-input {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .atelier-auth-close-btn {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.3) !important;
+    color: #D4C3B3 !important;
+}
+
+[data-theme="dark"] .atelier-otp-digit {
+    background: #201710 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.45) !important;
+}
+
+/* 11. Profile Circle & Account Dropdown */
+[data-theme="dark"] .user-profile-circle:not(.user-logged-in-pill) {
+    background: #251B12 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+}
+
+[data-theme="dark"] .user-account-menu {
+    background: #18110B !important;
+    border: 1.5px solid rgba(197, 155, 39, 0.35) !important;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.75) !important;
+}
+
+[data-theme="dark"] .user-account-menu a {
+    color: #FBF8F3 !important;
+}
+
+[data-theme="dark"] .user-account-menu a:hover {
+    background: rgba(197, 155, 39, 0.15) !important;
+}
+
+/* ==============================================================================
+   UNIVERSAL RESPONSIVE ARCHITECTURE MATRIX
+   Flawless cross-device rendering: Mobile, Tablet, Desktop, Laptop, TV, 
+   Foldables (Galaxy Fold / Flip - Horizontal & Vertical fold states)
+   ============================================================================== */
+
+/* 1. Foldable / Flip Phones & Compact Screens (<= 360px) */
+@media (max-width: 360px) {
+    .container {
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+    }
+    .brand-logo-img {
+        width: 34px !important;
+        height: 34px !important;
+    }
+    .brand-name {
+        font-size: 0.98rem !important;
+    }
+    .brand-tagline {
+        display: none !important;
+    }
+    .header-actions {
+        gap: 0.35rem !important;
+    }
+    .header-action-btn {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 0.85rem !important;
+    }
+    .user-logged-in-pill {
+        padding: 0 !important;
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 50% !important;
+    }
+    .user-logged-in-pill span:nth-child(2),
+    .user-logged-in-pill i.fa-chevron-down {
+        display: none !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1rem !important;
+    }
+    .hero-main-title,
+    .editorial-title {
+        font-size: 1.85rem !important;
+    }
+    .editorial-hero-box,
+    .hero-box {
+        padding: 1.25rem 1rem !important;
+        border-radius: 18px !important;
+    }
+    .checkout-card {
+        padding: 1rem 0.85rem !important;
+        border-radius: 14px !important;
+    }
+}
+
+/* 2. Standard Mobile Phones (361px to 480px) */
+@media (min-width: 361px) and (max-width: 480px) {
+    .container {
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+    }
+    .brand-logo-img {
+        width: 38px !important;
+        height: 38px !important;
+    }
+    .brand-name {
+        font-size: 1.1rem !important;
+    }
+    .brand-tagline {
+        font-size: 0.62rem !important;
+    }
+    .user-logged-in-pill {
+        padding: 0 !important;
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 50% !important;
+    }
+    .user-logged-in-pill span:nth-child(2),
+    .user-logged-in-pill i.fa-chevron-down {
+        display: none !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.25rem !important;
+    }
+}
+
+/* 3. Phablets & Small Tablets / Unfolded Flip (481px to 768px) */
+@media (min-width: 481px) and (max-width: 768px) {
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+    .user-logged-in-pill span:nth-child(2) {
+        max-width: 70px !important;
+    }
+}
+
+/* 4. Tablets & Foldables Horizontal Mode (769px to 1024px) */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1.5rem !important;
+    }
+    .checkout-grid {
+        grid-template-columns: 1.2fr 1fr !important;
+        gap: 1.75rem !important;
+    }
+}
+
+/* 5. Laptops & Standard Desktops (1025px to 1440px) */
+@media (min-width: 1025px) and (max-width: 1440px) {
+    .container {
+        max-width: 1240px !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 1.75rem !important;
+    }
+}
+
+/* 6. High-Resolution Displays, 4K & Smart TVs (>= 1441px) */
+@media (min-width: 1441px) {
+    .container {
+        max-width: 1400px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    .products-cards-grid,
+    .dept-cards-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 2.25rem !important;
+    }
+    .hero-main-title,
+    .editorial-title {
+        font-size: 3.8rem !important;
+    }
+}
+
+/* 7. Horizontal Flip & Landscape Viewport Optimization (Foldables & Phones in Landscape) */
+@media (max-height: 520px) and (orientation: landscape) {
+    .main-header {
+        position: relative !important;
+    }
+    .atelier-auth-modal .atelier-auth-card {
+        max-height: 94vh !important;
+        overflow-y: auto !important;
+        padding: 1.25rem !important;
+    }
+    .editorial-hero-box,
+    .hero-box {
+        padding: 1.5rem !important;
+    }
+    .mobile-bottom-nav {
+        height: auto !important;
+        min-height: 58px !important;
+    }
+}
+
+/* ==============================================================================
+   LUXURY EDITORIAL CARDS SHOWCASE (Exact Reference Mockup Architecture)
+   ============================================================================== */
+.arrivals-editorial-section {
+    position: relative !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 3.5rem !important;
+}
+
+.arrivals-ribbon-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 120px;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+.silk-ribbon-svg {
+    width: 100%;
+    height: 100%;
+}
+
+.arrivals-header-wrap {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2.25rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.arrivals-kicker {
+    display: block;
+    font-family: var(--font-serif, "Playfair Display", serif);
+    font-size: 0.82rem;
+    letter-spacing: 0.16em;
+    font-weight: 700;
+    color: #A3907C;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+}
+
+.arrivals-main-heading {
+    font-family: var(--font-serif, "Playfair Display", serif) !important;
+    font-size: clamp(2.2rem, 3.8vw, 3.2rem) !important;
+    font-weight: 700 !important;
+    color: #1A120B !important;
+    line-height: 1.1 !important;
+    margin: 0 0 0.35rem 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.gold-sparkle-star {
+    color: #D5B16A;
+    font-size: 1.4rem;
+    filter: drop-shadow(0 0 6px rgba(213, 177, 106, 0.6));
+}
+
+.arrivals-sub-caption {
+    font-family: var(--font-serif, "Playfair Display", serif);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #7A6958;
+}
+
+.view-all-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.65rem 1.65rem;
+    border-radius: 50px;
+    border: 1.5px solid #C59B27;
+    background: #FFFFFF;
+    color: #1A120B;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(197, 155, 39, 0.15);
+    transition: all 0.25s ease;
+}
+.view-all-pill-btn:hover {
+    background: linear-gradient(135deg, #B68620 0%, #C59B27 100%);
+    color: #FFFFFF;
+    box-shadow: 0 8px 22px rgba(182, 134, 32, 0.35);
+    transform: translateY(-2px);
+}
+
+/* 4-Column Showcase Grid */
+.luxury-cards-showcase-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.75rem;
+}
+
+/* Individual Card Architecture */
+.luxury-mockup-card {
+    position: relative;
+    border-radius: 28px;
+    background: #FFFFFF;
+    border: 1.5px solid #D5B16A;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(212, 172, 56, 0.16), 0 4px 12px rgba(0, 0, 0, 0.04);
+    transition: transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.4s ease, border-color 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+}
+
+.luxury-mockup-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 24px 50px rgba(197, 155, 39, 0.3), 0 0 25px rgba(212, 172, 56, 0.2);
+    border-color: #B68620;
+}
+
+/* Upper Media Box */
+.mockup-card-media {
+    position: relative;
+    height: 330px;
+    background: #F8F3EC;
+    overflow: hidden;
+}
+
+.mockup-product-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.luxury-mockup-card:hover .mockup-product-img {
+    transform: scale(1.06);
+}
+
+/* Top Left Badge */
+.mockup-card-badge {
+    position: absolute;
+    top: 1.1rem;
+    left: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(26, 18, 11, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #F59E0B;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid rgba(213, 177, 106, 0.4);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    z-index: 3;
+}
+.mockup-card-badge i {
+    color: #F59E0B;
+    font-size: 0.78rem;
+}
+
+/* Top Right Wishlist Heart */
+.mockup-wishlist-btn {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.1rem;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(229, 203, 153, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1A120B;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    z-index: 3;
+    transition: all 0.25s ease;
+}
+.mockup-wishlist-btn:hover,
+.mockup-wishlist-btn.active {
+    color: #DC2626;
+    background: #FFFFFF;
+    transform: scale(1.15);
+}
+.mockup-wishlist-btn.active i {
+    font-weight: 900;
+}
+
+/* Wave Divider */
+.mockup-card-wave {
+    position: relative;
+    margin-top: -38px;
+    z-index: 2;
+    line-height: 0;
+}
+.wave-divider-svg {
+    display: block;
+    width: 100%;
+    height: 44px;
+}
+.wave-bg-fill {
+    fill: #FFFDF9;
+    transition: fill 0.3s ease;
+}
+
+/* Bottom Card Body */
+.mockup-card-body {
+    background: #FFFDF9;
+    padding: 0.25rem 1.4rem 1.4rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex: 1;
+    transition: background-color 0.3s ease;
+}
+
+.mockup-card-title {
+    font-family: var(--font-serif, "Playfair Display", serif) !important;
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    min-height: 2.7rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.mockup-card-title a {
+    color: #1A120B !important;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+.mockup-card-title a:hover {
+    color: #B68620 !important;
+}
+
+/* Metadata Row */
+.mockup-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.mockup-status-group {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.mockup-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+.pill-instock {
+    background: rgba(16, 185, 129, 0.12);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.pill-active {
+    background: rgba(139, 92, 246, 0.12);
+    color: #7C3AED;
+    border: 1px solid rgba(139, 92, 246, 0.25);
+}
+.status-indicator-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.dot-green {
+    background: #10B981;
+}
+.dot-purple {
+    background: #8B5CF6;
+}
+
+.mockup-swatches-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.swatch-item {
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    display: inline-block;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* Price Row */
+.mockup-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 0.15rem;
+}
+
+.mockup-prices-box {
+    display: flex;
+    align-items: baseline;
+    gap: 0.65rem;
+}
+
+.mockup-price-val {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #1A120B;
+    letter-spacing: -0.02em;
+}
+
+.mockup-mrp-val {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #8C7866;
+    text-decoration: line-through;
+}
+
+.mockup-discount-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 50px;
+    border: 1.5px solid #D5B16A;
+    background: rgba(253, 230, 138, 0.25);
+    color: #92400E;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+}
+
+/* Dark Theme Overrides for Luxury Mockup Cards */
+[data-theme="dark"] .arrivals-main-heading {
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .arrivals-sub-caption {
+    color: #D4C3B3 !important;
+}
+[data-theme="dark"] .view-all-pill-btn {
+    background: #201710 !important;
+    color: #FBF8F3 !important;
+    border-color: rgba(197, 155, 39, 0.5) !important;
+}
+[data-theme="dark"] .luxury-mockup-card {
+    background: #18110B !important;
+    border-color: rgba(213, 177, 106, 0.35) !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6) !important;
+}
+[data-theme="dark"] .mockup-card-media {
+    background: #1F1710 !important;
+}
+[data-theme="dark"] .wave-bg-fill {
+    fill: #18110B !important;
+}
+[data-theme="dark"] .mockup-card-body {
+    background: #18110B !important;
+}
+[data-theme="dark"] .mockup-card-title a {
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .mockup-price-val {
+    color: #F59E0B !important;
+}
+[data-theme="dark"] .mockup-mrp-val {
+    color: #A39281 !important;
+}
+[data-theme="dark"] .mockup-discount-pill {
+    background: rgba(182, 134, 32, 0.2) !important;
+    color: #F59E0B !important;
+    border-color: rgba(182, 134, 32, 0.45) !important;
+}
+[data-theme="dark"] .mockup-wishlist-btn {
+    background: #251B12 !important;
+    border-color: rgba(197, 155, 39, 0.35) !important;
+    color: #FBF8F3 !important;
+}
+[data-theme="dark"] .swatch-item {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Responsive Grid */
+@media (max-width: 1200px) {
+    .luxury-cards-showcase-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1.5rem !important;
+    }
+}
+@media (max-width: 640px) {
+    .luxury-cards-showcase-grid {
+        grid-template-columns: 1fr !important;
+        gap: 1.25rem !important;
+    }
+    .mockup-card-media {
+        height: 280px !important;
+    }
+    .mockup-price-val {
+        font-size: 1.35rem !important;
+    }
 }

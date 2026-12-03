@@ -1,0 +1,43 @@
+name: Thread & Tale CI Pipeline
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop, "feature/**", "bugfix/**", "hotfix/**"]
+
+jobs:
+  php-and-js-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: curl, gd, mbstring, openssl, pdo_sqlite, zip
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run Automated Validation & Smoke Tests
+        run: bash scripts/test.sh
+
+  docker-integration-test:
+    runs-on: ubuntu-latest
+    needs: php-and-js-checks
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build & Smoke Test Docker Apache/PHP 8.2 Container
+        run: |
+          docker build -f docker/Dockerfile -t thread-tale-ci:latest .
+          docker run -d --name tt-ci-web -p 8088:80 -e APP_ENV=testing -e APP_DEBUG=false thread-tale-ci:latest
+          sleep 4
+          curl -sf http://localhost:8088/health.php || curl -sf http://localhost:8088/client/index.php | head -n 5
+          docker rm -f tt-ci-web

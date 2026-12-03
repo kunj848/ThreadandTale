@@ -1,14 +1,16 @@
-# Thread & Tale - Docker Ignore Rules
 .git
-.gitignore
+.github
 .env
-.env.local
-node_modules/
-tests/
-storage/reports/*.pdf
+.env.*
+node_modules
+desktop-app
+scratch
+backups
+STUTI
+assets/uploads/
+storage/
+thread-tale-ai/outputs/
+*.sqlite
+*.db
 *.log
-logs/
-*.sqlite*
-.DS_Store
-Thumbs.db
-
+*.bak

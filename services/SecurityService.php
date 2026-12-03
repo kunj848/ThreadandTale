@@ -25,8 +25,12 @@ class SecurityService {
     public static function applySecurityHeaders(): void {
         if (headers_sent()) return;
 
-        // Content Security Policy
-        $csp = "default-src 'self' 'unsafe-inline' 'unsafe-eval' https: http: data: blob:;";
+        if (function_exists('tt_send_security_headers')) {
+            tt_send_security_headers();
+            return;
+        }
+
+        $csp = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self';";
         header("Content-Security-Policy: " . $csp);
         header("X-Content-Type-Options: nosniff");
         header("X-Frame-Options: SAMEORIGIN");
@@ -54,7 +58,7 @@ class SecurityService {
                 self::logAudit('SESSION_EXPIRED', 'admin', 'Automatic logout due to 30 minutes inactivity');
                 self::logout();
                 if (!headers_sent()) {
-                    header('Location: ' . base_url('admin/login.php?msg=session_expired'));
+                    header('Location: ' . base_url('admin/login.php?error=session_expired'));
                     exit;
                 }
             }

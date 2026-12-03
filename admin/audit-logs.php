@@ -4,17 +4,18 @@ require_once dirname(__DIR__) . '/services/SecurityService.php';
 
 // RBAC Check: Only Admin and Manager can view audit logs
 SecurityService::requireRole(['admin', 'manager']);
+require_once dirname(__DIR__) . '/services/MongoDBService.php';
 
-$db = Database::getInstance();
-$pdo = $db->getPdo();
+$mongo = MongoDBService::getInstance();
 
 $logs = [];
 try {
-    if ($pdo) {
-        $stmt = $pdo->query("SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 100");
-        $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if ($mongo->isConnected()) {
+        $logs = $mongo->find('audit_logs', [], ['sort' => ['created_at' => -1], 'limit' => 100]);
     }
-} catch (\Throwable $e) {}
+} catch (\Throwable $e) {
+    error_log("[Audit Logs Fetch Error] " . $e->getMessage());
+}
 
 $pageTitle = "Security & Audit Logs — Thread & Tale Luxury Admin";
 ?>

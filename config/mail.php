@@ -12,7 +12,7 @@ return [
     'port' => (int)env('SMTP_PORT', 465),
     'secure' => env('SMTP_SECURE', 'ssl'), // 'ssl' (port 465) or 'tls' (port 587)
     'username' => env('SMTP_USER', 'threadtale280@gmail.com'),
-    'password' => env('SMTP_PASS', 'wumpgpcknkpfblza'),
+    'password' => env('SMTP_PASS', ''),
     'from' => [
         'address' => env('SMTP_FROM_EMAIL', 'threadtale280@gmail.com'),
         'name' => env('SMTP_FROM_NAME', 'Thread & Tale Security')

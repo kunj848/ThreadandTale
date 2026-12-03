@@ -5,8 +5,11 @@
 // Dedicated Standalone REST API Testing & Verification Console
 // ==============================================================================
 
-require_once dirname(__DIR__, 2) . '/config/app.php';
-require_once dirname(__DIR__, 2) . '/services/MongoDBService.php';
+require_once dirname(__DIR__, 3) . '/config/app.php';
+require_once dirname(__DIR__, 3) . '/services/AuthService.php';
+require_once dirname(__DIR__, 3) . '/services/MongoDBService.php';
+
+AuthService::requireAdmin();
 
 $mongo = MongoDBService::getInstance();
 $mongoConnected = $mongo->isConnected();

@@ -10,9 +10,10 @@ $ipKey = 'login_lockout_' . md5('127.0.0.1_admin@threadandtale.com');
 unset($_SESSION[$ipKey]);
 unset($_SESSION['attempts_' . $ipKey]);
 
-// 1. Valid login with user's password Admin@123456
-$res1 = AuthService::login('admin@threadandtale.com', 'Admin@123456');
-echo "Login with Admin@123456: " . ($res1['success'] ? "[PASS] Dashboard Access Granted" : "[FAIL] " . $res1['message']) . "\n\n";
+// 1. Valid login test (uses TEST_ADMIN_PASSWORD from environment)
+$testPwd = (string)(getenv('TEST_ADMIN_PASSWORD') ?: '');
+$res1 = $testPwd !== '' ? AuthService::login('admin@threadandtale.com', $testPwd) : ['success' => false, 'message' => 'Set TEST_ADMIN_PASSWORD env var to run valid-login check'];
+echo "Valid login check: " . ($res1['success'] ? "[PASS] Dashboard Access Granted" : "[INFO] " . $res1['message']) . "\n\n";
 
 // 2. Test 3 consecutive wrong attempts
 echo "Testing consecutive wrong password attempts:\n";
@@ -23,7 +24,7 @@ for ($i = 1; $i <= 3; $i++) {
 }
 
 // 3. Test 4th attempt during lockout
-$blocked = AuthService::login('admin@threadandtale.com', 'Admin@123456');
+$blocked = AuthService::login('admin@threadandtale.com', $testPwd !== '' ? $testPwd : 'BadPass_4');
 echo "\nAttempt 4 during cooldown (even with correct password): " . (!$blocked['success'] ? "[PASS] Blocked by Lockout ({$blocked['remaining_seconds']}s remaining)" : "[FAIL]") . "\n";
 
 echo "\nLOCKOUT VERIFICATION COMPLETE!\n";

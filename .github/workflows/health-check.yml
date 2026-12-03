@@ -1,0 +1,15 @@
+name: Production Health & SSL Monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  uptime-check:
+    runs-on: ubuntu-latest
+    if: ${{ vars.LIVE_DOMAIN_URL != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Live Domain /health & Storefront
+        run: bash scripts/health-check.sh "${{ vars.LIVE_DOMAIN_URL }}"

@@ -8,31 +8,53 @@ $isLoggedIn = UserAuthService::check();
 $currentUser = $isLoggedIn ? UserAuthService::user() : null;
 ?>
 
-<main class="container" style="padding-top: 3.5rem; padding-bottom: 6rem; max-width: 650px; margin: 0 auto;">
+<main class="container" style="padding-top: 3.5rem; padding-bottom: 6rem; max-width: 1080px; margin: 0 auto;">
     <?php if ($isLoggedIn): ?>
         <!-- Already Logged In Card -->
-        <div style="background: var(--glass-bg); backdrop-filter: var(--glass-blur); border-radius: 24px; border: 1px solid var(--glass-border); padding: 3rem 2.5rem; box-shadow: var(--glass-shadow); text-align: center;">
-            <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--champagne-gold); color: #120C08; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1.5rem; font-weight: bold;">
+        <div class="lux-glass-card lux-3d-tilt" style="max-width: 620px; margin: 0 auto; padding: 3rem 2.5rem; text-align: center;">
+            <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--tt-gold-grad); color: #171513; display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; margin-bottom: 1.5rem; font-weight: bold;">
                 <?= strtoupper(substr($currentUser['username'] ?? 'U', 0, 1)) ?>
             </div>
-            <h2 class="font-heading" style="font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--text-primary);">
+            <h2 class="font-heading" style="font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--lux-text);">
                 Welcome, <?= e($currentUser['username']) ?>!
             </h2>
-            <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+            <p style="color: var(--lux-text-soft); margin-bottom: 2rem;">
                 <?= e($currentUser['email']) ?> &bull; <span style="color: #10B981; font-weight: 600;"><i class="fas fa-shield-alt"></i> Verified Client</span>
             </p>
-            <div style="display: flex; gap: 1rem; justify-content: center;">
-                <a href="<?= base_url('client/cart.php') ?>" class="btn btn-gold" style="padding: 0.9rem 1.75rem; border-radius: 12px; text-decoration: none;">
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="<?= base_url('client/cart.php') ?>" class="lux-btn-gold">
                     <i class="fas fa-shopping-bag"></i> View Shopping Bag
                 </a>
-                <button type="button" onclick="logoutClientUser()" class="btn" style="padding: 0.9rem 1.75rem; border-radius: 12px; background: transparent; border: 1.5px solid var(--card-border); color: var(--text-primary); cursor: pointer;">
+                <button type="button" onclick="logoutClientUser()" class="lux-btn-outline">
                     <i class="fas fa-sign-out-alt"></i> Sign Out
                 </button>
             </div>
         </div>
     <?php else: ?>
-        <!-- Dual Tab Auth Modal / Glass Container -->
-        <div style="background: var(--glass-bg); backdrop-filter: var(--glass-blur); border-radius: 28px; border: 1px solid var(--glass-border); padding: 3rem 2.5rem; box-shadow: var(--glass-shadow);">
+        <!-- Luxury Split-Screen 3D Editorial Auth Container -->
+        <div class="lux-auth-split-shell lux-glass-card" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); overflow: hidden; padding: 0;">
+            <!-- STATIC UI CONTENT: Design-only editorial split-screen fashion panel. -->
+            <!-- Left Editorial Fashion Panel -->
+            <div style="position: relative; min-height: 460px; background: url('<?= asset('assets/images/couture_hero_hd_banner.jpg') ?>') center/cover no-repeat; display: flex; flex-direction: column; justify-content: flex-end; padding: 2.75rem;">
+                <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(23,21,19,0.35) 0%, rgba(48,37,31,0.88) 70%, rgba(23,21,19,0.97) 100%);"></div>
+                <div style="position: relative; z-index: 2;">
+                    <div class="lux-eyebrow" style="margin-bottom: 0.6rem;">PRIVATE ATELIER ACCESS</div>
+                    <h2 style="font-family: 'Playfair Display', serif; font-size: 2.15rem; color: #F8F5EF; line-height: 1.2; margin: 0 0 0.75rem;">
+                        Crafted for the <em>Discerning Patron</em>
+                    </h2>
+                    <p style="color: #E9DFD0; font-size: 0.9rem; line-height: 1.65; margin: 0 0 1.5rem;">
+                        Access your saved couture pieces, bespoke sizing profile, and insured order tracking.
+                    </p>
+                    <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.78rem; color: #D6B77A; font-weight: 600;">
+                        <span><i class="far fa-gem"></i> Pure Handloom</span>
+                        <span><i class="fas fa-cut"></i> 4cm Seam Margin</span>
+                        <span><i class="fas fa-shield-alt"></i> Insured Dispatch</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Auth Form Panel -->
+            <div style="padding: 3rem 2.5rem;">
             <!-- Brand Atelier Header -->
             <div style="text-align: center; margin-bottom: 2.25rem;">
                 <img src="<?= asset('assets/images/logo.jpg') ?>" alt="Thread & Tale" style="width: 58px; height: 58px; border-radius: 50%; object-fit: cover; border: 2px solid var(--champagne-gold); margin-bottom: 0.75rem;">
@@ -180,6 +202,7 @@ $currentUser = $isLoggedIn ? UserAuthService::user() : null;
                 <span><i class="fas fa-lock" style="color:var(--champagne-gold);"></i> Argon2id Encryption</span>
                 <span><i class="fas fa-shield-virus" style="color:var(--champagne-gold);"></i> Brute-Force Shield</span>
                 <span><i class="fas fa-envelope-open-text" style="color:var(--champagne-gold);"></i> Email OTP Guard</span>
+            </div>
             </div>
         </div>
     <?php endif; ?>

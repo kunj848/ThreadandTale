@@ -10,7 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+RBAC::requirePermission('products.edit');
+$input = tt_read_json_body(65536);
+if (empty($input)) {
+    $input = $_POST;
+}
+tt_verify_csrf($input);
 $id = $input['id'] ?? null;
 $isFeatured = !empty($input['is_featured']) ? 1 : 0;
 

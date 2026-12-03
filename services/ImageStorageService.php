@@ -1,10 +1,11 @@
-<?php
+    <?php
 // ==============================================================================
 // Thread & Tale - Cloud & Optimized Image Storage Service
 // Supports Cloudinary & Local Fallback with GD WebP optimization
 // ==============================================================================
 
 require_once dirname(__DIR__) . '/config/app.php';
+require_once __DIR__ . '/ImageKitService.php';
 require_once __DIR__ . '/CloudinaryService.php';
 
 class ImageStorageService {
@@ -19,10 +20,37 @@ class ImageStorageService {
     private const WEBP_QUALITY = 82;
 
     /**
-     * Upload Category Image (Cloudinary Priority with Local Fallback)
+     * Upload Category Image (ImageKit Priority with Cloudinary / Local Fallback)
      */
     public static function uploadCategoryImage(array $file): array {
-        // 1. Try Cloudinary first
+        // Validate structure, size, finfo MIME, and real raster image dimensions BEFORE uploading anywhere
+        if (!isset($file['error']) || is_array($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+            return ['success' => false, 'message' => self::getUploadErrorMessage($file['error'] ?? UPLOAD_ERR_NO_FILE)];
+        }
+        if ((int)$file['size'] <= 0 || (int)$file['size'] > self::MAX_FILE_SIZE) {
+            return ['success' => false, 'message' => 'Image size exceeds maximum limit of 10 MB.'];
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        if (!array_key_exists($mime, self::ALLOWED_MIME_TYPES)) {
+            return ['success' => false, 'message' => 'Invalid image format. Allowed: JPEG, PNG, WebP, GIF.'];
+        }
+        $imgInfo = @getimagesize($file['tmp_name']);
+        if ($imgInfo === false || ($imgInfo[0] ?? 0) < 1 || ($imgInfo[1] ?? 0) < 1 || ($imgInfo[0] ?? 0) > 8000 || ($imgInfo[1] ?? 0) > 8000) {
+            return ['success' => false, 'message' => 'Invalid or oversized image dimensions.'];
+        }
+
+        // 1. Try ImageKit.io API First (Primary)
+        try {
+            $ikRes = ImageKitService::uploadCategoryImage($file);
+            if (!empty($ikRes['success']) && !empty($ikRes['image_url'])) {
+                return $ikRes;
+            }
+        } catch (\Throwable $e) {
+            error_log("ImageKit category upload attempt error: " . $e->getMessage());
+        }
+
+        // 2. Try Cloudinary fallback
         try {
             $cloudRes = CloudinaryService::uploadCategoryImage($file);
             if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {
@@ -37,24 +65,9 @@ class ImageStorageService {
             error_log("Cloudinary category upload attempt: " . $e->getMessage());
         }
 
-        // 2. Validate basic file structure for local fallback
-        if (!isset($file['error']) || is_array($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
-            return ['success' => false, 'message' => self::getUploadErrorMessage($file['error'] ?? UPLOAD_ERR_NO_FILE)];
-        }
-
-        if ($file['size'] > self::MAX_FILE_SIZE) {
-            return ['success' => false, 'message' => 'Image size exceeds maximum limit of 10 MB.'];
-        }
-
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
-        if (!array_key_exists($mime, self::ALLOWED_MIME_TYPES)) {
-            return ['success' => false, 'message' => 'Invalid image format. Allowed: JPEG, PNG, WebP, GIF.'];
-        }
-
         $destDir = ROOT_PATH . '/assets/images/categories';
         if (!is_dir($destDir)) {
-            mkdir($destDir, 0777, true);
+            mkdir($destDir, 0755, true);
         }
 
         $ext = self::ALLOWED_MIME_TYPES[$mime] ?? 'jpg';
@@ -107,7 +120,17 @@ class ImageStorageService {
             return ['success' => false, 'message' => 'File is corrupted or not a valid image.'];
         }
 
-        // Try Cloudinary for product image too
+        // 1. Try ImageKit.io API First (Primary User Requirement)
+        try {
+            $ikRes = ImageKitService::uploadProductImage($file);
+            if (!empty($ikRes['success']) && !empty($ikRes['image_url'])) {
+                return $ikRes;
+            }
+        } catch (\Throwable $e) {
+            error_log("ImageKit upload exception: " . $e->getMessage());
+        }
+
+        // 2. Try Cloudinary fallback
         try {
             $cloudRes = CloudinaryService::uploadProductImage($file);
             if (!empty($cloudRes['success']) && !empty($cloudRes['secure_url'])) {
@@ -162,10 +185,30 @@ class ImageStorageService {
         @unlink($optimizedPath);
         $publicUrl = 'assets/uploads/products/' . $uniqueFilename;
 
+        // 8. Auto-Sync Image to MongoDB Atlas Cloud Storage for Universal Multi-Server Access (Render & Local)
+        try {
+            require_once __DIR__ . '/MongoDBService.php';
+            $mongo = MongoDBService::getInstance();
+            if ($mongo->isConnected() && file_exists($destinationPath)) {
+                $imgData = base64_encode(file_get_contents($destinationPath));
+                $mongo->delete('product_images', ['filename' => $uniqueFilename]);
+                $mongo->insertOne('product_images', [
+                    '_id' => $uniqueFilename,
+                    'filename' => $uniqueFilename,
+                    'mime' => 'image/webp',
+                    'data' => $imgData,
+                    'size' => filesize($destinationPath),
+                    'created_at' => date('Y-m-d H:i:s')
+                ]);
+            }
+        } catch (\Throwable $mongoImgEx) {
+            error_log("[ImageStorageService Atlas Sync] " . $mongoImgEx->getMessage());
+        }
+
         return [
             'success' => true,
             'image_url' => $publicUrl,
-            'storage_provider' => 'Local Optimized WebP Storage',
+            'storage_provider' => 'Atlas Cloud Synchronized WebP Storage',
             'filename' => $uniqueFilename
         ];
     }

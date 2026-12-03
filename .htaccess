@@ -1,0 +1,43 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Prevent directory indexing
+    Options -Indexes
+
+    # Block direct web access to internal directories, secrets, logs, backups, and dev scripts
+    RewriteRule ^(\.env.*|\.git|config/|database/|repositories/|services/|includes/|monitoring/|docker/|scripts/|docs/|storage/|tests/|ai_services/|vendor/|backups/|node_modules/) - [F,L]
+    RewriteRule \.(bak|sql|log|md|ini|sh|ps1|py|yml|yaml)$ - [F,L,NC]
+    RewriteRule ^(verify_all|update_.*|tool|write_file_builder)\.(php|js)$ - [F,L,NC]
+
+    # Safe Health Check Endpoint (GET /health)
+    RewriteRule ^health/?$ health.php [L,QSA]
+
+    # Route /admin or /admin/ to Administrator Portal Login
+    RewriteRule ^admin/?$ admin/login.php [L,QSA]
+
+    # Route /logout or /client/logout to Client Logout
+    RewriteRule ^logout/?$ client/logout.php [L,QSA]
+    RewriteRule ^client/logout/?$ client/logout.php [L,QSA]
+
+    # Route root / to Client Storefront Website
+    RewriteRule ^$ client/index.php [L,QSA]
+
+    # Allow direct access to real existing files and folders
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Fallback missing local uploads to MongoDB Atlas Cloud Image Server
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^assets/uploads/products/(.+)$ api/v1/images/serve.php?file=$1 [L,QSA]
+
+    # Automatically resolve extensionless .php URLs (e.g. /admin/dashboard -> /admin/dashboard.php)
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^(.+?)/?$ $1.php [L,QSA]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

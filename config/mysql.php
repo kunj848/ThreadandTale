@@ -1,0 +1,13 @@
+<?php
+require_once __DIR__ . '/app.php';
+
+return [
+    'driver'   => 'mysql',
+    'host'     => env('MYSQL_HOST', '127.0.0.1'),
+    'port'     => (int)env('MYSQL_PORT', 3306),
+    'database' => env('MYSQL_DATABASE', 'threadtale'),
+    'username' => env('MYSQL_USERNAME', 'root'),
+    'password' => env('MYSQL_PASSWORD', ''),
+    'charset'  => 'utf8mb4',
+    'enabled'  => filter_var(env('MYSQL_SYNC_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+];

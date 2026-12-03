@@ -1,0 +1,716 @@
+/**
+ * ==============================================================================
+ * THREAD & TALE — GLOBAL PROFESSIONAL DESIGN SYSTEM TOKENS
+ * Master Tokens: Light Mode (#F7F5F0) | Dark Mode (#151515) | System Detection
+ * Professional Typography: Inter (Primary), Outfit (Display), Playfair Display (Editorial Serif)
+ * Full Accessibility WCAG 2.2 AA Contrast & Focus Standards
+ * ==============================================================================
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Noto+Sans+Gujarati:wght@400;500;600;700&display=swap');
+
+:root {
+    /* --------------------------------------------------------------------------
+       1. GLOBAL TYPOGRAPHY SYSTEM
+       -------------------------------------------------------------------------- */
+    --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Gujarati', sans-serif;
+    --font-display: 'Outfit', 'Inter', -apple-system, sans-serif;
+    --font-editorial: 'Playfair Display', Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Type Scale & Hierarchy */
+    --text-title: 1.85rem;      /* 28px - 32px Title */
+    --text-h1: 1.65rem;         /* 26px */
+    --text-h2: 1.35rem;         /* 20px - 22px Section */
+    --text-h3: 1.15rem;         /* 18px Card Heading */
+    --text-h4: 1.00rem;         /* 16px */
+    --text-body: 0.925rem;      /* 14.8px Body */
+    --text-table: 0.85rem;      /* 13.5px Table */
+    --text-label: 0.785rem;     /* 12.5px Labels */
+    --text-meta: 0.725rem;      /* 11.5px Metadata */
+
+    --weight-light: 300;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-semibold: 600;
+    --weight-bold: 700;
+
+    --leading-tight: 1.25;
+    --leading-snug: 1.375;
+    --leading-normal: 1.55;
+    --leading-relaxed: 1.68;
+
+    /* --------------------------------------------------------------------------
+       2. LIGHT THEME TOKENS (Luxury Indian Fashion Business - Ivory & Champagne Gold)
+       -------------------------------------------------------------------------- */
+    --bg-primary: #F7F5F0;
+    --bg-secondary: #F1EEE7;
+    --surface-card: #FFFFFF;
+    --surface-elevated: #FAF8F5;
+    --surface-sunken: #ECE8E0;
+    --surface-glass: rgba(255, 255, 255, 0.88);
+    --surface-glass-card: rgba(255, 255, 255, 0.95);
+
+    --text-primary: #29251F;
+    --text-secondary: #777064;
+    --text-muted: #969084;
+    --text-dim: #AEA79B;
+
+    --accent-primary: #C9A24A;
+    --accent-secondary: #E5C979;
+    --accent-hover: #B58F3B;
+    --accent-gradient: linear-gradient(135deg, #E5C979 0%, #C9A24A 50%, #9F7B28 100%);
+    --accent-glow: 0 8px 24px rgba(201, 162, 74, 0.24);
+
+    --border-primary: #E9E3D8;
+    --border-light: rgba(233, 227, 216, 0.75);
+    --border-focus: #C9A24A;
+
+    --input-bg: #FFFFFF;
+    --input-border: #E2DBD0;
+    --input-focus-border: #C9A24A;
+    --input-focus-ring: rgba(201, 162, 74, 0.22);
+
+    /* Accessible Semantic Palette */
+    --status-success: #15803D;
+    --status-success-bg: #F0FDF4;
+    --status-success-border: #BBF7D0;
+
+    --status-warning: #B45309;
+    --status-warning-bg: #FFFBEB;
+    --status-warning-border: #FDE68A;
+
+    --status-error: #B91C1C;
+    --status-error-bg: #FEF2F2;
+    --status-error-border: #FECACA;
+
+    --status-info: #1D4ED8;
+    --status-info-bg: #EFF6FF;
+    --status-info-border: #BFDBFE;
+
+    /* Shadow System */
+    --shadow-xs: 0 1px 3px rgba(41, 37, 31, 0.04);
+    --shadow-sm: 0 2px 8px rgba(41, 37, 31, 0.06);
+    --shadow-md: 0 8px 22px rgba(41, 37, 31, 0.08);
+    --shadow-lg: 0 16px 36px rgba(41, 37, 31, 0.12);
+    --shadow-card: 0 4px 18px rgba(41, 37, 31, 0.05);
+
+    /* Radii */
+    --radius-xs: 4px;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-full: 9999px;
+
+    /* Central Backward-Compatible Variables */
+    --tt-bg-deep: var(--bg-primary);
+    --tt-bg-velvet: var(--bg-secondary);
+    --tt-bg-surface: var(--surface-card);
+    --tt-bg-surface-elevated: var(--surface-elevated);
+    --tt-text-primary: var(--text-primary);
+    --tt-text-secondary: var(--text-secondary);
+    --tt-text-muted: var(--text-muted);
+    --tt-border: var(--border-primary);
+    --tt-border-light: var(--border-light);
+    --tt-gold: var(--accent-primary);
+    --tt-gold-light: var(--accent-secondary);
+
+    --admin-bg-start: var(--bg-primary);
+    --admin-bg-end: var(--bg-secondary);
+    --card-bg: var(--surface-card);
+    --card-border: var(--border-primary);
+    --card-shadow: var(--shadow-card);
+    --text-main: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   3. DARK THEME TOKENS (Luxury Charcoal & Restrained Gold)
+   -------------------------------------------------------------------------- */
+[data-theme="dark"],
+body.dark-theme {
+    --bg-primary: #151515;
+    --bg-secondary: #1C1C1C;
+    --surface-card: #232323;
+    --surface-elevated: #292929;
+    --surface-sunken: #101010;
+    --surface-glass: rgba(35, 35, 35, 0.88);
+    --surface-glass-card: rgba(41, 41, 41, 0.94);
+
+    --text-primary: #F4F0E8;
+    --text-secondary: #B8B1A5;
+    --text-muted: #928A7E;
+    --text-dim: #6B645A;
+
+    --accent-primary: #D4AF63;
+    --accent-secondary: #E5C77F;
+    --accent-hover: #E8BF73;
+    --accent-gradient: linear-gradient(135deg, #F0D597 0%, #D4AF63 50%, #A68437 100%);
+    --accent-glow: 0 8px 28px rgba(212, 175, 99, 0.28);
+
+    --border-primary: #39352F;
+    --border-light: rgba(57, 53, 47, 0.65);
+    --border-focus: #D4AF63;
+
+    --input-bg: #292929;
+    --input-border: #3E3932;
+    --input-focus-border: #D4AF63;
+    --input-focus-ring: rgba(212, 175, 99, 0.25);
+
+    /* Accessible Semantic Palette (Dark Mode Toned) */
+    --status-success: #34D399;
+    --status-success-bg: rgba(16, 185, 129, 0.14);
+    --status-success-border: rgba(16, 185, 129, 0.35);
+
+    --status-warning: #FBBF24;
+    --status-warning-bg: rgba(245, 158, 11, 0.14);
+    --status-warning-border: rgba(245, 158, 11, 0.35);
+
+    --status-error: #F87171;
+    --status-error-bg: rgba(239, 68, 68, 0.14);
+    --status-error-border: rgba(239, 68, 68, 0.35);
+
+    --status-info: #60A5FA;
+    --status-info-bg: rgba(59, 130, 246, 0.14);
+    --status-info-border: rgba(59, 130, 246, 0.35);
+
+    /* Shadow System for Dark Surfaces */
+    --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.65);
+    --shadow-card: 0 6px 22px rgba(0, 0, 0, 0.45);
+
+    /* Central Backward-Compatible Variables */
+    --tt-bg-deep: var(--bg-primary);
+    --tt-bg-velvet: var(--bg-secondary);
+    --tt-bg-surface: var(--surface-card);
+    --tt-bg-surface-elevated: var(--surface-elevated);
+    --tt-text-primary: var(--text-primary);
+    --tt-text-secondary: var(--text-secondary);
+    --tt-text-muted: var(--text-muted);
+    --tt-border: var(--border-primary);
+    --tt-border-light: var(--border-light);
+    --tt-gold: var(--accent-primary);
+    --tt-gold-light: var(--accent-secondary);
+
+    --admin-bg-start: var(--bg-primary);
+    --admin-bg-end: var(--bg-secondary);
+    --card-bg: var(--surface-card);
+    --card-border: var(--border-primary);
+    --card-shadow: var(--shadow-card);
+    --text-main: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   4. BASE APPLICATION STYLES & TYPOGRAPHY ENFORCEMENT
+   -------------------------------------------------------------------------- */
+html {
+    font-family: var(--font-primary);
+    font-size: 16px;
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    background-color: var(--bg-primary) !important;
+    color: var(--text-primary) !important;
+    font-family: var(--font-primary) !important;
+    font-size: var(--text-body);
+    line-height: var(--leading-normal);
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Headings Typography Hierarchy */
+h1, .h1, .tt-page-title, .page-title, .admin-page-title {
+    font-family: var(--font-display) !important;
+    font-size: var(--text-title) !important;
+    font-weight: var(--weight-bold) !important;
+    line-height: var(--leading-tight) !important;
+    color: var(--text-primary) !important;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.5rem;
+}
+
+h2, .h2, .section-heading, .admin-section-heading {
+    font-family: var(--font-display) !important;
+    font-size: var(--text-h2) !important;
+    font-weight: var(--weight-semibold) !important;
+    line-height: var(--leading-snug) !important;
+    color: var(--text-primary) !important;
+    letter-spacing: -0.01em;
+}
+
+h3, .h3, .card-title, .admin-card-title, .stat-label {
+    font-family: var(--font-display) !important;
+    font-size: var(--text-h3) !important;
+    font-weight: var(--weight-semibold) !important;
+    color: var(--text-primary) !important;
+}
+
+h4, .h4, h5, .h5, h6, .h6 {
+    font-family: var(--font-display) !important;
+    font-weight: var(--weight-semibold) !important;
+    color: var(--text-primary) !important;
+}
+
+/* High-Precision Tabular Numerals for Currency & Stats */
+.price-value, .metric-value, .stat-value, .table-num, .order-total-val, .badge-count {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+}
+
+/* --------------------------------------------------------------------------
+   5. UNIFIED REUSABLE COMPONENT STYLES
+   -------------------------------------------------------------------------- */
+
+/* Cards & Surfaces */
+.card, .admin-card, .stat-card, .metric-card, .content-card, .data-card {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-card) !important;
+    color: var(--text-primary) !important;
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Forms & Inputs */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="date"],
+select,
+textarea {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--input-border) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--radius-sm) !important;
+    font-family: var(--font-primary) !important;
+    font-size: var(--text-body) !important;
+    padding: 0.6rem 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--input-focus-border) !important;
+    box-shadow: 0 0 0 3px var(--input-focus-ring) !important;
+    outline: none !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.85;
+}
+
+/* Data Tables */
+table, .admin-table, .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: var(--surface-card) !important;
+    color: var(--text-primary) !important;
+    font-size: var(--text-table);
+}
+
+table th, .admin-table th, .data-table th {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-secondary) !important;
+    font-family: var(--font-display) !important;
+    font-weight: var(--weight-semibold) !important;
+    text-transform: uppercase;
+    font-size: var(--text-label);
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid var(--border-primary) !important;
+}
+
+table td, .admin-table td, .data-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-primary) !important;
+    color: var(--text-primary) !important;
+}
+
+table tbody tr:hover, .admin-table tbody tr:hover, .data-table tbody tr:hover {
+    background-color: var(--surface-elevated) !important;
+}
+
+/* Buttons */
+.btn-primary, .admin-btn-primary, .button-gold {
+    background: var(--accent-gradient) !important;
+    color: #1A140A !important;
+    border: 1px solid var(--accent-primary) !important;
+    font-family: var(--font-display) !important;
+    font-weight: var(--weight-semibold) !important;
+    font-size: var(--text-table) !important;
+    padding: 0.55rem 1.25rem !important;
+    border-radius: var(--radius-full) !important;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.22s ease !important;
+}
+
+.btn-primary:hover, .admin-btn-primary:hover {
+    box-shadow: var(--accent-glow) !important;
+    transform: translateY(-1px);
+}
+
+.btn-secondary, .admin-btn-secondary {
+    background: transparent !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-primary) !important;
+    font-family: var(--font-display) !important;
+    font-weight: var(--weight-medium) !important;
+    padding: 0.55rem 1.15rem !important;
+    border-radius: var(--radius-full) !important;
+    cursor: pointer;
+    transition: all 0.22s ease !important;
+}
+
+.btn-secondary:hover, .admin-btn-secondary:hover {
+    background: var(--surface-elevated) !important;
+    border-color: var(--accent-primary) !important;
+}
+
+/* Modals */
+.modal, .admin-modal, .modal-content, .tt-modal-dialog {
+    background-color: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    border-radius: var(--radius-lg) !important;
+    box-shadow: var(--shadow-lg) !important;
+    color: var(--text-primary) !important;
+}
+
+/* Dropdowns */
+.dropdown-menu, .nav-submenu-dropdown, .admin-dropdown {
+    background-color: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+
+.dropdown-item, .nav-submenu-dropdown a {
+    color: var(--text-primary) !important;
+    transition: background-color 0.18s ease;
+}
+
+.dropdown-item:hover, .nav-submenu-dropdown a:hover {
+    background-color: var(--surface-elevated) !important;
+    color: var(--accent-primary) !important;
+}
+
+/* Badges */
+.badge, .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: var(--radius-full);
+    font-size: var(--text-meta);
+    font-weight: var(--weight-semibold);
+}
+
+.badge-success, .status-badge.active, .status-badge.completed, .status-badge.delivered {
+    background-color: var(--status-success-bg) !important;
+    color: var(--status-success) !important;
+    border: 1px solid var(--status-success-border) !important;
+}
+
+.badge-warning, .status-badge.pending, .status-badge.low_stock {
+    background-color: var(--status-warning-bg) !important;
+    color: var(--status-warning) !important;
+    border: 1px solid var(--status-warning-border) !important;
+}
+
+.badge-danger, .status-badge.cancelled, .status-badge.out_of_stock {
+    background-color: var(--status-error-bg) !important;
+    color: var(--status-error) !important;
+    border: 1px solid var(--status-error-border) !important;
+}
+
+/* Accessibility Focus States (WCAG 2.2 AA) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent-primary) !important;
+    outline-offset: 2px !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. ADMIN TOPBAR & SIDEBAR LUXURY LIGHT / DARK COHESION
+   -------------------------------------------------------------------------- */
+.admin-sidebar {
+    background: var(--bg-secondary) !important;
+    border-right: 1px solid var(--border-primary) !important;
+    color: var(--text-primary) !important;
+}
+
+.admin-topbar {
+    background: var(--surface-glass) !important;
+    backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid var(--border-primary) !important;
+    color: var(--text-primary) !important;
+}
+
+.topbar-search input {
+    background: var(--surface-elevated) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--text-primary) !important;
+}
+
+.topbar-search-icon {
+    color: var(--text-muted) !important;
+}
+
+.search-shortcut {
+    background: var(--bg-secondary) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--text-muted) !important;
+}
+
+.topbar-icon-pill {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--text-secondary) !important;
+}
+
+.admin-profile-pill {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+}
+
+.admin-name {
+    color: var(--text-primary) !important;
+}
+
+.topbar-theme-toggle {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--accent-primary) !important;
+}
+
+.sidebar-link {
+    color: var(--text-secondary) !important;
+}
+
+.sidebar-link:hover, .sidebar-link.active {
+    background: var(--surface-card) !important;
+    color: var(--accent-primary) !important;
+    box-shadow: var(--shadow-xs);
+}
+
+.sidebar-link.active {
+    background: var(--accent-gradient) !important;
+    color: #1A140A !important;
+    font-weight: var(--weight-bold) !important;
+}
+
+.sidebar-link.active i {
+    color: #1A140A !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. CLIENT HEADER LUXURY LIGHT / DARK COHESION
+   -------------------------------------------------------------------------- */
+.main-header {
+    background: var(--surface-glass) !important;
+    backdrop-filter: blur(16px) !important;
+    border-bottom: 1px solid var(--border-primary) !important;
+}
+
+.top-bar-notice {
+    background: var(--bg-secondary) !important;
+    border-bottom: 1px solid var(--border-primary) !important;
+    color: var(--text-secondary) !important;
+}
+
+.brand-name {
+    color: var(--text-primary) !important;
+}
+
+.nav-item-link {
+    color: var(--text-secondary) !important;
+}
+
+.nav-item-link:hover {
+    color: var(--accent-primary) !important;
+}
+
+.nav-item-link.active {
+    color: var(--accent-primary) !important;
+    background: rgba(201, 162, 74, 0.12) !important;
+    border-color: var(--accent-primary) !important;
+}
+
+.theme-toggle-btn {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--accent-primary) !important;
+}
+
+.search-wrapper input {
+    background: var(--surface-card) !important;
+    border: 1px solid var(--border-primary) !important;
+    color: var(--text-primary) !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. CLIENT PERMANENT REPERTOIRE PRODUCT CARDS (SEAM-TO-SEAM FROSTED GLASS & LINEAR VARIANTS)
+   -------------------------------------------------------------------------- */
+.tt-prod-card {
+    background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 243, 235, 0.90) 50%, rgba(241, 235, 224, 0.86) 100%) !important;
+    border: 1px solid rgba(201, 162, 74, 0.3) !important;
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    box-shadow: 0 10px 30px rgba(41, 37, 31, 0.08), 0 1px 4px rgba(41, 37, 31, 0.04) !important;
+    position: relative !important;
+}
+
+[data-theme="dark"] .tt-prod-card,
+body.dark-theme .tt-prod-card {
+    background: linear-gradient(165deg, rgba(38, 34, 30, 0.94) 0%, rgba(26, 23, 20, 0.90) 50%, rgba(18, 16, 14, 0.95) 100%) !important;
+    border: 1px solid rgba(212, 175, 99, 0.28) !important;
+    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), 0 0 24px rgba(212, 175, 99, 0.09) !important;
+}
+
+.tt-prod-card:hover {
+    transform: translateY(-8px) !important;
+    border-color: var(--accent-primary, #C9A24A) !important;
+    box-shadow: 0 22px 50px rgba(201, 162, 74, 0.25), 0 12px 30px rgba(41, 37, 31, 0.12) !important;
+}
+
+[data-theme="dark"] .tt-prod-card:hover,
+body.dark-theme .tt-prod-card:hover {
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 35px rgba(212, 175, 99, 0.3) !important;
+}
+
+.tt-prod-media {
+    position: relative !important;
+    width: 100% !important;
+    aspect-ratio: 3 / 4 !important;
+    overflow: hidden !important;
+    background: linear-gradient(180deg, rgba(244, 240, 233, 0.8) 0%, rgba(235, 229, 218, 0.95) 100%) !important;
+}
+
+[data-theme="dark"] .tt-prod-media,
+body.dark-theme .tt-prod-media {
+    background: linear-gradient(180deg, rgba(35, 30, 26, 0.85) 0%, rgba(16, 14, 12, 0.95) 100%) !important;
+}
+
+.tt-prod-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+
+.tt-prod-card:hover .tt-prod-img {
+    transform: scale(1.08) !important;
+}
+
+.tt-prod-body {
+    padding: 1.15rem 1.25rem 1.35rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    justify-content: space-between !important;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(247, 244, 238, 0.95) 100%) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-top: 1px solid rgba(201, 162, 74, 0.18) !important;
+}
+
+[data-theme="dark"] .tt-prod-body,
+body.dark-theme .tt-prod-body {
+    background: linear-gradient(180deg, rgba(32, 28, 24, 0.88) 0%, rgba(22, 19, 17, 0.96) 100%) !important;
+    border-top-color: rgba(212, 175, 99, 0.22) !important;
+}
+
+.tt-prod-title {
+    font-family: var(--font-display, 'Outfit', sans-serif) !important;
+    font-size: 1.05rem !important;
+    font-weight: 600 !important;
+    color: var(--text-primary, #29251F) !important;
+    margin: 0 0 0.5rem !important;
+    line-height: 1.35 !important;
+}
+
+[data-theme="dark"] .tt-prod-title,
+body.dark-theme .tt-prod-title {
+    color: #F4F0E8 !important;
+}
+
+.tt-prod-title a {
+    color: inherit !important;
+    text-decoration: none !important;
+}
+
+.tt-prod-title a:hover {
+    color: var(--accent-primary, #C9A24A) !important;
+}
+
+.tt-prod-price {
+    font-family: var(--font-primary, 'Inter', sans-serif) !important;
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: var(--accent-primary, #C9A24A) !important;
+}
+
+[data-theme="dark"] .tt-prod-price,
+body.dark-theme .tt-prod-price {
+    color: #E5C77F !important;
+}
+
+.tt-prod-mrp {
+    font-family: var(--font-primary, 'Inter', sans-serif) !important;
+    font-size: 0.88rem !important;
+    color: var(--text-muted, #969084) !important;
+    text-decoration: line-through !important;
+}
+
+.tt-prod-add-btn {
+    width: 100% !important;
+    padding: 0.72rem 1.15rem !important;
+    border-radius: var(--radius-full) !important;
+    background: linear-gradient(135deg, rgba(201, 162, 74, 0.12) 0%, rgba(229, 201, 121, 0.22) 100%) !important;
+    border: 1px solid rgba(201, 162, 74, 0.45) !important;
+    color: #8C6A29 !important;
+    font-family: var(--font-display, 'Outfit', sans-serif) !important;
+    font-size: 0.86rem !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.5rem !important;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+
+[data-theme="dark"] .tt-prod-add-btn,
+body.dark-theme .tt-prod-add-btn {
+    background: linear-gradient(135deg, rgba(212, 175, 99, 0.16) 0%, rgba(229, 199, 127, 0.24) 100%) !important;
+    border-color: rgba(212, 175, 99, 0.5) !important;
+    color: #ECC880 !important;
+}
+
+.tt-prod-add-btn:hover {
+    background: linear-gradient(135deg, #E5C979 0%, #C9A24A 50%, #9F7B28 100%) !important;
+    color: #1A140A !important;
+    border-color: #C9A24A !important;
+    box-shadow: 0 8px 24px rgba(201, 162, 74, 0.35) !important;
+    transform: translateY(-2px) !important;
+}

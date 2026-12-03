@@ -14,8 +14,8 @@ echo "\n====================================================================\n";
 echo "   THREAD & TALE — REST API & MONGODB ATLAS STORAGE TEST\n";
 echo "====================================================================\n\n";
 
-$testEmail = 'admin@threadandtale.com';
-$testPassword = 'Admin@123456';
+$testEmail = env('TEST_ADMIN_EMAIL', 'admin@threadandtale.com');
+$testPassword = (string)env('TEST_ADMIN_PASSWORD', '');
 
 echo "[1] SENDING HTTP POST REQUEST TO REST API:\n";
 echo "    -> Endpoint:  {$apiUrl}\n";

@@ -1,0 +1,28 @@
+name: Render Keep-Alive 24/7 (Prevent Cold Start)
+
+on:
+  schedule:
+    # Runs every 10 minutes (Render sleeps after 15 mins of inactivity)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    name: Ping Render Production Engine
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Keep-Alive Endpoint
+        run: |
+          echo "Pinging Thread & Tale Live Render Instance..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 45 "https://thread-and-tale-admin.onrender.com/api/v1/keepalive.php")
+          echo "Keep-Alive HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then
+            echo "Thread & Tale Render instance is warm and active! (Zero Sleep)"
+          else
+            echo "Retrying ping on client index..."
+            curl -s -f --max-time 45 "https://thread-and-tale-admin.onrender.com/client/index.php" > /dev/null || true
+          fi
+

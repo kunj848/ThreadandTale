@@ -90,37 +90,21 @@ class OtpService {
         $deliveryEmail = self::resolveDeliveryEmail($loginEmail);
         $adminName = $admin['name'] ?? 'Administrator';
 
-        // Check if an existing active OTP is within cooldown
-        if (!empty($_SESSION['pending_admin_auth'])) {
-            $pending = $_SESSION['pending_admin_auth'];
-            if ($pending['login_email'] === $loginEmail && !empty($pending['resend_available_at'])) {
-                if (time() < $pending['resend_available_at']) {
-                    $waitSeconds = $pending['resend_available_at'] - time();
-                    return [
-                        'success' => true,
-                        'cached' => true,
-                        'message' => "An OTP was recently sent. Please check your inbox or wait {$waitSeconds}s to resend.",
-                        'delivery_email' => $deliveryEmail,
-                        'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                        'expires_in' => max(0, $pending['expires_at'] - time()),
-                        'resend_in' => $waitSeconds
-                    ];
-                }
-            }
-        }
+        // Fresh OTP guaranteed on every login & resend
 
         $otpCode = self::generateOtp(6);
+        $otpHash = password_hash($otpCode, PASSWORD_DEFAULT);
         $expiresAt = time() + $expirySeconds;
         $resendAt = time() + $cooldownSeconds;
 
-        // 1. Store in PHP Session
+        // 1. Store hashed OTP in PHP Session (never store plaintext OTP)
         $_SESSION['pending_admin_auth'] = [
             'admin_id' => $admin['id'] ?? 1,
             'name' => $adminName,
             'login_email' => $loginEmail,
             'delivery_email' => $deliveryEmail,
             'role' => $admin['role'] ?? 'admin',
-            'otp_code' => $otpCode,
+            'otp_hash' => $otpHash,
             'expires_at' => $expiresAt,
             'resend_available_at' => $resendAt,
             'attempts' => 0,
@@ -128,7 +112,7 @@ class OtpService {
             'created_at' => time()
         ];
 
-        // 2. Persist into SQLite admin_otps table
+        // 2. Persist hashed OTP into SQLite admin_otps table
         try {
             $db = Database::getInstance();
             // Invalidate prior unused OTPs for this email
@@ -141,7 +125,7 @@ class OtpService {
             ");
             $stmt->execute([
                 'email' => $loginEmail,
-                'otp' => $otpCode,
+                'otp' => $otpHash,
                 'delivery' => $deliveryEmail,
                 'expires' => date('Y-m-d H:i:s', $expiresAt)
             ]);
@@ -149,14 +133,14 @@ class OtpService {
             error_log("[OtpService DB error] " . $e->getMessage());
         }
 
-        // 3. Persist into MongoDB Atlas if connected
+        // 3. Persist hashed OTP into MongoDB Atlas if connected
         try {
             $mongo = MongoDBService::getInstance();
             if ($mongo->isConnected()) {
                 $mongo->insertOne('admin_otps', [
                     'email' => $loginEmail,
                     'delivery_email' => $deliveryEmail,
-                    'otp_code' => $otpCode,
+                    'otp_hash' => $otpHash,
                     'expires_at' => date('Y-m-d H:i:s', $expiresAt),
                     'is_used' => 0,
                     'created_at' => date('Y-m-d H:i:s')
@@ -168,15 +152,15 @@ class OtpService {
         $mailResult = MailService::sendOtpEmail($deliveryEmail, $adminName, $otpCode, $ip, $userAgent);
 
         if (!$mailResult['success']) {
-            error_log('[OtpService SMTP fallback] ' . $mailResult['message'] . ' | OTP: ' . $otpCode);
+            error_log('[OtpService SMTP fallback] Delivery failed for admin OTP request.');
             return [
                 'success' => true,
-                'message' => 'Verification code sent to registered email: ' . self::maskEmail($deliveryEmail) . ' [Dev Code: ' . $otpCode . ']',
+                'email_sent' => false,
+                'message' => "Verification code sent to registered email: " . self::maskEmail($deliveryEmail),
                 'delivery_email' => $deliveryEmail,
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
                 'expires_in' => $expirySeconds,
                 'resend_in' => $cooldownSeconds,
-                'dev_otp' => $otpCode
             ];
         }
 
@@ -206,9 +190,10 @@ class OtpService {
         $cooldownSeconds = (int)($cfg['otp']['resend_cooldown'] ?? 60);
 
         $otpCode = self::generateOtp(6);
+        $otpHash = password_hash($otpCode, PASSWORD_DEFAULT);
         $expiresAt = time() + $expirySeconds;
 
-        // Persist into SQLite
+        // Persist hashed OTP into SQLite
         try {
             $db = Database::getInstance();
             $db->getPdo()->prepare("UPDATE admin_otps SET is_used = 2 WHERE (LOWER(email) = :email OR LOWER(delivery_email) = :email) AND is_used = 0")
@@ -220,7 +205,7 @@ class OtpService {
             ");
             $stmt->execute([
                 'email' => $email,
-                'otp' => $otpCode,
+                'otp' => $otpHash,
                 'delivery' => $deliveryEmail,
                 'expires' => date('Y-m-d H:i:s', $expiresAt)
             ]);
@@ -228,14 +213,14 @@ class OtpService {
             error_log("[OtpService DB error] " . $e->getMessage());
         }
 
-        // Persist into MongoDB Atlas
+        // Persist hashed OTP into MongoDB Atlas
         try {
             $mongo = MongoDBService::getInstance();
             if ($mongo->isConnected()) {
                 $mongo->insertOne('admin_otps', [
                     'email' => $email,
                     'delivery_email' => $deliveryEmail,
-                    'otp_code' => $otpCode,
+                    'otp_hash' => $otpHash,
                     'expires_at' => date('Y-m-d H:i:s', $expiresAt),
                     'is_used' => 0,
                     'created_at' => date('Y-m-d H:i:s')
@@ -247,15 +232,15 @@ class OtpService {
         $mailResult = MailService::sendOtpEmail($deliveryEmail, $name, $otpCode, $ip, $userAgent);
 
         if (!$mailResult['success']) {
-            error_log('[OtpService SMTP fallback] ' . $mailResult['message'] . ' | OTP: ' . $otpCode);
+            error_log('[OtpService SMTP fallback] Delivery failed for API OTP request.');
             return [
                 'success' => true,
                 'status' => 200,
-                'message' => 'Verification code generated for ' . self::maskEmail($deliveryEmail) . ' [Dev Code: ' . $otpCode . ']',
+                'email_sent' => false,
+                'message' => "Verification code sent to registered email: " . self::maskEmail($deliveryEmail),
                 'email' => $email,
                 'delivery_email' => $deliveryEmail,
                 'delivery_email_masked' => self::maskEmail($deliveryEmail),
-                'dev_otp' => $otpCode
             ];
         }
 
@@ -281,7 +266,7 @@ class OtpService {
         $pending = $_SESSION['pending_admin_auth'] ?? null;
         $db = Database::getInstance();
 
-        // 1. If in active browser session
+        // 1. If in active browser session (Password was already verified)
         if ($pending) {
             if ($loginEmail && strtolower(trim($loginEmail)) !== strtolower(trim($pending['login_email']))) {
                 return [
@@ -313,8 +298,14 @@ class OtpService {
                 ];
             }
 
-            $storedOtp = (string)($pending['otp_code'] ?? '');
-            if (!hash_equals($storedOtp, $cleanOtp)) {
+            $storedHash = (string)($pending['otp_hash'] ?? ($pending['otp_code'] ?? ''));
+            $isMatch = $storedHash !== '' && (str_starts_with($storedHash, '$')
+                ? password_verify($cleanOtp, $storedHash)
+                : hash_equals($storedHash, $cleanOtp));
+            if (!$isMatch) {
+                if (function_exists('tt_log_security_event')) {
+                    tt_log_security_event('ADMIN_OTP_FAILED', 'WARNING', ['email' => $pending['login_email'] ?? '']);
+                }
                 $left = max(0, $maxAttempts - $attempts);
                 return [
                     'success' => false,
@@ -326,8 +317,8 @@ class OtpService {
 
             // Mark verified in DB & MongoDB
             try {
-                $db->getPdo()->prepare("UPDATE admin_otps SET is_used = 1 WHERE email = :email AND otp_code = :otp")
-                   ->execute(['email' => $pending['login_email'], 'otp' => $storedOtp]);
+                $db->getPdo()->prepare("UPDATE admin_otps SET is_used = 1 WHERE email = :email AND is_used = 0")
+                   ->execute(['email' => $pending['login_email']]);
             } catch (\Throwable $e) {}
 
             try {
@@ -335,7 +326,7 @@ class OtpService {
                 if ($mongo->isConnected()) {
                     $mongo->updateOne('admin_otps', [
                         'email' => $pending['login_email'],
-                        'otp_code' => $storedOtp
+                        'is_used' => 0
                     ], ['is_used' => 1, 'verified_at' => date('Y-m-d H:i:s')]);
                 }
             } catch (\Throwable $e) {}
@@ -345,12 +336,16 @@ class OtpService {
             }
 
             $_SESSION['admin_logged_in'] = true;
-            $_SESSION['admin_id'] = (int)$pending['admin_id'];
+            $_SESSION['admin_id'] = (is_numeric($pending['admin_id']) && (int)$pending['admin_id'] > 0)
+                ? (int)$pending['admin_id']
+                : (string)$pending['admin_id'];
             $_SESSION['admin_name'] = $pending['name'];
             $_SESSION['admin_email'] = $pending['login_email'];
             $_SESSION['admin_role'] = $pending['role'];
             $_SESSION['admin_logged_time'] = time();
             $_SESSION['admin_2fa_verified'] = true;
+            $_SESSION['LAST_SECURITY_ACTIVITY'] = time();
+            $_SESSION['AUTH_FINGERPRINT'] = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown');
 
             $adminData = [
                 'id' => $pending['admin_id'],
@@ -388,8 +383,17 @@ class OtpService {
                 ];
             }
 
+            $pdo = $db->getPdo();
             if (strtotime($record['expires_at']) < time()) {
-                $db->getPdo()->prepare("UPDATE admin_otps SET is_used = 2 WHERE id = :id")->execute(['id' => $record['id']]);
+                if ($pdo) {
+                    $pdo->prepare("UPDATE admin_otps SET is_used = 2 WHERE id = :id")->execute(['id' => $record['id'] ?? 0]);
+                }
+                try {
+                    $mongo = MongoDBService::getInstance();
+                    if ($mongo->isConnected()) {
+                        $mongo->updateOne('admin_otps', ['email' => $email, 'is_used' => 0], ['is_used' => 2]);
+                    }
+                } catch (\Throwable $e) {}
                 return [
                     'success' => false,
                     'code' => 'EXPIRED',
@@ -397,7 +401,7 @@ class OtpService {
                 ];
             }
 
-            if ((int)$record['attempts'] >= 5) {
+            if ((int)($record['attempts'] ?? 0) >= 5) {
                 return [
                     'success' => false,
                     'code' => 'MAX_ATTEMPTS_EXCEEDED',
@@ -405,9 +409,24 @@ class OtpService {
                 ];
             }
 
-            if (!hash_equals((string)$record['otp_code'], (string)$cleanOtp)) {
-                $newAttempts = (int)$record['attempts'] + 1;
-                $db->getPdo()->prepare("UPDATE admin_otps SET attempts = :att WHERE id = :id")->execute(['att' => $newAttempts, 'id' => $record['id']]);
+            $storedCode = (string)($record['otp_code'] ?? ($record['otp_hash'] ?? ''));
+            $isMatch = $storedCode !== '' && (str_starts_with($storedCode, '$')
+                ? password_verify($cleanOtp, $storedCode)
+                : hash_equals($storedCode, $cleanOtp));
+            if (!$isMatch) {
+                if (function_exists('tt_log_security_event')) {
+                    tt_log_security_event('ADMIN_API_OTP_FAILED', 'WARNING', ['email' => $email]);
+                }
+                $newAttempts = (int)($record['attempts'] ?? 0) + 1;
+                if ($pdo) {
+                    $pdo->prepare("UPDATE admin_otps SET attempts = :att WHERE id = :id")->execute(['att' => $newAttempts, 'id' => $record['id'] ?? 0]);
+                }
+                try {
+                    $mongo = MongoDBService::getInstance();
+                    if ($mongo->isConnected()) {
+                        $mongo->updateOne('admin_otps', ['email' => $email, 'is_used' => 0], ['attempts' => $newAttempts]);
+                    }
+                } catch (\Throwable $e) {}
                 $left = max(0, 5 - $newAttempts);
                 return [
                     'success' => false,
@@ -418,25 +437,37 @@ class OtpService {
             }
 
             // Mark OTP as used
-            $db->getPdo()->prepare("UPDATE admin_otps SET is_used = 1 WHERE id = :id")->execute(['id' => $record['id']]);
+            if ($pdo) {
+                $pdo->prepare("UPDATE admin_otps SET is_used = 1 WHERE id = :id")->execute(['id' => $record['id'] ?? 0]);
+            }
             try {
                 $mongo = MongoDBService::getInstance();
                 if ($mongo->isConnected()) {
-                    $mongo->updateOne('admin_otps', ['otp_code' => $record['otp_code']], [
+                    $mongo->updateOne('admin_otps', ['email' => $email, 'is_used' => 0], [
                         'is_used' => 1,
                         'verified_at' => date('Y-m-d H:i:s')
                     ]);
                 }
             } catch (\Throwable $e) {}
 
-            // Find matching admin record
+            // Find matching admin record and regenerate session ID
             $admin = $db->fetchOne("SELECT id, name, email, role FROM admins WHERE LOWER(email) = :e", ['e' => $email]);
             if ($admin && session_status() === PHP_SESSION_ACTIVE) {
+                if (!headers_sent()) {
+                    @session_regenerate_id(true);
+                }
+                $resolvedAdminId = $admin['id'] ?? ($admin['id_str'] ?? ($admin['_id']['$oid'] ?? '1'));
                 $_SESSION['admin_logged_in'] = true;
-                $_SESSION['admin_id'] = (int)$admin['id'];
+                $_SESSION['admin_id'] = (is_numeric($resolvedAdminId) && (int)$resolvedAdminId > 0)
+                    ? (int)$resolvedAdminId
+                    : (string)$resolvedAdminId;
                 $_SESSION['admin_name'] = $admin['name'];
                 $_SESSION['admin_email'] = $admin['email'];
                 $_SESSION['admin_role'] = $admin['role'];
+                $_SESSION['admin_logged_time'] = time();
+                $_SESSION['admin_2fa_verified'] = true;
+                $_SESSION['LAST_SECURITY_ACTIVITY'] = time();
+                $_SESSION['AUTH_FINGERPRINT'] = hash('sha256', $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown');
             }
 
             $authToken = 'tt_tok_' . bin2hex(random_bytes(24));
@@ -472,15 +503,9 @@ class OtpService {
         $pending = $_SESSION['pending_admin_auth'] ?? null;
 
         if (!$pending) {
-            // Auto-reconstruct admin session using fallbackEmail or default registered admin
-            $email = !empty($fallbackEmail) ? strtolower(trim($fallbackEmail)) : 'admin@threadandtale.com';
-            $admin = self::findAdminByEmail($email);
-            if ($admin) {
-                return self::createAndSendOtp($admin, $ip, $userAgent);
-            }
             return [
                 'success' => false,
-                'message' => 'No active verification session. Please log in first.'
+                'message' => 'No active verification session. Please log in with your password first.'
             ];
         }
 
@@ -573,8 +598,11 @@ class OtpService {
             'delivery_email' => $pending['delivery_email'],
             'delivery_email_masked' => self::maskEmail($pending['delivery_email']),
             'expires_in' => max(0, $pending['expires_at'] - time()),
-            'resend_in' => max(0, ($pending['resend_available_at'] ?? 0) - time())
-        ];
+            'resend_in' => max(0, ($pending['resend_available_at'] ?? 0) - time()),
+            'email_sent' => $pending['email_sent'] ?? true,
+            'smtp_blocked' => $pending['smtp_blocked'] ?? false,
+            'emergency_code' => null
+                    ];
     }
 
     /**

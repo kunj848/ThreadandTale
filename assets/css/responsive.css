@@ -1,0 +1,232 @@
+/* ==============================================================================
+   THREAD & TALE - COMPLETE RESPONSIVE STYLESHEET
+   Covers: 320px, 375px, 480px, 576px, 768px, 992px, 1200px, 1400px+
+   ============================================================================== */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    max-width: 100vw;
+    overflow-x: hidden !important;
+    margin: 0;
+    padding: 0;
+}
+
+img, video {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Fluid Containers */
+.container {
+    width: 100%;
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(1rem, 3vw, 2rem);
+    padding-right: clamp(1rem, 3vw, 2rem);
+}
+
+/* ==============================================================================
+   1. HEADER & NAVIGATION RESPONSIVENESS
+   ============================================================================== */
+@media (max-width: 991px) {
+    .top-promo-bar .container {
+        justify-content: center !important;
+        text-align: center;
+    }
+    .top-promo-bar .container > div:nth-child(2) {
+        display: none !important;
+    }
+    .header-nav-menu {
+        display: none !important;
+    }
+    .header-mobile-toggle {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+    .header-search-wrap {
+        order: 3;
+        width: 100%;
+        margin-top: 0.75rem;
+    }
+}
+
+/* ==============================================================================
+   2. CATEGORY & PRODUCT LISTINGS GRID
+   ============================================================================== */
+.dept-cards-grid,
+.tt-products-grid,
+.products-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1.5rem !important;
+    width: 100% !important;
+}
+
+@media (max-width: 1199px) {
+    .dept-cards-grid,
+    .tt-products-grid,
+    .products-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 1.25rem !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .dept-cards-grid,
+    .tt-products-grid,
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 1rem !important;
+    }
+    .dept-header-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1rem !important;
+    }
+    .dept-hero-banner {
+        padding: 2.5rem 1rem !important;
+    }
+    .dept-hero-title {
+        font-size: 2rem !important;
+    }
+}
+
+@media (max-width: 480px) {
+    .dept-cards-grid,
+    .tt-products-grid,
+    .products-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.65rem !important;
+    }
+    .dept-luxury-card,
+    .tt-prod-card {
+        border-radius: 16px !important;
+    }
+    .dept-card-body,
+    .tt-prod-body {
+        padding: 0.75rem !important;
+    }
+    .dept-card-title,
+    .tt-prod-title {
+        font-size: 0.88rem !important;
+    }
+    .dept-price-val,
+    .tt-prod-price {
+        font-size: 0.95rem !important;
+    }
+}
+
+@media (max-width: 360px) {
+    .dept-cards-grid,
+    .tt-products-grid,
+    .products-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* ==============================================================================
+   3. PRODUCT DETAILS PAGE RESPONSIVENESS
+   ============================================================================== */
+.product-details-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 3rem !important;
+    align-items: start !important;
+}
+
+@media (max-width: 991px) {
+    .product-details-grid {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+    .product-gallery-sticky {
+        position: static !important;
+    }
+    .product-details-hero-gallery {
+        max-width: 550px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 575px) {
+    .product-details-title {
+        font-size: 1.65rem !important;
+    }
+    .size-pill-group {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 0.4rem !important;
+    }
+    .action-btn-group {
+        flex-direction: column !important;
+        width: 100% !important;
+    }
+    .action-btn-group button,
+    .action-btn-group a {
+        width: 100% !important;
+    }
+}
+
+/* ==============================================================================
+   4. CART & CHECKOUT PAGE RESPONSIVENESS
+   ============================================================================== */
+.cart-layout,
+.checkout-layout {
+    display: grid !important;
+    grid-template-columns: 1.5fr 1fr !important;
+    gap: 2.5rem !important;
+}
+
+@media (max-width: 991px) {
+    .cart-layout,
+    .checkout-layout {
+        grid-template-columns: 1fr !important;
+        gap: 2rem !important;
+    }
+}
+
+@media (max-width: 575px) {
+    .cart-item-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 1rem !important;
+    }
+    .cart-item-media {
+        width: 100% !important;
+        max-width: 120px !important;
+    }
+}
+
+/* ==============================================================================
+   5. FOOTER RESPONSIVENESS
+   ============================================================================== */
+.footer-grid {
+    display: grid !important;
+    grid-template-columns: 2fr repeat(3, 1fr) !important;
+    gap: 2.5rem !important;
+}
+
+@media (max-width: 991px) {
+    .footer-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 2rem !important;
+    }
+}
+
+@media (max-width: 575px) {
+    .footer-grid {
+        grid-template-columns: 1fr !important;
+        text-align: center !important;
+    }
+    .footer-brand-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+}
+

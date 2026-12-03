@@ -1,0 +1,127 @@
+/**
+ * ==============================================================================
+ * THREAD & TALE — DARK MODE COMPONENT REPAIR LAYER
+ * Loaded after page-level <style> blocks so legacy hardcoded #FFF / #1A120B
+ * surfaces and typography adapt cleanly when [data-theme="dark"] is active.
+ * Light Mode is completely untouched.
+ * ==============================================================================
+ */
+
+[data-theme="dark"] .checkout-page-wrap,
+[data-theme="dark"] .bag-luxury-page,
+[data-theme="dark"] .dept-page-wrap,
+[data-theme="dark"] .about-page-wrap,
+[data-theme="dark"] .orders-page-wrap,
+[data-theme="dark"] .track-page-wrap,
+[data-theme="dark"] .contact-page-wrap,
+[data-theme="dark"] .profile-page-wrap {
+    background: var(--bg-primary);
+    color: var(--body-color);
+}
+
+/* Cards & Surfaces */
+[data-theme="dark"] .luxury-form-card,
+[data-theme="dark"] .summary-luxury-card,
+[data-theme="dark"] .checkout-stepper,
+[data-theme="dark"] .trust-badges-row,
+[data-theme="dark"] .bag-item-card,
+[data-theme="dark"] .bag-summary-card,
+[data-theme="dark"] .bag-empty-card,
+[data-theme="dark"] .dept-luxury-card,
+[data-theme="dark"] .dept-filter-bar,
+[data-theme="dark"] .dept-sort-select,
+[data-theme="dark"] .review-item-row,
+[data-theme="dark"] .delivery-method-box,
+[data-theme="dark"] .payment-choice-box,
+[data-theme="dark"] .info-card,
+[data-theme="dark"] .faq-item,
+[data-theme="dark"] .policy-card,
+[data-theme="dark"] .track-card,
+[data-theme="dark"] .order-card,
+[data-theme="dark"] .profile-card,
+[data-theme="dark"] .modal-content {
+    background: var(--card-bg);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .step-node,
+[data-theme="dark"] .step-circle,
+[data-theme="dark"] .review-attr-chip,
+[data-theme="dark"] .section-status-badge,
+[data-theme="dark"] .dept-wishlist-btn,
+[data-theme="dark"] .qty-counter-pill {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+/* Headings, Titles & Prices */
+[data-theme="dark"] .checkout-main-heading,
+[data-theme="dark"] .card-title-pill,
+[data-theme="dark"] .step-name,
+[data-theme="dark"] .grand-total-label,
+[data-theme="dark"] .pay-title,
+[data-theme="dark"] .review-item-name,
+[data-theme="dark"] .preview-name,
+[data-theme="dark"] .preview-price,
+[data-theme="dark"] .trust-title,
+[data-theme="dark"] .bag-item-title,
+[data-theme="dark"] .bag-item-price,
+[data-theme="dark"] .dept-product-title,
+[data-theme="dark"] .dept-product-title a,
+[data-theme="dark"] .dept-price,
+[data-theme="dark"] .luxury-input-label {
+    color: var(--heading-color);
+}
+
+[data-theme="dark"] .checkout-sub-text,
+[data-theme="dark"] .summary-price-row,
+[data-theme="dark"] .pay-desc,
+[data-theme="dark"] .preview-sub,
+[data-theme="dark"] .trust-desc,
+[data-theme="dark"] .bag-item-meta,
+[data-theme="dark"] .dept-category-tag {
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .summary-price-row .price-val,
+[data-theme="dark"] .grand-total-pill-badge {
+    background: var(--bg-tertiary);
+    color: var(--heading-color);
+    border-color: var(--border-color);
+}
+
+/* Inputs & Readonly Fields in Dark Mode */
+[data-theme="dark"] .luxury-text-input,
+[data-theme="dark"] .luxury-text-input[readonly],
+[data-theme="dark"] select.luxury-text-input {
+    background: var(--input-bg);
+    color: var(--text-primary);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .luxury-text-input[readonly] {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+}
+
+/* Buttons in Dark Mode */
+[data-theme="dark"] .btn-complete-order-luxury {
+    background: var(--button-bg);
+    color: var(--button-text);
+    border-color: var(--accent-color);
+}
+
+/* Modals & Dropdowns */
+[data-theme="dark"] #orderSuccessCelebrationModal > div,
+[data-theme="dark"] .tt-atelier-modal-card {
+    background: var(--surface-secondary);
+    color: var(--text-primary);
+    border-color: var(--accent-color);
+}
+
+[data-theme="dark"] #orderSuccessCelebrationModal h2,
+[data-theme="dark"] #orderSuccessCelebrationModal p {
+    color: var(--text-primary);
+}
